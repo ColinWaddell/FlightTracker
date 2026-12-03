@@ -69,9 +69,13 @@ run_quiet() {
     shift
     info "${msg}"
     if [ -n "${FT_VERBOSE:-}" ]; then
-        # Verbose mode: let output stream to stdout/stderr directly
+        # Verbose mode: let output stream to stdout/stderr directly.
+        # Capture the status outside errexit so a failing command reaches
+        # the error report below instead of killing the script silently.
+        set +e
         "$@"
         local rc=$?
+        set -e
         if [ $rc -ne 0 ]; then
             error "Command failed (exit code ${rc})."
             return $rc
@@ -89,8 +93,12 @@ run_quiet() {
         echo -n "."
         sleep 3
     done
+    # As above: capture the status outside errexit so the error report
+    # below runs instead of the script dying silently.
+    set +e
     wait "$pid"
     local rc=$?
+    set -e
     echo ""
     if [ $rc -ne 0 ]; then
         error "Command failed (exit code ${rc}). Last 30 lines of output:"
