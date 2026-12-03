@@ -44,8 +44,17 @@ class TestPermissionsFixScript:
 
     def test_interpreter_file_caps_are_removed(self):
         """setcap'ed executables reset the inheritable set at exec, which
-        strips ambient capabilities - the script must remove them and the
-        verify must fail while they persist."""
-        assert "setcap" in SCRIPT_TEXT
+        strips ambient capabilities - the script must detect (via getcap)
+        and remove the file capability, and the verify must fail while
+        they persist."""
+        assert "SETCAP_BIN=$(which setcap 2>/dev/null || echo /usr/sbin/setcap)" in SCRIPT_TEXT
+        assert "GETCAP_BIN=$(dirname \"$SETCAP_BIN\")/getcap" in SCRIPT_TEXT
         assert '"$SETCAP_BIN" -r "$PYTHON_BIN"' in SCRIPT_TEXT
-        assert '"$SETCAP_BIN" -v "$PYTHON_BIN" >/dev/null 2>&1' in SCRIPT_TEXT
+        assert '"$GETCAP_BIN" "$PYTHON_BIN" 2>/dev/null | grep -q .' in SCRIPT_TEXT
+
+    def test_setcap_verify_mode_is_not_used(self):
+        """setcap -v without a caps argument is a usage error (rc=1, the
+        device showed "Invalid argument"), so verification must not use
+        it - getcap is the existence probe."""
+        assert "setcap -v" not in SCRIPT_TEXT
+        assert '"$SETCAP_BIN" -v' not in SCRIPT_TEXT

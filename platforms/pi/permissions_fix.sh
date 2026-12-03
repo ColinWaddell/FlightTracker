@@ -143,8 +143,12 @@ success "Drop-in installed."
 PYTHON_BIN=$(grep '^ExecStart=' "$UNIT_FILE" | head -1 | cut -d= -f2 | cut -d' ' -f1)
 PYTHON_BIN=$(readlink -f "$PYTHON_BIN" 2>/dev/null || true)
 SETCAP_BIN=$(which setcap 2>/dev/null || echo /usr/sbin/setcap)
-if [ -x "$SETCAP_BIN" ] && [ -n "$PYTHON_BIN" ] && [ -x "$PYTHON_BIN" ]; then
-    if "$SETCAP_BIN" -v "$PYTHON_BIN" >/dev/null 2>&1; then
+GETCAP_BIN=$(dirname "$SETCAP_BIN")/getcap
+_has_file_caps() {
+    "$GETCAP_BIN" "$PYTHON_BIN" 2>/dev/null | grep -q .
+}
+if [ -x "$SETCAP_BIN" ] && [ -x "$GETCAP_BIN" ] && [ -n "$PYTHON_BIN" ] && [ -x "$PYTHON_BIN" ]; then
+    if _has_file_caps; then
         info "Removing interpreter file capabilities (${PYTHON_BIN})..."
         "$SETCAP_BIN" -r "$PYTHON_BIN"
         success "Interpreter file capabilities removed - the unit's ambient"
@@ -203,8 +207,8 @@ else
     VERIFY_OK=0
 fi
 
-if [ -n "$PYTHON_BIN" ] && [ -x "$PYTHON_BIN" ] && [ -x "$SETCAP_BIN" ]; then
-    if "$SETCAP_BIN" -v "$PYTHON_BIN" >/dev/null 2>&1; then
+if [ -n "$PYTHON_BIN" ] && [ -x "$PYTHON_BIN" ] && [ -x "$GETCAP_BIN" ]; then
+    if _has_file_caps; then
         error "Interpreter ${PYTHON_BIN} still carries file capabilities -"
         error "they strip the ambient grant at exec.  Re-run this script."
         VERIFY_OK=0
