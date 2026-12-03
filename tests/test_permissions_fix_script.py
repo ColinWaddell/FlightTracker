@@ -41,3 +41,11 @@ class TestPermissionsFixScript:
     def test_restart_can_be_deferred_for_the_installer(self):
         assert "--no-restart" in SCRIPT_TEXT
         assert "RESTART_SERVICE" in SCRIPT_TEXT
+
+    def test_interpreter_file_caps_are_removed(self):
+        """setcap'ed executables reset the inheritable set at exec, which
+        strips ambient capabilities - the script must remove them and the
+        verify must fail while they persist."""
+        assert "setcap" in SCRIPT_TEXT
+        assert '"$SETCAP_BIN" -r "$PYTHON_BIN"' in SCRIPT_TEXT
+        assert '"$SETCAP_BIN" -v "$PYTHON_BIN" >/dev/null 2>&1' in SCRIPT_TEXT

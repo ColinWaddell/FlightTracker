@@ -9,14 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Quality Mode on the Adafruit bonnet/HAT now actually engages the Pi's
   hardware PWM pulse generator: a preflight check enables it only when
   the process can really reach the BCM PWM/clock registers (a udev
-  /dev/mem rule plus the one ambient capability the kernel demands for
-  opening it), and the installer applies that grant for new Quality
-  installs. Existing installs - and any install that flips to Quality
-  later - show a notice on every page of the web interface while the
-  grant is missing; its "Learn more" dialog carries the exact command to
-  run over SSH. The display keeps working with the Quality pin mapping
-  and software pulses meanwhile. Nothing changes for Convenience or
-  Seengreat installs, or on the Pi 5.
+  /dev/mem rule, the one ambient capability the kernel demands for
+  opening it, and removal of the interpreter's legacy file capability
+  that would otherwise strip it), and the installer applies that grant
+  for new Quality installs. Existing installs - and any install that
+  flips to Quality later - show a notice on every page of the web
+  interface while the grant is missing; its "Learn more" dialog carries
+  the exact command to run over SSH. The display keeps working with the
+  Quality pin mapping and software pulses meanwhile. Nothing changes
+  for Convenience or Seengreat installs, or on the Pi 5.
 - FlightTracker's installer and Hardware settings now support the
   Seengreat RGB Matrix Adapter Board - and other adapters wired to the
   rgbmatrix library's regular HUB75 pinout - alongside the two Adafruit

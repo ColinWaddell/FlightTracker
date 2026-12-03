@@ -133,6 +133,31 @@ EOF
 systemctl daemon-reload
 success "Drop-in installed."
 
+# The installer's file capability on the interpreter (cap_sys_nice for
+# realtime scheduling) defeats the ambient grant: file capabilities
+# reset the inheritable set across execve, and ambient caps survive
+# execve only while they sit in both permitted and inheritable - so as
+# long as the file cap exists, the unit's ambient set can never reach
+# the service.  The unit already carries CAP_SYS_NICE too, so the
+# service keeps realtime scheduling without it.
+PYTHON_BIN=$(grep '^ExecStart=' "$UNIT_FILE" | head -1 | cut -d= -f2 | cut -d' ' -f1)
+PYTHON_BIN=$(readlink -f "$PYTHON_BIN" 2>/dev/null || true)
+SETCAP_BIN=$(which setcap 2>/dev/null || echo /usr/sbin/setcap)
+if [ -x "$SETCAP_BIN" ] && [ -n "$PYTHON_BIN" ] && [ -x "$PYTHON_BIN" ]; then
+    if "$SETCAP_BIN" -v "$PYTHON_BIN" >/dev/null 2>&1; then
+        info "Removing interpreter file capabilities (${PYTHON_BIN})..."
+        "$SETCAP_BIN" -r "$PYTHON_BIN"
+        success "Interpreter file capabilities removed - the unit's ambient"
+        success "grant covers the service from here on."
+    else
+        info "No interpreter file capabilities present."
+    fi
+else
+    warn "Could not resolve the service interpreter (${PYTHON_BIN:-unset})."
+    warn "If the ambient CAP_SYS_RAWIO grant still fails, remove any file"
+    warn "capabilities on the service's python binary (setcap -r <binary>)."
+fi
+
 # The pulse generator and the onboard audio cannot share the sound
 # hardware; Quality Mode installs already disabled it, make sure that
 # stays true for anyone running this script directly.
@@ -176,6 +201,16 @@ else
     error "The service unit did not pick up CAP_SYS_RAWIO."
     error "Check the drop-in in /etc/systemd/system/${UNIT_NAME}.d/."
     VERIFY_OK=0
+fi
+
+if [ -n "$PYTHON_BIN" ] && [ -x "$PYTHON_BIN" ] && [ -x "$SETCAP_BIN" ]; then
+    if "$SETCAP_BIN" -v "$PYTHON_BIN" >/dev/null 2>&1; then
+        error "Interpreter ${PYTHON_BIN} still carries file capabilities -"
+        error "they strip the ambient grant at exec.  Re-run this script."
+        VERIFY_OK=0
+    else
+        success "Interpreter file capabilities are gone."
+    fi
 fi
 
 if [ "$VERIFY_OK" -ne 1 ]; then
