@@ -47,8 +47,11 @@ class TestPermissionsFixScript:
         strips ambient capabilities - the script must detect (via getcap)
         and remove the file capability, and the verify must fail while
         they persist."""
-        assert "SETCAP_BIN=$(which setcap 2>/dev/null || echo /usr/sbin/setcap)" in SCRIPT_TEXT
-        assert "GETCAP_BIN=$(dirname \"$SETCAP_BIN\")/getcap" in SCRIPT_TEXT
+        assert (
+            "SETCAP_BIN=$(which setcap 2>/dev/null || echo /usr/sbin/setcap)"
+            in SCRIPT_TEXT
+        )
+        assert 'GETCAP_BIN=$(dirname "$SETCAP_BIN")/getcap' in SCRIPT_TEXT
         assert '"$SETCAP_BIN" -r "$PYTHON_BIN"' in SCRIPT_TEXT
         assert '"$GETCAP_BIN" "$PYTHON_BIN" 2>/dev/null | grep -q .' in SCRIPT_TEXT
 

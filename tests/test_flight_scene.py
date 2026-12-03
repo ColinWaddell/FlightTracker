@@ -1330,9 +1330,10 @@ class TestEmergencySquawkPrefix:
         cfg = self._cfg(details=0)
         self._draw(scene, cfg)
         assert scene.squawk_scroller._spans[0].font is fonts.regular
-        assert scene.squawk_scroller.content_width == len(
-            squawk
-        ) * self.REGULAR_DIGIT_WIDTH
+        assert (
+            scene.squawk_scroller.content_width
+            == len(squawk) * self.REGULAR_DIGIT_WIDTH
+        )
 
         cfg.data_store["details"] = 1
         self._draw(scene, cfg)
