@@ -4,58 +4,15 @@ All notable changes to FlightTracker are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## New
+## [2.13.0]
 
-- Quality Mode on the Adafruit bonnet/HAT now actually engages the Pi's
-  hardware PWM pulse generator: a preflight check enables it only when
-  the process can really reach the BCM PWM/clock registers (a udev
-  /dev/mem rule, the one ambient capability the kernel demands for
-  opening it, and removal of the interpreter's legacy file capability
-  that would otherwise strip it), and the installer applies that grant
-  for new Quality installs. Existing installs - and any install that
-  flips to Quality later - show a notice on every page of the web
-  interface while the grant is missing; its "Learn more" dialog carries
-  the exact command to run over SSH. The display keeps working with the
-  Quality pin mapping and software pulses meanwhile. Nothing changes
-  for Convenience or Seengreat installs, or on the Pi 5.
-- FlightTracker's installer and Hardware settings now support the
-  Seengreat RGB Matrix Adapter Board - and other adapters wired to the
-  rgbmatrix library's regular HUB75 pinout - alongside the two Adafruit
-  configurations (Quality / Convenience). Upgraded installs keep the
-  adapter they were already configured with.
-- Bundled lookup data is reorganised: all generated tables now load from
-  `assets/lookups/` (airport tables, the aircraft type table, the airline
-  code table as JSON, and airline logos), produced by the new
-  FlightTracker-Scrappers data repository. The airline code table loads
-  from JSON rather than a Python literal, keeping its import surface, and
-  the bundled generator scripts (`assets/airports.py`,
-  `assets/aircraft_types.py`) are removed - attribution and regeneration
-  now live in the data repository.
-- New flight setting "Aircraft Types" - show/hide aircraft by body class
-  (wide-body, narrow-body, regional jet, turboprop, business jet,
-  light & general aviation, rotorcraft, military, unknown) using a bundled
-  ICAO type-designator table sourced from ICAO Doc 8643, OpenAircraftType
-  and the FAA designator list, with curated UK/EU military types and legacy
-  regional fills. Each class lists example aircraft, including the ones the
-  table cannot classify.
-  Classes come free with the feed on ADS-B-family and FlightRadar24 sources,
-  and filtering an aircraft out happens before its route lookups, so unwanted
-  types stop costing API calls.
-- New Plane Info Row option "Preserve Case" (off by default): when enabled
-  the aircraft make & model is shown exactly as the data source provides it,
-  e.g. "Boeing 737-800", instead of being upper-cased to "BOEING 737-800".
-  Applies to both the default make & model row and the custom template's
-  `{plane}` field.
-- Plane Info Row option "Preserve Case" also selects the row's font. With
-  it off the make & model row and the text parts of custom templates use
-  the wider regular font (the original look). With it on the whole bar -
-  templates and the emergency-squawk prefix included - switches to the
-  small-symbol font the telemetry row always used.
-- New "Attribution" link in the web interface footer opening a page
-  that lists every flight, weather and satellite data source the app
-  can use together with its licence and attribution requirements, plus
-  the open-source libraries, bundled lookup data and fonts the project
-  builds on
+- Flights can be filtered by aircraft type
+- Added support for "regular" screen drivers, such as the Seengreat HAT
+- Reorganised all our look-ups to make future updates easier
+- A fix for getting better performance out of Adafruit HATs using quality-mode
+- An opertion to not have the plane scroller forced into upper-case
+- Attribution for other open-source projects
+
 
 ## [2.12.8]
 
