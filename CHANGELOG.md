@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Feed-based flight providers can now ride the aircraft's observed
   route along with each position (FlyItalyADSB's with=route), filling
   the journey codes without an extra lookup
+- ADSDB.im route look-ups work again. adsb.im now refuses route requests
+  that don't identify themselves over plain http, so look-ups were
+  refused (and the source sat in hold-off) since their change. Requests
+  now identify the install, go out over plain http and are sent as one
+  batched request per display update, as their API asks. When providers
+  still refuse a request, FlightTracker now logs the reason they gave.
 
 ## [2.13.0]
 
