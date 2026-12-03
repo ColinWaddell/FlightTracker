@@ -7,7 +7,7 @@ behind the unified RGBPanel interface.
 
 from rgbmatrix import RGBMatrix, RGBMatrixOptions, graphics
 
-from display.rgbpanel import RGBPanel, channel_permutation
+from display.rgbpanel import HARDWARE_MAPPINGS, RGBPanel, channel_permutation
 
 # The rgbmatrix graphics.Font is a C++ binding object with no __dict__, so
 # we cannot stash the BDF path on it.  Instead we keep a module-level
@@ -46,12 +46,14 @@ class RGBMatrixPanel(RGBPanel):
         height=32,
         brightness=50,
         rotation=0,
-        hat_pwm=True,
+        hardware_mapping="adafruit-hat-pwm",
         gpio_slowdown=1,
         colour_order="RGB",
     ):
+        if hardware_mapping not in HARDWARE_MAPPINGS:
+            raise ValueError(f"Invalid hardware mapping: {hardware_mapping!r}")
         options = RGBMatrixOptions()
-        options.hardware_mapping = "adafruit-hat-pwm" if hat_pwm else "adafruit-hat"
+        options.hardware_mapping = hardware_mapping
         options.rows = height
         options.cols = width
         options.chain_length = 1

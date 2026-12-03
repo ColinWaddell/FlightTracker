@@ -1,5 +1,6 @@
 """Tests for setup/configuration.py - migration, parsing, and utilities."""
 
+import json
 import types
 from datetime import datetime, time
 
@@ -312,6 +313,21 @@ class TestMigrateConfig:
         assert data["hat_pwm_enabled"] is True
         assert data["journey_blank_filler"] == "-"
 
+    def test_hat_pwm_true_maps_to_adafruit_quality(self):
+        mod = self._make_legacy_module(HAT_PWM_ENABLED=True)
+        data = migrate_config(mod)
+        assert data["hardware_mapping"] == "adafruit-hat-pwm"
+
+    def test_hat_pwm_false_maps_to_adafruit_convenience(self):
+        mod = self._make_legacy_module(HAT_PWM_ENABLED=False)
+        data = migrate_config(mod)
+        assert data["hardware_mapping"] == "adafruit-hat"
+
+    def test_missing_hat_pwm_defaults_to_adafruit_quality(self):
+        mod = self._make_legacy_module()
+        data = migrate_config(mod)
+        assert data["hardware_mapping"] == "adafruit-hat-pwm"
+
     def test_loading_led_migration_enabled(self):
         mod = self._make_legacy_module(
             LOADING_LED_ENABLED=True,
@@ -539,6 +555,127 @@ class TestBrightnessMode:
         from setup.configuration import DEFAULT_BRIGHTNESS_MODE, DEFAULTS
 
         assert DEFAULTS["brightness_mode"] == DEFAULT_BRIGHTNESS_MODE
+
+
+# ---------------------------------------------------------------------------
+# hardware_mapping property
+# ---------------------------------------------------------------------------
+
+
+class TestHardwareMapping:
+    @staticmethod
+    def _cfg(data):
+        from setup.configuration import Config
+
+        cfg = Config.__new__(Config)
+        cfg.data_store = data
+        return cfg
+
+    def test_default_value(self):
+        from setup.configuration import DEFAULT_HARDWARE_MAPPING
+
+        assert self._cfg({}).hardware_mapping == DEFAULT_HARDWARE_MAPPING
+
+    def test_default_in_defaults(self):
+        from setup.configuration import DEFAULT_HARDWARE_MAPPING, DEFAULTS
+
+        assert DEFAULTS["hardware_mapping"] == DEFAULT_HARDWARE_MAPPING
+
+    def test_valid_values_pass_through(self):
+        for mapping in ("adafruit-hat-pwm", "adafruit-hat", "regular"):
+            assert self._cfg({"hardware_mapping": mapping}).hardware_mapping == mapping
+
+    def test_case_insensitive(self):
+        assert self._cfg({"hardware_mapping": "REGULAR"}).hardware_mapping == "regular"
+
+    def test_invalid_falls_back_to_default(self):
+        from setup.configuration import DEFAULT_HARDWARE_MAPPING
+
+        for bad in ("bogus", "adafruit", 123, None):
+            assert (
+                self._cfg({"hardware_mapping": bad}).hardware_mapping
+                == DEFAULT_HARDWARE_MAPPING
+            ), f"{bad!r} should fall back to {DEFAULT_HARDWARE_MAPPING!r}"
+
+    def test_legacy_hat_pwm_true_derives_quality(self):
+        """Pre-upgrade installs only have the hat_pwm_enabled bool."""
+        assert (
+            self._cfg({"hat_pwm_enabled": True}).hardware_mapping == "adafruit-hat-pwm"
+        )
+
+    def test_legacy_hat_pwm_false_derives_convenience(self):
+        assert self._cfg({"hat_pwm_enabled": False}).hardware_mapping == "adafruit-hat"
+
+    def test_legacy_default_derives_quality(self):
+        assert self._cfg({}).hardware_mapping == "adafruit-hat-pwm"
+
+    def test_explicit_mapping_wins_over_legacy(self):
+        """A stored mapping is authoritative - the legacy bool must not
+        clobber e.g. a Seengreat install."""
+        assert (
+            self._cfg(
+                {"hardware_mapping": "regular", "hat_pwm_enabled": False}
+            ).hardware_mapping
+            == "regular"
+        )
+
+
+# ---------------------------------------------------------------------------
+# hardware_mapping load() migration
+# ---------------------------------------------------------------------------
+
+
+class TestHardwareMappingMigration:
+    """Upgrades keep existing Adafruit settings: config.json files stored
+    before hardware_mapping existed get derived from hat_pwm_enabled."""
+
+    @staticmethod
+    def _load(tmp_path, monkeypatch, config_data):
+        from setup.configuration import Config
+
+        config_path = tmp_path / "config.json"
+        config_path.write_text(json.dumps(config_data))
+        monkeypatch.setattr("setup.configuration.CONFIG_PATH", config_path)
+        monkeypatch.setattr(
+            "setup.configuration.LEGACY_PATH", tmp_path / "does-not-exist.py"
+        )
+        cfg = Config.reload()
+        return cfg, config_path
+
+    def test_no_legacy_key_gets_default_mapping(self, tmp_path, monkeypatch):
+        cfg, config_path = self._load(tmp_path, monkeypatch, {})
+        assert cfg.hardware_mapping == "adafruit-hat-pwm"
+        assert json.loads(config_path.read_text())["hardware_mapping"] == (
+            "adafruit-hat-pwm"
+        )
+
+    def test_convenience_install_upgrades_to_adafruit_hat(self, tmp_path, monkeypatch):
+        cfg, _ = self._load(tmp_path, monkeypatch, {"hat_pwm_enabled": False})
+        assert cfg.hardware_mapping == "adafruit-hat"
+
+    def test_quality_install_upgrades_to_adafruit_hat_pwm(self, tmp_path, monkeypatch):
+        cfg, _ = self._load(tmp_path, monkeypatch, {"hat_pwm_enabled": True})
+        assert cfg.hardware_mapping == "adafruit-hat-pwm"
+
+    def test_explicit_mapping_not_overwritten(self, tmp_path, monkeypatch):
+        """A Seengreat install keeps "regular" even when the legacy bool is
+        still present from before."""
+        cfg, config_path = self._load(
+            tmp_path,
+            monkeypatch,
+            {"hardware_mapping": "regular", "hat_pwm_enabled": True},
+        )
+        assert cfg.hardware_mapping == "regular"
+        assert json.loads(config_path.read_text())["hardware_mapping"] == "regular"
+
+    def test_existing_mapping_not_rewritten_in_file(self, tmp_path, monkeypatch):
+        stored = {"hardware_mapping": "adafruit-hat", "hat_pwm_enabled": True}
+        cfg, config_path = self._load(tmp_path, monkeypatch, stored)
+        assert cfg.hardware_mapping == "adafruit-hat"
+        # The migration must not flip a valid stored mapping
+        assert json.loads(config_path.read_text())["hardware_mapping"] == (
+            "adafruit-hat"
+        )
 
 
 # ---------------------------------------------------------------------------

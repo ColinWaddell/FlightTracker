@@ -43,7 +43,7 @@ from flask import (
     url_for,
 )
 
-from display.rgbpanel import PANEL_COLOUR_ORDERS
+from display.rgbpanel import HARDWARE_MAPPINGS, PANEL_COLOUR_ORDERS
 from setup.configuration import CONFIG_PATH, PLATFORM_DATA_DIR, Config
 from setup.logging import get_buffer
 from utilities.flight import Flight
@@ -669,6 +669,14 @@ def parse_settings_form(form, cfg) -> dict:
         ),
         # Hardware
         "gpio_slowdown": max(1, min(4, int_val(form.get("gpio_slowdown"), 1))),
+        # Display adapter gpio mapping (adafruit-hat-pwm / adafruit-hat /
+        # regular).  Falls back to the current value when the field is
+        # absent so partial submissions can never change the adapter.
+        "hardware_mapping": (
+            lambda v: v if v in HARDWARE_MAPPINGS else cfg.hardware_mapping
+        )(str_val(form.get("hardware_mapping"), "").lower()),
+        # Legacy Adafruit PWM field: only meaningful before hardware_mapping
+        # is present in config (kept so pre-upgrade clients keep working).
         "hat_pwm_enabled": str_val(form.get("hat_pwm_enabled"), "").lower()
         == "quality",
         "loading_indicator": (

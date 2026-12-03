@@ -164,7 +164,7 @@ class SimulatorPanel(RGBPanel):
         height=32,
         brightness=50,
         rotation=0,
-        hat_pwm=True,
+        hardware_mapping="adafruit-hat-pwm",
         gpio_slowdown=1,
         colour_order="RGB",
     ):

@@ -143,6 +143,12 @@ DEFAULT_WEB_PASSWORD_HASH = ""  # SHA-256 hex; empty = default password "flightt
 # Hardware
 DEFAULT_GPIO_SLOWDOWN = 1
 DEFAULT_HAT_PWM_ENABLED = True
+# Which HUB75 gpio mapping hzeller's rpi-rgb-led-matrix drives the panel
+# with.  "regular" is the library's default pinout (e.g. the Seengreat RGB
+# Matrix Adapter Board); the two adafruit-* values are the Adafruit
+# HAT/Bonnet pinout in Quality mode ("adafruit-hat-pwm" - requires the
+# GPIO4/GPIO18 solder bridge) and Convenience mode ("adafruit-hat").
+DEFAULT_HARDWARE_MAPPING = "adafruit-hat-pwm"
 DEFAULT_PANEL_COLOUR_ORDER = "RGB"  # panel LED wiring order: permutation of "RGB"
 DEFAULT_LOADING_INDICATOR = "pixel"  # none / pixel / gpio
 DEFAULT_LOADING_LED_GPIO_PIN = ""
@@ -291,6 +297,7 @@ DEFAULTS: dict[str, Any] = {
     # Hardware
     "gpio_slowdown": DEFAULT_GPIO_SLOWDOWN,
     "hat_pwm_enabled": DEFAULT_HAT_PWM_ENABLED,
+    "hardware_mapping": DEFAULT_HARDWARE_MAPPING,
     "panel_colour_order": DEFAULT_PANEL_COLOUR_ORDER,
     "loading_indicator": DEFAULT_LOADING_INDICATOR,
     "loading_led_gpio_pin": DEFAULT_LOADING_LED_GPIO_PIN,
@@ -483,6 +490,15 @@ def migrate_config(mod) -> dict[str, Any]:
         val = get(old)
         if val is not None:
             data[new] = val
+
+    # Derive the adapter gpio mapping from the legacy HAT_PWM_ENABLED
+    # bool (newer configs store the hardware_mapping string directly,
+    # the DEFAULTS default alone cannot represent Convenience here).
+    data["hardware_mapping"] = (
+        "adafruit-hat-pwm"
+        if data.get("hat_pwm_enabled", DEFAULT_HAT_PWM_ENABLED)
+        else "adafruit-hat"
+    )
 
     # Loading indicator: migrate legacy LOADING_LED_ENABLED bool -> string mode
     if get("LOADING_LED_ENABLED"):
@@ -838,6 +854,21 @@ class Config:
                         )
                         self.data_store.setdefault("speed_unit", DEFAULT_SPEED_UNIT)
                         self.data_store.setdefault("height_unit", DEFAULT_HEIGHT_UNIT)
+                    self.save()
+
+                # Migrate the legacy hat_pwm_enabled bool to the explicit
+                # hardware_mapping string so upgraded installs keep the
+                # adapter they were configured with.  Derive directly from
+                # the stored bool - the DEFAULTS merge above always
+                # supplies a hardware_mapping default, so the property
+                # alone can't tell "absent" from "never configured".
+                if "hardware_mapping" not in loaded:
+                    legacy = self.data_store.get(
+                        "hat_pwm_enabled", DEFAULT_HAT_PWM_ENABLED
+                    )
+                    self.data_store["hardware_mapping"] = (
+                        "adafruit-hat-pwm" if legacy else "adafruit-hat"
+                    )
                     self.save()
 
                 # Drop the obsolete legacy "units" key if present.
@@ -1435,7 +1466,33 @@ class Config:
 
     @property
     def hat_pwm_enabled(self) -> bool:
+        """Legacy Adafruit PWM setting, kept so old config values survive.
+
+        Ignored at runtime once ``hardware_mapping`` is present; the web
+        interface still accepts the legacy form field so pre-upgrade
+        clients keep working.
+        """
         return bool(self.data_store.get("hat_pwm_enabled", DEFAULT_HAT_PWM_ENABLED))
+
+    @property
+    def hardware_mapping(self) -> str:
+        """HUB75 gpio mapping hzeller's rgbmatrix drives the panel with.
+
+        One of "adafruit-hat-pwm" (Adafruit Quality), "adafruit-hat"
+        (Adafruit Convenience) or "regular" (library default pinout, e.g.
+        the Seengreat adapter).  When the key is absent - pre-upgrade
+        installs and legacy config.py migrations - it is derived from the
+        former hat_pwm_enabled bool so nobody's adapter changes.  Any
+        invalid stored value falls back to the default rather than
+        raising, so a corrupted config can never stop the panel starting.
+        """
+        val = str(self.data_store.get("hardware_mapping", "")).lower()
+        if not val:
+            legacy = self.data_store.get("hat_pwm_enabled", DEFAULT_HAT_PWM_ENABLED)
+            return "adafruit-hat-pwm" if legacy else "adafruit-hat"
+        if val in ("adafruit-hat-pwm", "adafruit-hat", "regular"):
+            return val
+        return DEFAULT_HARDWARE_MAPPING
 
     @property
     def loading_indicator(self) -> str:

@@ -33,22 +33,24 @@ You will need:
 
 * A Raspberry Pi 3, Raspberry Pi 4, or Raspberry Pi Zero W
 * An [Adafruit RGB Matrix Bonnet](https://learn.adafruit.com/adafruit-rgb-matrix-bonnet-for-raspberry-pi/overview)
+  or a [Seengreat RGB Matrix Adapter Board](https://www.seengreat.com/)
 * A 64x32 HUB75 RGB LED matrix
 * A suitable 5 V power supply for the matrix
 * A microSD card containing Raspberry Pi OS
 
 FlightTracker has been tested with the Raspberry Pi 3, Raspberry Pi 4, and Raspberry Pi Zero W.
 
-### Optional PWM modification
+### Adapter configuration
 
-The Adafruit installer offers two display-timing configurations:
+The installer offers three adapter configurations:
 
-* **Quality:** Better display quality and reduced flicker, but requires the PWM solder bridge.
-* **Convenience:** Requires no soldering, but may exhibit occasional flicker.
+* **Adafruit Bonnet / HAT - Quality:** Better display quality and reduced flicker, but requires the PWM solder bridge; onboard sound is disabled.
+* **Adafruit Bonnet / HAT - Convenience:** Requires no soldering, keeps sound working, but may exhibit occasional flicker.
+* **Seengreat:** The Seengreat RGB Matrix Adapter Board (and other boards following the library's regular pinout) needs neither the solder bridge nor any sound sacrifice.
 
 On the single-matrix Adafruit RGB Matrix Bonnet, the quality configuration requires soldering the GPIO 4 and GPIO 18 pads together.
 
-Select the configuration matching your hardware when prompted by the Adafruit installer.
+Select the configuration matching your hardware when prompted by the installer.
 
 ---
 

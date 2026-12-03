@@ -237,7 +237,7 @@ class TestScreenTest:
         cfg = MockConfig.instance.return_value
         cfg.brightness_percent = 60
         cfg.screen_rotate = False
-        cfg.hat_pwm_enabled = True
+        cfg.hardware_mapping = "adafruit-hat-pwm"
         cfg.gpio_slowdown = 1
         cfg.panel_colour_order = "RGB"
 
@@ -255,7 +255,7 @@ class TestScreenTest:
         kwargs = panel.init_matrix.call_args.kwargs
         assert kwargs["brightness"] == 60
         assert kwargs["rotation"] == 0
-        assert kwargs["hat_pwm"] is True
+        assert kwargs["hardware_mapping"] == "adafruit-hat-pwm"
         assert kwargs["gpio_slowdown"] == 1
         assert kwargs["colour_order"] == "RGB"
 
@@ -293,7 +293,7 @@ class TestScreenTest:
         cfg = MockConfig.instance.return_value
         cfg.brightness_percent = 80
         cfg.screen_rotate = True
-        cfg.hat_pwm_enabled = False
+        cfg.hardware_mapping = "adafruit-hat"
         cfg.gpio_slowdown = 2
         cfg.panel_colour_order = "RBG"
 
@@ -307,7 +307,7 @@ class TestScreenTest:
         kwargs = panel.init_matrix.call_args.kwargs
         assert kwargs["rotation"] == 180
         assert kwargs["brightness"] == 80
-        assert kwargs["hat_pwm"] is False
+        assert kwargs["hardware_mapping"] == "adafruit-hat"
         assert kwargs["gpio_slowdown"] == 2
         assert kwargs["colour_order"] == "RBG"
 
@@ -317,7 +317,7 @@ class TestScreenTest:
         cfg = MockConfig.instance.return_value
         cfg.brightness_percent = 60
         cfg.screen_rotate = False
-        cfg.hat_pwm_enabled = True
+        cfg.hardware_mapping = "adafruit-hat"
         cfg.gpio_slowdown = 1
 
         with (

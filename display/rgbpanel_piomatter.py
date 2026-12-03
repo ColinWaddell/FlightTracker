@@ -39,12 +39,13 @@ class PiomatterPanel(RGBPanel):
         height=32,
         brightness=50,
         rotation=0,
-        hat_pwm=True,
+        hardware_mapping="adafruit-hat-pwm",
         gpio_slowdown=1,
         colour_order="RGB",
     ):
-        # hat_pwm and gpio_slowdown are ignored on Pi 5 - piomatter handles
-        # PWM and timing internally.
+        # hardware_mapping and gpio_slowdown are ignored on Pi 5 - piomatter
+        # handles PWM and timing internally (its pinout is fixed to the
+        # Adafruit bonnet/HAT wiring).
         self._width = width
         self._height = height
         self._brightness = brightness

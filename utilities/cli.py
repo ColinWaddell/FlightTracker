@@ -128,7 +128,7 @@ def _screen_test() -> int:
         height=32,
         brightness=cfg.brightness_percent,
         rotation=180 if cfg.screen_rotate else 0,
-        hat_pwm=cfg.hat_pwm_enabled,
+        hardware_mapping=cfg.hardware_mapping,
         gpio_slowdown=cfg.gpio_slowdown,
         colour_order=cfg.panel_colour_order,
     )

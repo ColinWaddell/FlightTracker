@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.12.8]
 
+- FlightTracker's installer and Hardware settings now support the
+  Seengreat RGB Matrix Adapter Board - and other adapters wired to the
+  rgbmatrix library's regular HUB75 pinout - alongside the two Adafruit
+  configurations (Quality / Convenience). Upgraded installs keep the
+  adapter they were already configured with.
+
 - New Hardware option "Gamma Correction" (on by default) for images
   such as weather icons, airline logos and the loading screen.
 

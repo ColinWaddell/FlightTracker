@@ -312,34 +312,13 @@ if ! confirm "Ready to begin installation?"; then
 fi
 
 echo ""
-echo "You need to configure the RGB Matrix driver for your hardware."
+echo "You need to tell the script which RGB matrix adapter board your"
+echo "panel is connected to, as each wires the HUB75 signals to different"
+echo "GPIO pins. Choosing the wrong one will leave the panel dark or"
+echo "showing garbage."
 echo ""
 
-# Interface type
-INTERFACES=(
-    "Adafruit RGB Matrix Bonnet"
-    "Adafruit RGB Matrix HAT + RTC"
-)
-echo "Select interface board type:"
-selectN "${INTERFACES[@]}"
-INTERFACE_TYPE=$?
-
-# RTC setup (only for HAT)
-INSTALL_RTC=0
-if [ "$INTERFACE_TYPE" -eq 1 ]; then
-    echo ""
-    if confirm "Install realtime clock support?"; then
-        INSTALL_RTC=1
-    fi
-fi
-
-# Quality vs Convenience
-QUALITY_OPTS=(
-    "Quality (disables sound, requires soldering on single matrix Bonnet/HAT)"
-    "Convenience (sound on, no soldering)"
-)
-echo ""
-echo "Now you must choose between QUALITY and CONVENIENCE."
+echo "NOTE: Adafruit boards can be configured for QUALITY or CONVENIENCE."
 echo ""
 echo "QUALITY: best output from the LED matrix requires commandeering hardware"
 echo "normally used for sound, plus some soldering on the single matrix Bonnet/HAT."
@@ -354,9 +333,30 @@ echo "matrix are not quite as steady, but maybe OK for most uses. If eager to"
 echo "get started, use CONVENIENCE for now, you can make the change and reinstall"
 echo "later!"
 echo ""
-echo "What is thy bidding?"
-selectN "${QUALITY_OPTS[@]}"
-QUALITY_MOD=$?
+echo "SEENGREAT: Seengreat's RGB Matrix Adapter Board (and other boards wired"
+echo "to the library's regular pinout) needs neither the solder bridge nor"
+echo "any sound sacrifice - no extra hardware work is required."
+echo ""
+
+# Adapter board - one choice sets the gpio mapping, build flags and
+# onboard-sound handling in one go.
+ADAPTERS=(
+    "Adafruit RGB Matrix Bonnet / HAT (Convenience)"
+    "Adafruit RGB Matrix Bonnet / HAT (Quality)"
+    "Seengreat RGB Matrix Adapter Board (regular pinout)"
+)
+echo "Select your adapter board:"
+selectN "${ADAPTERS[@]}"
+ADAPTER_TYPE=$?
+
+# RTC setup (Adafruit boards only - the HAT + RTC variant carries the chip)
+INSTALL_RTC=0
+if [ "$ADAPTER_TYPE" -ne 2 ]; then
+    echo ""
+    if confirm "Install realtime clock support? (Adafruit HAT + RTC only)"; then
+        INSTALL_RTC=1
+    fi
+fi
 
 # CPU isolation (only on multi-core)
 ISOL_CPU=0
@@ -377,16 +377,18 @@ fi
 # Verify selections
 echo ""
 echo -e "${BOLD}Configuration summary:${NC}"
-echo "  Interface: ${INTERFACES[$INTERFACE_TYPE]}"
-if [ "$INTERFACE_TYPE" -eq 1 ]; then
-    echo "  RTC support: $([ "$INSTALL_RTC" -eq 1 ] && echo 'Yes' || echo 'No')"
-fi
-echo "  Optimize: ${QUALITY_OPTS[$QUALITY_MOD]}"
-if [ "$QUALITY_MOD" -eq 0 ]; then
-    warn "  Reminder: you must SOLDER a wire between GPIO4 and GPIO18, and internal sound is DISABLED!"
+echo "  Adapter: ${ADAPTERS[$ADAPTER_TYPE]}"
+if [ "$ADAPTER_TYPE" -ne 2 ] && [ "$INSTALL_RTC" -eq 1 ]; then
+    echo "  RTC support: Yes"
 fi
 if [ "$NUM_CORES" -ge 2 ]; then
     echo "  Isolate CPU for display driving: ${ISOLCPUS_OPTS[$ISOL_CPU]}"
+fi
+echo ""
+
+if [ "$ADAPTER_TYPE" -eq 1 ]; then
+    warn "  Reminder: you must SOLDER a wire between GPIO4 and GPIO18 on the single"
+    warn "  matrix Bonnet/HAT, and internal sound is DISABLED!"
 fi
 echo ""
 
@@ -477,9 +479,11 @@ echo ""
 
 cd "$RGB_MATRIX_DIR"
 
-# Build with Quality mode flag if selected
+# Build with the Convenience-mode flag. Seengreat builds the same as the
+# Adafruit Quality build (the app's matrix options disable hardware
+# pulsing at runtime regardless).
 USER_DEFINES=""
-if [ "$QUALITY_MOD" -eq 1 ]; then
+if [ "$ADAPTER_TYPE" -eq 0 ]; then
     USER_DEFINES+=" -DDISABLE_HARDWARE_PULSES"
 fi
 
@@ -592,18 +596,26 @@ sudo systemctl enable FlightTracker.service
 
 success "Service installed and enabled."
 
-# Inject the HAT mode choice into the config so the runtime uses the
-# matching hardware mapping (adafruit-hat-pwm for Quality, adafruit-hat
-# for Convenience). The service isn't started until reboot, so there's
-# no race. The app resolves the config path via platformdirs.
-info "Writing HAT mode to config..."
+# Inject the adapter wiring choice into the config so the runtime uses
+# the matching hardware mapping (adafruit-hat-pwm for Adafruit Quality,
+# adafruit-hat for Adafruit Convenience, regular for Seengreat and other
+# adapters on the library's standard pinout). The service isn't started
+# until reboot, so there's no race. The app resolves the config path via
+# platformdirs.
+info "Writing adapter mode to config..."
 cd "$INSTALL_DIR"
-if [ "$QUALITY_MOD" -eq 0 ]; then
-    ./env/bin/python flight-tracker.py config set hat_pwm_enabled true
-else
-    ./env/bin/python flight-tracker.py config set hat_pwm_enabled false
-fi
-success "HAT mode written to config."
+case "$ADAPTER_TYPE" in
+    0)
+        ./env/bin/python flight-tracker.py config set hardware_mapping adafruit-hat
+        ;;
+    1)
+        ./env/bin/python flight-tracker.py config set hardware_mapping adafruit-hat-pwm
+        ;;
+    2)
+        ./env/bin/python flight-tracker.py config set hardware_mapping regular
+        ;;
+esac
+success "Adapter mode written to config."
 
 # ============================================================================
 # STEP 7: Apply Boot Configuration
@@ -631,13 +643,13 @@ if [ "$INSTALL_RTC" -ne 0 ]; then
     success "RTC support configured."
 fi
 
-# Sound blacklist (Quality mode disables sound)
-if [ "$QUALITY_MOD" -eq 0 ]; then
+# Sound blacklist (Adafruit Quality mode disables onboard sound)
+if [ "$ADAPTER_TYPE" -eq 1 ]; then
     info "Disabling internal sound (Quality mode)..."
     echo "blacklist snd_bcm2835" | sudo tee /etc/modprobe.d/blacklist-rgb-matrix.conf >/dev/null
     success "Sound blacklisted."
 else
-    # Remove blacklist if it exists (Convenience mode)
+    # Remove blacklist if it exists (all other modes keep sound)
     sudo rm -f /etc/modprobe.d/blacklist-rgb-matrix.conf 2>/dev/null || true
 fi
 
