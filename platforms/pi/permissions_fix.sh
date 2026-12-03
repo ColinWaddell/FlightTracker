@@ -114,9 +114,15 @@ fi
 # is the narrowest possible grant (raw port I/O only; no file-system
 # powers).  The drop-in replaces the base unit's capability lists, hence
 # CAP_SYS_NICE is restated alongside it.
+# Also clean up the stray drop-in location an earlier release of this
+# script could have written to ("/etc/systemd/system/.d/"), then install
+# the drop-in in the unit's real drop-in directory.
+rm -f "/etc/systemd/system/.d/60-quality-pwm.conf"
+rmdir "/etc/systemd/system/.d" 2>/dev/null || true
+
 info "Granting the service ambient CAP_SYS_RAWIO (systemd drop-in)..."
-mkdir -p "/etc/systemd/system/${SERVICE_NAME}.d"
-cat > "/etc/systemd/system/${SERVICE_NAME}.d/60-quality-pwm.conf" <<'EOF'
+mkdir -p "/etc/systemd/system/${UNIT_NAME}.d"
+cat > "/etc/systemd/system/${UNIT_NAME}.d/60-quality-pwm.conf" <<'EOF'
 # FlightTracker: required to open /dev/mem for the RGB matrix pulse
 # generator (Quality Mode).  The kernel checks this capability when
 # /dev/mem is opened, regardless of the device node's permissions.
@@ -164,11 +170,11 @@ else
 fi
 
 if systemctl show "$UNIT_NAME" --property AmbientCapabilities 2>/dev/null \
-    | grep -q "SYS_RAWIO"; then
+    | grep -qi "sys_rawio"; then
     success "Service carries the ambient CAP_SYS_RAWIO grant."
 else
     error "The service unit did not pick up CAP_SYS_RAWIO."
-    error "Check the drop-in in /etc/systemd/system/${SERVICE_NAME}.d/."
+    error "Check the drop-in in /etc/systemd/system/${UNIT_NAME}.d/."
     VERIFY_OK=0
 fi
 
