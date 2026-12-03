@@ -372,8 +372,12 @@ ADAPTERS=(
     "Regular"
 )
 echo "Select your adapter board:"
+# selectN hands the choice back as its exit status, and any index other
+# than 0 would trip errexit and kill the script, so capture outside it.
+set +e
 selectN "${ADAPTERS[@]}"
 ADAPTER_TYPE=$?
+set -e
 
 # RTC setup (Adafruit boards only - the HAT + RTC variant carries the chip)
 INSTALL_RTC=0
@@ -396,8 +400,11 @@ if [ "$NUM_CORES" -ge 2 ]; then
     echo "display. This reduces flicker when the system is busy with other work,"
     echo "at the cost of one core being unavailable for general use. This is the"
     echo "upstream recommendation from hzeller/rpi-rgb-led-matrix."
+    # Same errexit dance as the ADAPTER_TYPE capture above.
+    set +e
     selectN "${ISOLCPUS_OPTS[@]}"
     ISOL_CPU=$?
+    set -e
 fi
 
 # Verify selections
