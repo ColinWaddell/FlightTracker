@@ -25,7 +25,10 @@ class TestPermissionsFixScript:
 
     def test_dropin_uses_the_unit_name(self):
         assert '"/etc/systemd/system/${UNIT_NAME}.d"' in SCRIPT_TEXT
-        assert "/etc/systemd/system/.d/" not in SCRIPT_TEXT
+        # ... and nothing ever *writes* to the stray location an older
+        # revision of this script expanded to:
+        assert 'mkdir -p "/etc/systemd/system/.d"' not in SCRIPT_TEXT
+        assert 'cat > "/etc/systemd/system/.d/' not in SCRIPT_TEXT
 
     def test_dropin_cleans_the_stray_location(self):
         assert 'rm -f "/etc/systemd/system/.d/60-quality-pwm.conf"' in SCRIPT_TEXT
