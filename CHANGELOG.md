@@ -4,6 +4,18 @@ All notable changes to FlightTracker are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- New data source "FlyItalyADSB": live flights, routes and aircraft
+  details from a free-key global ADS-B network (flyitalyadsb.com).
+  Paste your free API key under Settings -> Providers, then enable it
+  where you want it tried
+- Route look-ups gained a new observed-history source: FlyItalyADSB's
+  flight-history endpoints
+- Feed-based flight providers can now ride the aircraft's observed
+  route along with each position (FlyItalyADSB's with=route), filling
+  the journey codes without an extra lookup
+
 ## [2.13.0]
 
 - Flights can be filtered by aircraft type

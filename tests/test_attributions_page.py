@@ -23,6 +23,7 @@ SOURCES_TO_PIN = (
     "ADS-B.fi",
     "ADSB.lol",
     "airplanes.live",
+    "FlyItalyADSB",
     "HexDB",
     "adsbdb.com",
     "ADSB.im routeset",
@@ -68,6 +69,7 @@ PROVIDER_TO_NAME = {
     "aerodatabox": "AeroDataBox",
     "airlabs": "AirLabs",
     "flightaware": "FlightAware AeroAPI",
+    "flyitalyadsb": "FlyItalyADSB",
 }
 
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "web" / "templates"

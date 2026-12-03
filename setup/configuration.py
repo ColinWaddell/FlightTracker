@@ -211,6 +211,7 @@ DEFAULT_ROUTE_PROVIDERS: list[dict[str, Any]] = [
     {"provider": "airlabs", "enabled": False},
     {"provider": "flightaware", "enabled": False},
     {"provider": "fr24api", "enabled": False},
+    {"provider": "flyitalyadsb", "enabled": False},
 ]
 
 # Satellite tracking
@@ -322,6 +323,7 @@ DEFAULTS: dict[str, Any] = {
         {"provider": "airplaneslive", "enabled": True},
         {"provider": "fr24", "enabled": True},
         {"provider": "fr24api", "enabled": False},
+        {"provider": "flyitalyadsb", "enabled": False},
     ],
     "route_providers": [
         {"provider": "aerodatabox", "enabled": False},
@@ -330,6 +332,7 @@ DEFAULTS: dict[str, Any] = {
         {"provider": "adsbdb", "enabled": True},
         {"provider": "fr24", "enabled": True},
         {"provider": "fr24api", "enabled": False},
+        {"provider": "flyitalyadsb", "enabled": False},
     ],
     "providers": {
         "fr24": {},
@@ -345,6 +348,7 @@ DEFAULTS: dict[str, Any] = {
         "airlabs": {"api_key": ""},
         "flightaware": {"api_key": ""},
         "fr24api": {"api_key": ""},
+        "flyitalyadsb": {"api_key": ""},
     },
     # Lookup cache durations (route in hours, aircraft in days)
     "cache_route_hours": DEFAULT_CACHE_ROUTE_HOURS,

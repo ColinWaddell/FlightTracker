@@ -1377,3 +1377,391 @@ class TestFr24ApiRejectedIdent:
             _context("BA 123")
         )
         assert result.is_not_found
+
+
+# ---------------------------------------------------------------------------
+# FlyItalyADSB - flights (readsb dialect, km radius, with=route prefill),
+# routes (observed flight history) and aircraft (profile endpoint)
+# ---------------------------------------------------------------------------
+
+
+def _flights_route(from_iata=None, from_icao=None, to_iata=None, to_icao=None):
+    """A with=route object as FlyItalyADSB rides onto a live record."""
+    route = {"count": 4, "last_day": "2026-12-01", "source": "observed"}
+    if from_icao:
+        route["from"] = from_icao
+        route["from_iata"] = from_iata
+    if to_icao:
+        route["to"] = to_icao
+        route["to_iata"] = to_iata
+    return route
+
+
+class TestFlyItalyAdsbFlights:
+    def test_session_carries_key_and_user_agent(self):
+        import utilities.lookups.providers.flyitalyadsb.flights as fia
+
+        provider = fia.FlightProvider({"api_key": "fia_test_key"})
+
+        assert provider._session.headers["X-Api-Key"] == "fia_test_key"
+        assert provider._session.headers["User-Agent"].startswith("FlightTracker/")
+
+    def test_radius_is_expressed_in_kilometres(self):
+        from utilities.lookups.providers.common.aggregator import zone_radius_nm
+
+        provider = _provider("flyitalyadsb", _response({"ac": [_record()]}))
+        provider.fetch(_query())
+
+        call = provider._session.get.call_args
+        url, kwargs = call.args[0], call.kwargs
+        expected_km = round(zone_radius_nm(_query().zone) * 1.852, 1)
+        # The endpoint segment is the same distance in km, not NM.
+        assert f"/dist/{expected_km}" in url
+        assert "/lat/55.5/lon/-4.0/" in url
+        assert kwargs.get("params") == {"with": "route"}
+
+    def test_fetch_maps_fields(self):
+        provider = _provider("flyitalyadsb", _response({"ac": [_record()]}))
+
+        result = provider.fetch(_query())
+
+        assert result.is_found
+        assert len(result.value) == 1
+        obs = result.value[0]
+        assert obs.icao == "406df5"
+        assert obs.callsign == "GSGTS"
+        assert obs.altitude_ft == 6000
+        assert obs.registration == "G-SGTS"
+        assert obs.icao_type == "DHC6"
+
+    def test_route_prefill_from_records(self):
+        payload = {
+            "ac": [
+                _record(
+                    route=_flights_route(
+                        from_iata="BWI",
+                        from_icao="KBWI",
+                        to_iata="DAL",
+                        to_icao="KDAL",
+                    )
+                )
+            ]
+        }
+        provider = _provider("flyitalyadsb", _response(payload))
+
+        result = provider.fetch(_query())
+
+        assert result.is_found
+        assert result.value[0].origin == "BWI"
+        assert result.value[0].destination == "DAL"
+
+    def test_route_prefill_converts_bare_icao(self):
+        payload = {
+            "ac": [
+                _record(
+                    route=_flights_route(
+                        from_icao="EGSS",
+                        to_icao="EIDW",
+                    )
+                )
+            ]
+        }
+        provider = _provider("flyitalyadsb", _response(payload))
+
+        result = provider.fetch(_query())
+
+        assert result.value[0].origin == "STN"
+        assert result.value[0].destination == "DUB"
+
+    def test_no_route_object_leaves_prefill_blank(self):
+        provider = _provider("flyitalyadsb", _response({"ac": [_record()]}))
+
+        result = provider.fetch(_query())
+
+        obs = result.value[0]
+        assert obs.origin == ""
+        assert obs.destination == ""
+
+    def test_unreachable_is_unavailable(self):
+        import requests
+
+        provider = _provider("flyitalyadsb", _response({}))
+        provider._session.get.side_effect = requests.ConnectionError("boom")
+
+        result = provider.fetch(_query())
+        assert result.is_unavailable
+
+
+def _callsign_flights(flights, usual=None):
+    """A CallsignFlights response body (newest flight first)."""
+    return {
+        "callsign": "SWA1190",
+        "count": len(flights),
+        "flights": flights,
+        "usual": usual or [],
+    }
+
+
+def _flight_end(airport="KBWI", iata="BWI", name=None, country=None):
+    end = {"airport": airport, "iata": iata, "seen": "ground", "time": 1793882940}
+    if name:
+        end["name"] = name
+    if country:
+        end["country"] = country
+    return end
+
+
+def _flight(departure, arrival):
+    return {
+        "icao": "abe4b9",
+        "callsign": "SWA1190",
+        "r": "N8657B",
+        "t": "B738",
+        "from": departure,
+        "to": arrival,
+        "day": "2026-12-01",
+    }
+
+
+class TestFlyItalyAdsbRoutes:
+    def test_newest_complete_flight_wins(self, monkeypatch):
+        import utilities.lookups.providers.flyitalyadsb.routes as fia
+
+        body = _callsign_flights(
+            [
+                _flight(_flight_end("KDAL", "DAL"), _flight_end("KBWI", "BWI")),
+                _flight(_flight_end("KHOU", "HOU"), _flight_end("KDAL", "DAL")),
+            ]
+        )
+        monkeypatch.setattr(
+            fia, "flyitalyadsb_get", lambda *a, **k: (_response(body), body)
+        )
+
+        result = fia.RouteProvider({"api_key": "k"}).lookup_route(_context("SWA1190"))
+
+        assert result.is_found
+        assert result.value.origin == "DAL"
+        assert result.value.destination == "BWI"
+
+    def test_flight_with_only_one_end_answers_partially(self, monkeypatch):
+        import utilities.lookups.providers.flyitalyadsb.routes as fia
+
+        # The receivers missed yesterday's landing: the end is null.  The
+        # origin is still this flight's truth; the destination stays blank
+        # and the route pipeline merges it from the next provider.
+        body = _callsign_flights([_flight(_flight_end("KDAL", "DAL"), None)])
+        monkeypatch.setattr(
+            fia, "flyitalyadsb_get", lambda *a, **k: (_response(body), body)
+        )
+
+        result = fia.RouteProvider({"api_key": "k"}).lookup_route(_context("SWA1190"))
+
+        assert result.is_found
+        assert result.value.origin == "DAL"
+        assert result.value.destination == ""
+
+    def test_flight_with_neither_end_falls_to_the_next_older(self, monkeypatch):
+        import utilities.lookups.providers.flyitalyadsb.routes as fia
+
+        body = _callsign_flights(
+            [
+                _flight(None, None),  # airborne, ends not yet identified
+                _flight(_flight_end("KBWI", "BWI"), _flight_end("KDAL", "DAL")),
+                _flight(_flight_end("KHOU", "HOU"), _flight_end("KDAL", "DAL")),
+            ]
+        )
+        monkeypatch.setattr(
+            fia, "flyitalyadsb_get", lambda *a, **k: (_response(body), body)
+        )
+
+        result = fia.RouteProvider({"api_key": "k"}).lookup_route(_context("SWA1190"))
+
+        assert result.is_found
+        assert result.value.origin == "BWI"
+        assert result.value.destination == "DAL"
+
+    def test_usual_pair_is_the_fallback(self, monkeypatch):
+        import utilities.lookups.providers.flyitalyadsb.routes as fia
+
+        body = _callsign_flights(
+            [],
+            usual=[
+                {
+                    "from": "KBWI",
+                    "from_iata": "BWI",
+                    "to": "KDAL",
+                    "to_iata": "DAL",
+                    "count": 4,
+                    "last_day": "2026-11-30",
+                }
+            ],
+        )
+        monkeypatch.setattr(
+            fia, "flyitalyadsb_get", lambda *a, **k: (_response(body), body)
+        )
+
+        result = fia.RouteProvider({"api_key": "k"}).lookup_route(_context("SWA1190"))
+
+        assert result.is_found
+        assert result.value.origin == "BWI"
+        assert result.value.destination == "DAL"
+
+    def test_no_flights_is_not_found(self, monkeypatch):
+        import utilities.lookups.providers.flyitalyadsb.routes as fia
+
+        # No observed flights in the period answers 200 with count 0.
+        body = _callsign_flights([])
+        monkeypatch.setattr(
+            fia, "flyitalyadsb_get", lambda *a, **k: (_response(body), body)
+        )
+
+        result = fia.RouteProvider({"api_key": "k"}).lookup_route(_context("NEW123"))
+        assert result.is_not_found
+        assert not result.is_unavailable
+
+    @pytest.mark.parametrize("status", [400, 404])
+    def test_rejected_or_unknown_is_not_found(self, status, monkeypatch):
+        import utilities.lookups.providers.flyitalyadsb.routes as fia
+
+        response = _response({}, status=status)
+        monkeypatch.setattr(fia, "flyitalyadsb_get", lambda *a, **k: (response, None))
+        result = fia.RouteProvider({"api_key": "k"}).lookup_route(_context("BA 123"))
+        assert result.is_not_found
+        assert not result.is_unavailable
+
+    @pytest.mark.parametrize("status", [401, 403, 429, 503])
+    def test_limit_and_server_errors_are_unavailable(self, status, monkeypatch):
+        import utilities.lookups.providers.flyitalyadsb.routes as fia
+
+        response = _response({}, status=status)
+        monkeypatch.setattr(fia, "flyitalyadsb_get", lambda *a, **k: (response, None))
+        result = fia.RouteProvider({"api_key": "k"}).lookup_route(_context("BAW123"))
+        assert result.is_unavailable
+
+    def test_names_seed_from_the_response(self, monkeypatch):
+        import utilities.lookups.providers.flyitalyadsb.routes as fia
+
+        name = "Baltimore/Washington International Airport"
+        body = _callsign_flights(
+            [
+                _flight(
+                    _flight_end("KBWI", "BWI", name=name, country="US"),
+                    _flight_end("KDAL", "DAL"),
+                )
+            ]
+        )
+        monkeypatch.setattr(
+            fia, "flyitalyadsb_get", lambda *a, **k: (_response(body), body)
+        )
+
+        result = fia.RouteProvider({"api_key": "k"}).lookup_route(_context("SWA1190"))
+
+        assert result.value.origin_name == name
+        assert result.value.origin_country == "US"
+
+    def test_no_callsign_is_not_found(self):
+        import utilities.lookups.providers.flyitalyadsb.routes as fia
+
+        result = fia.RouteProvider({"api_key": "k"}).lookup_route(_context(""))
+        assert result.is_not_found
+
+
+def _profile(identity):
+    return {"icao": "abe4b9", "identity": identity, "live": {"seen_now": False}}
+
+
+class TestFlyItalyAdsbAircraft:
+    def test_identity_maps_to_aircraft_info(self, monkeypatch):
+        import utilities.lookups.providers.flyitalyadsb.aircraft as fia
+
+        body = _profile(
+            {
+                "registration": "N8657B",
+                "icao_type": "B738",
+                "type_description": "Boeing 737-800",
+                "year": 2015,
+            }
+        )
+        monkeypatch.setattr(
+            fia, "flyitalyadsb_get", lambda *a, **k: (_response(body), body)
+        )
+
+        result = fia.AircraftProvider({"api_key": "k"}).lookup_aircraft(
+            LookupContext(callsign="", mode_s="abe4b9")
+        )
+
+        assert result.is_found
+        assert result.value.registration == "N8657B"
+        assert result.value.icao_type == "B738"
+        assert result.value.plane == "Boeing 737-800"
+        assert result.value.operator_icao == ""  # their API carries none
+
+    def test_unknown_aircraft_is_not_found(self, monkeypatch):
+        import utilities.lookups.providers.flyitalyadsb.aircraft as fia
+
+        response = _response({}, status=404)  # not seen now, no history
+        monkeypatch.setattr(fia, "flyitalyadsb_get", lambda *a, **k: (response, None))
+        result = fia.AircraftProvider({"api_key": "k"}).lookup_aircraft(
+            LookupContext(callsign="", mode_s="abc123")
+        )
+        assert result.is_not_found
+
+    @pytest.mark.parametrize("status", [401, 403, 429])
+    def test_limit_and_auth_errors_are_unavailable(self, status, monkeypatch):
+        import utilities.lookups.providers.flyitalyadsb.aircraft as fia
+
+        response = _response({}, status=status)
+        monkeypatch.setattr(fia, "flyitalyadsb_get", lambda *a, **k: (response, None))
+        result = fia.AircraftProvider({"api_key": "k"}).lookup_aircraft(
+            LookupContext(callsign="", mode_s="abe4b9")
+        )
+        assert result.is_unavailable
+
+    def test_rejected_parameters_are_not_found(self, monkeypatch):
+        import utilities.lookups.providers.flyitalyadsb.aircraft as fia
+
+        response = _response({}, status=400)
+        monkeypatch.setattr(fia, "flyitalyadsb_get", lambda *a, **k: (response, None))
+        result = fia.AircraftProvider({"api_key": "k"}).lookup_aircraft(
+            LookupContext(callsign="", mode_s="zz")
+        )
+        assert result.is_not_found
+        assert not result.is_unavailable
+
+    def test_no_mode_s_is_not_found(self):
+        import utilities.lookups.providers.flyitalyadsb.aircraft as fia
+
+        result = fia.AircraftProvider({"api_key": "k"}).lookup_aircraft(
+            _context("SWA1190")
+        )
+        assert result.is_not_found
+
+
+class TestFlyItalyAdsbCatalogue:
+    def test_registered(self):
+        from utilities.lookups.registry import provider_spec
+
+        spec = provider_spec("flyitalyadsb")
+        assert spec is not None
+        assert spec.name == "FlyItalyADSB"
+        assert spec.factories.keys() == {"flights", "routes", "aircraft"}
+
+    def test_config_defaults(self):
+        from utilities.lookups.registry import provider_spec
+
+        descriptor = provider_spec("flyitalyadsb").config
+        assert descriptor.defaults()["api_key"] == ""
+        assert descriptor.missing_required({}) == ["api_key"]
+        assert descriptor.sensitive_fields()[0].key == "api_key"
+
+    def test_flight_startup_probe_wired(self):
+        from utilities.lookups.registry import provider_spec
+
+        spec = provider_spec("flyitalyadsb")
+
+        # Flights-capable providers get their startup_check(settings)
+        # probe wired automatically from the flights module.
+        assert spec.startup_check is not None
+        import utilities.lookups.providers.flyitalyadsb.flights as fia
+
+        assert spec.startup_check({}) is fia.startup_check({})

@@ -129,6 +129,7 @@ _CATALOGUE_ORDER = (
     "fr24api",
     "airlabs",
     "flightaware",
+    "flyitalyadsb",
 )
 
 # Standard adapter class name for each capability inside a provider package.
