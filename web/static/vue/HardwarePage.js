@@ -230,19 +230,19 @@ export default defineComponent({
                  value="adafruit-hat-pwm" autocomplete="off"
                  :checked="store.config.hardware_mapping === 'adafruit-hat-pwm'"
                  @change="store.config.hardware_mapping = 'adafruit-hat-pwm'" />
-          <label class="btn btn-outline-primary btn-sm" for="hardware_mapping_adafruit_quality">Adafruit HAT (Quality)</label>
+          <label class="btn btn-outline-primary btn-sm" for="hardware_mapping_adafruit_quality">Adafruit Quality Mode</label>
 
           <input type="radio" class="btn-check" name="hardware_mapping" id="hardware_mapping_adafruit_convenience"
                  value="adafruit-hat" autocomplete="off"
                  :checked="store.config.hardware_mapping === 'adafruit-hat'"
                  @change="store.config.hardware_mapping = 'adafruit-hat'" />
-          <label class="btn btn-outline-primary btn-sm" for="hardware_mapping_adafruit_convenience">Adafruit HAT (Convenience)</label>
+          <label class="btn btn-outline-primary btn-sm" for="hardware_mapping_adafruit_convenience">Adafruit Convenience Mode</label>
 
           <input type="radio" class="btn-check" name="hardware_mapping" id="hardware_mapping_seengreat"
                  value="regular" autocomplete="off"
                  :checked="store.config.hardware_mapping === 'regular'"
                  @change="store.config.hardware_mapping = 'regular'" />
-          <label class="btn btn-outline-primary btn-sm" for="hardware_mapping_seengreat">Seengreat</label>
+          <label class="btn btn-outline-primary btn-sm" for="hardware_mapping_seengreat">Regular</label>
         </div>
         <ul class="form-text text-muted small mb-0">
           <li>Adafruit Quality Mode: Give the steadiest image if you've soldered the GPIO4/GPIO18 bridge</li>

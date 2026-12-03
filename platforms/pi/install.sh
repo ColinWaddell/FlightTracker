@@ -335,7 +335,7 @@ echo "GPIO pins. Choosing the wrong one will leave the panel dark or"
 echo "showing garbage."
 echo ""
 
-echo "NOTE: Adafruit boards can be configured for QUALITY or CONVENIENCE."
+echo "NOTE: Adafruit boards can be configured for Quality Mode or Convenience Mode."
 echo ""
 echo "QUALITY: best output from the LED matrix requires commandeering hardware"
 echo "normally used for sound, plus some soldering on the single matrix Bonnet/HAT."
@@ -350,17 +350,17 @@ echo "matrix are not quite as steady, but maybe OK for most uses. If eager to"
 echo "get started, use CONVENIENCE for now, you can make the change and reinstall"
 echo "later!"
 echo ""
-echo "SEENGREAT: Seengreat's RGB Matrix Adapter Board (and other boards wired"
-echo "to the library's regular pinout) needs neither the solder bridge nor"
+echo "REGULAR: boards wired to the library's regular pinout (such as the"
+echo "Seengreat RGB Matrix Adapter Board) need neither the solder bridge nor"
 echo "any sound sacrifice - no extra hardware work is required."
 echo ""
 
 # Adapter board - one choice sets the gpio mapping, build flags and
 # onboard-sound handling in one go.
 ADAPTERS=(
-    "Adafruit RGB Matrix Bonnet / HAT (Convenience)"
-    "Adafruit RGB Matrix Bonnet / HAT (Quality)"
-    "Seengreat RGB Matrix Adapter Board (regular pinout)"
+    "Adafruit Quality Mode"
+    "Adafruit Convenience Mode"
+    "Regular"
 )
 echo "Select your adapter board:"
 selectN "${ADAPTERS[@]}"

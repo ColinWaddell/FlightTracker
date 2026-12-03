@@ -44,9 +44,9 @@ FlightTracker has been tested with the Raspberry Pi 3, Raspberry Pi 4, and Raspb
 
 The installer offers three adapter configurations:
 
-* **Adafruit Bonnet / HAT - Quality:** Better display quality and reduced flicker, but requires the PWM solder bridge; onboard sound is disabled.
-* **Adafruit Bonnet / HAT - Convenience:** Requires no soldering, keeps sound working, but may exhibit occasional flicker.
-* **Seengreat:** The Seengreat RGB Matrix Adapter Board (and other boards following the library's regular pinout) needs neither the solder bridge nor any sound sacrifice.
+* **Adafruit Quality Mode:** Better display quality and reduced flicker, but requires the PWM solder bridge; onboard sound is disabled.
+* **Adafruit Convenience Mode:** Requires no soldering, keeps sound working, but may exhibit occasional flicker.
+* **Seengreat:** The Seengreat RGB Matrix Adapter Board — labelled **Regular** in the installer and settings — and other boards following the library's regular pinout need neither the solder bridge nor any sound sacrifice.
 
 On the single-matrix Adafruit RGB Matrix Bonnet, the quality configuration requires soldering the GPIO 4 and GPIO 18 pads together.
 
