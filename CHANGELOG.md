@@ -6,24 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.13.1]
 
-- An "Aircraft Types" fix: selections made in the settings section are now
-  saved. A JavaScript error in the checkbox handler stopped the selection
-  ever reaching the saved configuration, so every save posted the defaults.
-- New data source "FlyItalyADSB": live flights, routes and aircraft
-  details from a free-key global ADS-B network (flyitalyadsb.com).
-  Paste your free API key under Settings -> Providers, then enable it
-  where you want it tried
-- Route look-ups gained a new observed-history source: FlyItalyADSB's
-  flight-history endpoints
-- Feed-based flight providers can now ride the aircraft's observed
-  route along with each position (FlyItalyADSB's with=route), filling
-  the journey codes without an extra lookup
-- ADSDB.im route look-ups work again. adsb.im now refuses route requests
-  that don't identify themselves over plain http, so look-ups were
-  refused (and the source sat in hold-off) since their change. Requests
-  now identify the install, go out over plain http and are sent as one
-  batched request per display update, as their API asks. When providers
-  still refuse a request, FlightTracker now logs the reason they gave.
+- Aircraft filter selections now survive the reboot
+- FlyItalyADSB added as a route provider (beta)
+- ADSDB.im route look-ups work again
+- When providers refuse a request FlightTracker now logs the reason they gave.
 
 ## [2.13.0]
 
