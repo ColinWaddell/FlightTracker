@@ -224,24 +224,33 @@ export default defineComponent({
       <p class="section-heading"><i class="bi bi-motherboard me-2"></i>Hardware</p>
 
       <div class="mb-3">
-        <h5>Adafruit HAT Mode</h5>
-        <div class="btn-group w-100" role="group" aria-label="Adafruit HAT mode">
-          <input type="radio" class="btn-check" name="hat_pwm_enabled" id="hat_pwm_quality"
-                 value="quality" autocomplete="off"
-                 :checked="store.config.hat_pwm_enabled"
-                 @change="store.config.hat_pwm_enabled = true" />
-          <label class="btn btn-outline-primary btn-sm" for="hat_pwm_quality">Quality Mode (Adafruit PWM Enabled)</label>
+        <h5>Display Adapter (HAT Mode)</h5>
+        <div class="btn-group w-100" role="group" aria-label="Display adapter mode">
+          <input type="radio" class="btn-check" name="hardware_mapping" id="hardware_mapping_adafruit_quality"
+                 value="adafruit-hat-pwm" autocomplete="off"
+                 :checked="store.config.hardware_mapping === 'adafruit-hat-pwm'"
+                 @change="store.config.hardware_mapping = 'adafruit-hat-pwm'" />
+          <label class="btn btn-outline-primary btn-sm" for="hardware_mapping_adafruit_quality">Adafruit HAT (Quality)</label>
 
-          <input type="radio" class="btn-check" name="hat_pwm_enabled" id="hat_pwm_convenience"
-                 value="convenience" autocomplete="off"
-                 :checked="!store.config.hat_pwm_enabled"
-                 @change="store.config.hat_pwm_enabled = false" />
-          <label class="btn btn-outline-primary btn-sm" for="hat_pwm_convenience">Convenience Mode</label>
+          <input type="radio" class="btn-check" name="hardware_mapping" id="hardware_mapping_adafruit_convenience"
+                 value="adafruit-hat" autocomplete="off"
+                 :checked="store.config.hardware_mapping === 'adafruit-hat'"
+                 @change="store.config.hardware_mapping = 'adafruit-hat'" />
+          <label class="btn btn-outline-primary btn-sm" for="hardware_mapping_adafruit_convenience">Adafruit HAT (Convenience)</label>
+
+          <input type="radio" class="btn-check" name="hardware_mapping" id="hardware_mapping_seengreat"
+                 value="regular" autocomplete="off"
+                 :checked="store.config.hardware_mapping === 'regular'"
+                 @change="store.config.hardware_mapping = 'regular'" />
+          <label class="btn btn-outline-primary btn-sm" for="hardware_mapping_seengreat">Seengreat</label>
         </div>
         <div class="form-text text-muted small">
-          If you soldered the bridge and selected Quality during setup, choose Quality Mode here to enable
-          Adafruit PWM mode. Otherwise choose Convenience Mode. These options have no effect on a Pi 5; they
-          only apply to older Pi models using the rgbmatrix library.
+          Choose the adapter wiring your panel is connected with. Adafruit Quality Mode gives the steadiest
+          image if you soldered the GPIO4/GPIO18 bridge during setup (it disables onboard sound); Adafruit
+          Convenience Mode keeps sound working with no soldering. Seengreat covers the Seengreat RGB Matrix
+          Adapter Board and other adapters that follow the library's regular pinout - no soldering needed.
+          These options have no effect on a Pi 5; they only apply to older Pi models using the rgbmatrix
+          library.
         </div>
       </div>
 

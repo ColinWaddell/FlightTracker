@@ -20,6 +20,13 @@ Colour = namedtuple("Colour", ["red", "green", "blue"])
 # "BGR".
 PANEL_COLOUR_ORDERS = ("RGB", "RBG", "BGR", "BRG", "GBR", "GRB")
 
+# Valid HUB75 gpio mappings accepted by hzeller's rpi-rgb-led-matrix.
+# "regular" is the library's default pinout (used by e.g. the Seengreat RGB
+# Matrix Adapter Board); the two adafruit-* values are the Adafruit
+# HAT/Bonnet pinout in Quality mode ("adafruit-hat-pwm" - OE driven from
+# GPIO18, needing the solder bridge) and Convenience mode ("adafruit-hat").
+HARDWARE_MAPPINGS = ("adafruit-hat-pwm", "adafruit-hat", "regular")
+
 
 def channel_permutation(colour_order: str) -> tuple[int, int, int] | None:
     """Map a panel colour order to a framebuffer channel permutation.
@@ -52,11 +59,17 @@ class RGBPanel(ABC):
         height=32,
         brightness=50,
         rotation=0,
-        hat_pwm=True,
+        hardware_mapping="adafruit-hat-pwm",
         gpio_slowdown=1,
         colour_order="RGB",
     ):
         """Initialise the matrix hardware. Called once at startup.
+
+        ``hardware_mapping`` names the HUB75 gpio mapping the driver uses
+        (one of :data:`HARDWARE_MAPPINGS`) so signals reach the correct
+        GPIO pins on wired adapters: the Adafruit HAT/Bonnet uses one of
+        the adafruit-* mappings, boards following the library's default
+        pinout (e.g. the Seengreat adapter) use "regular".
 
         ``colour_order`` names the panel LED wiring order (a permutation
         of "RGB") so logical red/green/blue reach the correct physical

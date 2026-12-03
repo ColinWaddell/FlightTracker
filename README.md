@@ -289,7 +289,7 @@ This table is for reference if you've disabled the web interface (`web_interface
 | `web_port` | TCP port for the Flask config server (1024-65535) | `8584` |
 | `web_password_hash` | SHA-256 hash for the web UI password | `""` |
 | `gpio_slowdown` | `1`-`4`; increase if the display flickers | `1` |
-| `hat_pwm_enabled` | Enable PWM via Pi audio hardware (requires a solder bridge) | `true` |
+| `hardware_mapping` | HUB75 gpio mapping the rgbmatrix driver uses: `"adafruit-hat-pwm"` (Adafruit Quality), `"adafruit-hat"` (Adafruit Convenience) or `"regular"` (library default pinout, e.g. the Seengreat RGB Matrix Adapter Board); pre-upgrade config files with only `hat_pwm_enabled` keep working | `"adafruit-hat-pwm"` |
 | `loading_indicator` | Loading indicator mode: `"none"`, `"pixel"` (on-screen blink), or `"gpio"` (external LED) | `"pixel"` |
 | `loading_led_gpio_pin` | GPIO pin number for the loading LED (only used when `loading_indicator` is `"gpio"`) | `""` |
 | `flight_providers` | Ordered flight-provider list: `[{"provider": "fr24", "enabled": true}, ...]` | `[{"provider": "fr24", "enabled": true}]` |

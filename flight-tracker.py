@@ -500,7 +500,7 @@ def run_flight_tracker(disable_tests: bool = False):
         height=64 if cfg.display_scan_rate == 32 else 32,
         brightness=cfg.brightness_percent,
         rotation=180 if cfg.screen_rotate else 0,
-        hat_pwm=cfg.hat_pwm_enabled,
+        hardware_mapping=cfg.hardware_mapping,
         gpio_slowdown=cfg.gpio_slowdown,
         colour_order=cfg.panel_colour_order,
     )

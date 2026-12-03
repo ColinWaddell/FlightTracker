@@ -60,7 +60,7 @@ def _advanced_cfg(entries, mode="advanced", default_brightness=3):
     cfg.satellite_tracking_enabled = False
     cfg.display_scan_rate = 16
     cfg.screen_rotate = False
-    cfg.hat_pwm_enabled = False
+    cfg.hardware_mapping = "adafruit-hat"
     cfg.gpio_slowdown = 1
     cfg.panel_colour_order = "RGB"
     cfg.display_speed_factor = 1.0

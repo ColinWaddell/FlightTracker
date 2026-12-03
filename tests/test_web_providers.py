@@ -228,6 +228,7 @@ class TestParseSettingsFormProviders:
             weatherapi_key="",
             web_port=8000,
             image_gamma=2.6,
+            hardware_mapping="adafruit-hat-pwm",
             providers_subtree={},
             provider_settings=lambda pid: {},
             flight_providers=[{"provider": "fr24", "enabled": True}],
@@ -403,6 +404,28 @@ class TestParseSettingsFormProviders:
         assert out["brightness_mode"] == "simple"
         out = parse_settings_form({}, cfg)
         assert out["brightness_mode"] == "simple"
+
+    def test_hardware_mapping_valid_values_pass_through(self):
+        from display.rgbpanel import HARDWARE_MAPPINGS
+        from web.app import parse_settings_form
+
+        for mapping in HARDWARE_MAPPINGS:
+            out = parse_settings_form({"hardware_mapping": mapping}, self._cfg())
+            assert out["hardware_mapping"] == mapping
+
+    def test_hardware_mapping_invalid_falls_back(self):
+        from web.app import parse_settings_form
+
+        out = parse_settings_form({"hardware_mapping": "bogus"}, self._cfg())
+        assert out["hardware_mapping"] == "adafruit-hat-pwm"
+
+    def test_hardware_mapping_absent_keeps_current(self):
+        """The adapter must never change on a submission that didn't send
+        the field (Seengreat installs must survive partial posts)."""
+        from web.app import parse_settings_form
+
+        out = parse_settings_form({}, self._cfg())
+        assert out["hardware_mapping"] == "adafruit-hat-pwm"
 
     def test_schedule_advanced_valid_payload(self):
         from web.app import parse_settings_form
