@@ -752,3 +752,56 @@ class TestStatusApi:
         client = _authenticated_client()
         resp = client.post("/api/clear", data={"csrf_token": "wrong"})
         assert resp.status_code == 403
+
+
+# ---------------------------------------------------------------------------
+# Quality Mode permission banner (display pulse probe)
+# ---------------------------------------------------------------------------
+
+
+class TestQualityPwmBannerRendering:
+    """The settings page must carry the banner payload in FT_PAGE_DATA.
+
+    The marker only ever appears when the rgbmatrix driver actually ran
+    the pulse preflight and it failed - display.pulse_probe.probe_state()
+    is a pure reader, so simulator/Pi 5 pages (probe never run) stay clean.
+    """
+
+    def test_bridge_key_present(self):
+        html = _authenticated_client().get("/settings").get_data(as_text=True)
+        assert "qualityPwm:" in html
+
+    def test_banner_hidden_when_probe_never_ran(self, fresh_config, monkeypatch):
+        from display import pulse_probe
+
+        fresh_config.data_store["hardware_mapping"] = "adafruit-hat-pwm"
+        monkeypatch.setattr(pulse_probe, "_state", "not_run")
+
+        html = _authenticated_client().get("/settings").get_data(as_text=True)
+
+        assert '"show": false' in html
+
+    def test_banner_shown_when_probe_blocked(self, fresh_config, monkeypatch):
+        from display import pulse_probe
+
+        fresh_config.data_store["hardware_mapping"] = "adafruit-hat-pwm"
+        monkeypatch.setattr(pulse_probe, "_state", "blocked")
+
+        html = _authenticated_client().get("/settings").get_data(as_text=True)
+
+        assert '"show": true' in html
+        assert "permissions_fix.sh" in html
+
+    def test_banner_hidden_for_non_quality_mapping(self, fresh_config, monkeypatch):
+        """Convenience and Seengreat never see the banner, whatever the probe."""
+        from display import pulse_probe
+
+        for mapping in ("adafruit-hat", "regular"):
+            pulse_probe.reset_cache()
+            fresh_config.data_store["hardware_mapping"] = mapping
+            monkeypatch.setattr(pulse_probe, "_state", "blocked")
+
+            html = _authenticated_client().get("/settings").get_data(as_text=True)
+
+            assert '"show": false' in html, mapping
+            assert 'qualityPwm: {"scriptPath"' in html, mapping

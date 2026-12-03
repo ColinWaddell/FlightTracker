@@ -43,8 +43,9 @@ from flask import (
     url_for,
 )
 
+from display import pulse_probe
 from display.rgbpanel import HARDWARE_MAPPINGS, PANEL_COLOUR_ORDERS
-from setup.configuration import CONFIG_PATH, PLATFORM_DATA_DIR, Config
+from setup.configuration import CONFIG_PATH, PLATFORM_DATA_DIR, ROOT_PATH, Config
 from setup.logging import get_buffer
 from utilities.aircraft_types import canonicalise
 from utilities.flight import Flight
@@ -989,6 +990,29 @@ def _provider_ui_data(cfg) -> dict:
     }
 
 
+def _quality_pwm_banner(cfg, probe_module=None) -> dict:
+    """Banner payload for the Hardware page's Quality Mode permission fix.
+
+    Shown when the rgbmatrix driver is configured for the Quality mapping
+    and the pulse-probe preflight failed: the display is running the
+    Quality pin mapping with software pulses (never a failed init - the
+    probe gates that).  The payload points at the fix script inside the
+    running checkout.  Keys are camelCase to match the FT_PAGE_DATA
+    bridge in settings.html.
+    """
+    if probe_module is None:
+        probe_module = pulse_probe
+    script_path = ROOT_PATH / "platforms" / "pi" / "permissions_fix.sh"
+    show = (
+        cfg.hardware_mapping == "adafruit-hat-pwm"
+        and probe_module.probe_state() == "blocked"
+    )
+    return {
+        "show": show,
+        "scriptPath": str(script_path) if script_path.exists() else None,
+    }
+
+
 def _settings_page_data(
     cfg,
     template_errors=None,
@@ -1031,6 +1055,7 @@ def _settings_page_data(
         "flight_providers_order": provider_ui["flight_order"],
         "route_providers_order": provider_ui["route_order"],
         "mask_token": provider_ui["mask_token"],
+        "quality_pwm": _quality_pwm_banner(cfg),
         "static_urls": {
             "weatherExplained": _url_for(
                 "static", filename="images/weather_explained.png"

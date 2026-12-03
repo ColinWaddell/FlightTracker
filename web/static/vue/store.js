@@ -174,6 +174,7 @@ export function createStore(initialConfig, pageData) {
     urls: pageData.urls || {},
     providersMeta: pageData.providersMeta || [],
     maskToken: pageData.maskToken || "**********",
+    qualityPwm: pageData.qualityPwm || { show: false, scriptPath: null },
   });
 
   // Provider priority lists - reactive copies of the configured order.

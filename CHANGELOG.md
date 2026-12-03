@@ -6,6 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## New
 
+- Quality Mode on the Adafruit bonnet/HAT now actually engages the Pi's
+  hardware PWM pulse generator: a preflight check enables it only when
+  the process can really reach the BCM PWM/clock registers, and the
+  installer applies the (deliberately device-node-level) permission
+  grant for new Quality installs. Existing installs - and any install
+  that flips to Quality later - see a notice in the Hardware settings
+  page, with the exact command to run over SSH, while the display keeps
+  working with the Quality pin mapping and software pulses. Nothing
+  changes for Convenience or Seengreat installs, or on the Pi 5.
+- FlightTracker's installer and Hardware settings now support the
+  Seengreat RGB Matrix Adapter Board - and other adapters wired to the
+  rgbmatrix library's regular HUB75 pinout - alongside the two Adafruit
+  configurations (Quality / Convenience). Upgraded installs keep the
+  adapter they were already configured with.
 - Bundled lookup data is reorganised: all generated tables now load from
   `assets/lookups/` (airport tables, the aircraft type table, the airline
   code table as JSON, and airline logos), produced by the new
@@ -41,12 +55,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   builds on
 
 ## [2.12.8]
-
-- FlightTracker's installer and Hardware settings now support the
-  Seengreat RGB Matrix Adapter Board - and other adapters wired to the
-  rgbmatrix library's regular HUB75 pinout - alongside the two Adafruit
-  configurations (Quality / Convenience). Upgraded installs keep the
-  adapter they were already configured with.
 
 - New Hardware option "Gamma Correction" (on by default) for images
   such as weather icons, airline logos and the loading screen.
