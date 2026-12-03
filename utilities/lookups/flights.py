@@ -38,6 +38,7 @@ REFRESH_INTERVALS = {
     "adsbfi": 15,
     "adsblol": 15,
     "airplaneslive": 15,
+    "flyitalyadsb": 15,  # keyed aggregator; free plan allows 30 calls/minute
     "opensky": 22,
     "fr24": 30,
     "fr24api": 30,

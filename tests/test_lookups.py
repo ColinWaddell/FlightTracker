@@ -1274,6 +1274,9 @@ class TestRegistry:
         assert "routes" in PROVIDERS["hexdb"].capabilities
         assert "aircraft" in PROVIDERS["hexdb"].capabilities
         assert "flights" not in PROVIDERS["adsbdb"].capabilities
+        assert "flights" in PROVIDERS["flyitalyadsb"].capabilities
+        assert "routes" in PROVIDERS["flyitalyadsb"].capabilities
+        assert "aircraft" in PROVIDERS["flyitalyadsb"].capabilities
 
 
 # ---------------------------------------------------------------------------

@@ -50,7 +50,7 @@ class TestDescriptorFields:
     def test_every_provider_declares_rate_limit_fields(self):
         from utilities.lookups.registry import PROVIDERS
 
-        assert len(PROVIDERS) == 13
+        assert len(PROVIDERS) == 14
         for pid, spec in PROVIDERS.items():
             enabled = spec.config.field("api_limiting_enabled")
             limit = spec.config.field("api_limit")
