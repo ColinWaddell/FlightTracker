@@ -1,0 +1,71 @@
+{% if quality_pwm.show %}
+<div class="alert alert-warning d-flex align-items-center justify-content-between flex-wrap gap-2 py-2 px-3" role="alert">
+  <span>This system needs a permissions fix to make Quality Mode work as expected</span>
+  <a href="#" data-bs-toggle="modal" data-bs-target="#qualityPwmModal">Learn more&hellip;</a>
+</div>
+
+<div class="modal fade" id="qualityPwmModal" tabindex="-1" aria-labelledby="qualityPwmModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="qualityPwmModalTitle">Quality Mode permissions fix</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>SSH into the Pi and run this command:</p>
+        <div class="input-group">
+          <input class="form-control font-monospace bg-body-tertiary" value="sudo {{ quality_pwm.scriptPath or 'platforms/pi/permissions_fix.sh' }}" readonly aria-label="Fix command">
+          <button class="btn btn-outline-secondary" type="button" id="qualityPwmCopyBtn" title="Copy to clipboard">
+            <i class="bi bi-clipboard me-1"></i>Copy
+          </button>
+        </div>
+        <p class="mt-3 mb-0 text-muted small">
+          The command must run as root, so it asks for your password. It grants the display
+          driver access to the timing registers Quality Mode needs, unloads the sound driver
+          that cannot share them, and restarts FlightTracker. This notice disappears by itself
+          once the fix is applied.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var button = document.getElementById("qualityPwmCopyBtn");
+    if (!button) return;
+    var resetTimer = null;
+    button.addEventListener("click", function () {
+      var command = document.getElementById("qualityPwmModal").querySelector("input").value;
+      var copied = function () {
+        button.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied';
+        if (resetTimer) clearTimeout(resetTimer);
+        resetTimer = setTimeout(function () {
+          button.innerHTML = '<i class="bi bi-clipboard me-1"></i>Copy';
+        }, 2000);
+      };
+      var fallback = function () {
+        var scratch = document.createElement("textarea");
+        scratch.value = command;
+        scratch.style.position = "fixed";
+        scratch.style.opacity = "0";
+        document.body.appendChild(scratch);
+        scratch.select();
+        try { document.execCommand("copy"); copied(); } catch (err) {}
+        document.body.removeChild(scratch);
+      };
+      // The interface is served over plain HTTP on the LAN, where the
+      // async Clipboard API is unavailable - fall back to the
+      // execCommand path for every non-secure context.
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(command).then(copied, fallback);
+      } else {
+        fallback();
+      }
+    });
+  })();
+</script>
+{% endif %}

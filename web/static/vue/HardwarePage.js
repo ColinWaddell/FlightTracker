@@ -223,20 +223,6 @@ export default defineComponent({
     <div id="group-hardware" class="card mb-3 p-3">
       <p class="section-heading"><i class="bi bi-motherboard me-2"></i>Hardware</p>
 
-      <div v-if="store.ui.qualityPwm && store.ui.qualityPwm.show" class="alert alert-warning" role="alert">
-        <p class="mb-1"><strong>Quality Mode needs a one-time permission fix.</strong></p>
-        <p class="mb-1">
-          SSH into the Pi and run:
-          <code>{{ store.ui.qualityPwm.scriptPath || "platforms/pi/permissions_fix.sh" }}</code>
-        </p>
-        <p class="mb-1">
-          The script grants the display driver access to the timing registers it needs for
-          Quality Mode and restarts FlightTracker. Until it has run, the display uses the
-          Quality pin mapping with software-generated timings (a slightly less stable picture).
-        </p>
-        <p class="mb-0">This notice disappears by itself once the fix is in place. It never applies to a Pi 5.</p>
-      </div>
-
       <div class="mb-3">
         <h5>Display Adapter (HAT Mode)</h5>
         <div class="btn-group w-100" role="group" aria-label="Display adapter mode">

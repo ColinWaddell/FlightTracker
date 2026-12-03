@@ -11,10 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the process can really reach the BCM PWM/clock registers, and the
   installer applies the (deliberately device-node-level) permission
   grant for new Quality installs. Existing installs - and any install
-  that flips to Quality later - see a notice in the Hardware settings
-  page, with the exact command to run over SSH, while the display keeps
-  working with the Quality pin mapping and software pulses. Nothing
-  changes for Convenience or Seengreat installs, or on the Pi 5.
+  that flips to Quality later - show a notice on every page of the web
+  interface while the grant is missing; its "Learn more" dialog carries
+  the exact command to run over SSH. The display keeps working with the
+  Quality pin mapping and software pulses meanwhile. Nothing changes
+  for Convenience or Seengreat installs, or on the Pi 5.
 - FlightTracker's installer and Hardware settings now support the
   Seengreat RGB Matrix Adapter Board - and other adapters wired to the
   rgbmatrix library's regular HUB75 pinout - alongside the two Adafruit

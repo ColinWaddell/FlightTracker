@@ -991,14 +991,16 @@ def _provider_ui_data(cfg) -> dict:
 
 
 def _quality_pwm_banner(cfg, probe_module=None) -> dict:
-    """Banner payload for the Hardware page's Quality Mode permission fix.
+    """Banner payload for the Quality Mode permission fix.
 
     Shown when the rgbmatrix driver is configured for the Quality mapping
     and the pulse-probe preflight failed: the display is running the
     Quality pin mapping with software pulses (never a failed init - the
     probe gates that).  The payload points at the fix script inside the
-    running checkout.  Keys are camelCase to match the FT_PAGE_DATA
-    bridge in settings.html.
+    running checkout.
+
+    Exposed to every template by the context processor below; the include
+    renders the one-line alert and its modal.
     """
     if probe_module is None:
         probe_module = pulse_probe
@@ -1011,6 +1013,12 @@ def _quality_pwm_banner(cfg, probe_module=None) -> dict:
         "show": show,
         "scriptPath": str(script_path) if script_path.exists() else None,
     }
+
+
+@app.context_processor
+def _inject_quality_pwm_banner() -> dict:
+    """Every page shows the Quality Mode fix alert while it applies."""
+    return {"quality_pwm": _quality_pwm_banner(Config.instance())}
 
 
 def _settings_page_data(
@@ -1055,7 +1063,6 @@ def _settings_page_data(
         "flight_providers_order": provider_ui["flight_order"],
         "route_providers_order": provider_ui["route_order"],
         "mask_token": provider_ui["mask_token"],
-        "quality_pwm": _quality_pwm_banner(cfg),
         "static_urls": {
             "weatherExplained": _url_for(
                 "static", filename="images/weather_explained.png"

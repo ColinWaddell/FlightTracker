@@ -13,6 +13,7 @@
 </head>
 <body>
 {% include "navbar.html" %}
+{% include "quality_pwm_fix.html" %}
 
 <!-- Vue mounts here -->
 <div id="settings-app"></div>
@@ -44,7 +45,6 @@
     flightProvidersOrder: {{ flight_providers_order | tojson }},
     routeProvidersOrder: {{ route_providers_order | tojson }},
     maskToken: {{ mask_token | tojson }},
-    qualityPwm: {{ quality_pwm | tojson }},
     staticUrls: {
       weatherExplained: "{{ url_for('static', filename='images/weather_explained.png') }}",
       scaleExplained: "{{ url_for('static', filename='images/scale_explained.png') }}",

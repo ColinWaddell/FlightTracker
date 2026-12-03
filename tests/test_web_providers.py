@@ -760,48 +760,64 @@ class TestStatusApi:
 
 
 class TestQualityPwmBannerRendering:
-    """The settings page must carry the banner payload in FT_PAGE_DATA.
+    """Every page shows the Quality Mode fix alert above the page
+    container while the Quality mapping is selected and the pulse
+    preflight failed — display.pulse_probe.probe_state() is a pure
+    reader, so pages served by the simulator or a Pi 5 (probe never run)
+    stay clean."""
 
-    The marker only ever appears when the rgbmatrix driver actually ran
-    the pulse preflight and it failed - display.pulse_probe.probe_state()
-    is a pure reader, so simulator/Pi 5 pages (probe never run) stay clean.
-    """
+    MARKER = "This system needs a permissions fix to make Quality Mode work as expected"
 
-    def test_bridge_key_present(self):
-        html = _authenticated_client().get("/settings").get_data(as_text=True)
-        assert "qualityPwm:" in html
-
-    def test_banner_hidden_when_probe_never_ran(self, fresh_config, monkeypatch):
+    def _settings(
+        self, fresh_config=None, state="not_run", mapping=None, monkeypatch=None
+    ):
         from display import pulse_probe
 
-        fresh_config.data_store["hardware_mapping"] = "adafruit-hat-pwm"
-        monkeypatch.setattr(pulse_probe, "_state", "not_run")
+        if fresh_config is not None:
+            if mapping is None:
+                mapping = "adafruit-hat-pwm"
+            fresh_config.data_store["hardware_mapping"] = mapping
+        if monkeypatch is not None:
+            monkeypatch.setattr(pulse_probe, "_state", state)
+        return _authenticated_client().get("/settings").get_data(as_text=True)
 
-        html = _authenticated_client().get("/settings").get_data(as_text=True)
+    def test_alert_hidden_when_probe_never_ran(self, fresh_config, monkeypatch):
+        html = self._settings(fresh_config, state="not_run", monkeypatch=monkeypatch)
+        assert self.MARKER not in html
 
-        assert '"show": false' in html
+    def test_alert_shown_when_probe_blocked(self, fresh_config, monkeypatch):
+        html = self._settings(fresh_config, state="blocked", monkeypatch=monkeypatch)
+        assert self.MARKER in html
+        # The link opens the modal; the modal carries the sudo command and
+        # the copy button.
+        assert 'data-bs-target="#qualityPwmModal"' in html
+        assert "sudo " in html
+        assert "permissions_fix.sh" in html
+        assert "qualityPwmCopyBtn" in html
 
-    def test_banner_shown_when_probe_blocked(self, fresh_config, monkeypatch):
+    def test_alert_sits_above_the_page_container(self, fresh_config, monkeypatch):
+        html = self._settings(fresh_config, state="blocked", monkeypatch=monkeypatch)
+        # The page's content container (the navbar's inner container and
+        # the Vue mount come first); the alert must land above it.
+        assert html.index(self.MARKER) < html.index('class="container-fluid pb-4"')
+
+    def test_alert_absent_for_non_quality_mapping(self, fresh_config, monkeypatch):
+        from display import pulse_probe
+
+        for mapping in ("adafruit-hat", "regular"):
+            pulse_probe.reset_cache()
+            html = self._settings(
+                fresh_config, state="blocked", mapping=mapping, monkeypatch=monkeypatch
+            )
+            assert self.MARKER not in html, mapping
+
+    def test_alert_shown_on_other_pages_too(self, fresh_config, monkeypatch):
+        """The fix is a system-level notice - status page shows it as well."""
         from display import pulse_probe
 
         fresh_config.data_store["hardware_mapping"] = "adafruit-hat-pwm"
         monkeypatch.setattr(pulse_probe, "_state", "blocked")
 
-        html = _authenticated_client().get("/settings").get_data(as_text=True)
+        html = _authenticated_client().get("/status").get_data(as_text=True)
 
-        assert '"show": true' in html
-        assert "permissions_fix.sh" in html
-
-    def test_banner_hidden_for_non_quality_mapping(self, fresh_config, monkeypatch):
-        """Convenience and Seengreat never see the banner, whatever the probe."""
-        from display import pulse_probe
-
-        for mapping in ("adafruit-hat", "regular"):
-            pulse_probe.reset_cache()
-            fresh_config.data_store["hardware_mapping"] = mapping
-            monkeypatch.setattr(pulse_probe, "_state", "blocked")
-
-            html = _authenticated_client().get("/settings").get_data(as_text=True)
-
-            assert '"show": false' in html, mapping
-            assert 'qualityPwm: {"scriptPath"' in html, mapping
+        assert self.MARKER in html
