@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## New
 
+- Fixed debug logging being flooded by repeated "Callsign 'N#####' is not
+  an airline flight identification (likely an aircraft registration)"
+  lines (issue #144): the airline logo resolver ran on every display
+  frame, and with a general-aviation aircraft on screen it re-logged the
+  diagnostic dozens of times a second - enough to push everything else
+  out of the web interface's 200-entry log ring within seconds.
+  Resolution now reruns only when the flight data it reads changes, and
+  each diagnostic is logged once per distinct callsign or operator code
 - Quality Mode on the Adafruit bonnet/HAT now actually engages the Pi's
   hardware PWM pulse generator: a preflight check enables it only when
   the process can really reach the BCM PWM/clock registers (a udev

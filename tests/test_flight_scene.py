@@ -1,9 +1,13 @@
 """Tests for scenes/flight/flight_scene.py - pure helper functions."""
 
+import logging
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 from display.scroller import EASING_STEPS
 from display.scroller import _tick_offset as tick_to_offset
+from scenes.flight import airline_logo
 from scenes.flight.airline_logo import (
     AirlineLogoWidget,
     NullWidget,
@@ -424,6 +428,63 @@ class TestAirlineLogoWidget:
         assert not panel.draw_line.called
         assert widget.width == 0
         assert widget.icon_drawn is False
+
+    def test_repeat_draws_resolve_once(self, monkeypatch):
+        # draw() is called on every panel frame by the draw loop, but the
+        # resolver's diagnostics used to re-log per frame for flights with
+        # no airline (issue #144).  While the flight fields the resolver
+        # reads are unchanged, resolution must be skipped entirely.
+        panel, canvas = _make_panel_and_canvas()
+        widget = AirlineLogoWidget(panel)
+        state = {"count": 0}
+
+        def fake_resolve(flight):
+            state["count"] += 1
+            return ""
+
+        monkeypatch.setattr(airline_logo, "airline_icao_from_flight", fake_resolve)
+        flight = Flight(icao_callsign="N894AE")
+        for _ in range(3):
+            widget.draw(canvas, flight)
+        assert state["count"] == 1
+
+    def test_flight_data_change_reruns_resolution(self, monkeypatch):
+        panel, canvas = _make_panel_and_canvas()
+        widget = AirlineLogoWidget(panel)
+        state = {"count": 0}
+
+        def fake_resolve(flight):
+            state["count"] += 1
+            return ""
+
+        monkeypatch.setattr(airline_logo, "airline_icao_from_flight", fake_resolve)
+        widget.draw(canvas, Flight(icao_callsign="N894AE"))
+        assert state["count"] == 1
+        # An identical redraw skips resolution entirely.
+        widget.draw(canvas, Flight(icao_callsign="N894AE"))
+        assert state["count"] == 1
+        # A changed callsign must re-run resolution...
+        widget.draw(canvas, Flight(icao_callsign="N123AB"))
+        assert state["count"] == 2
+        # ...as must a changed operator code.
+        widget.draw(canvas, Flight(operator_icao="EIN"))
+        assert state["count"] == 3
+
+    def test_reset_reruns_resolution(self, monkeypatch):
+        panel, canvas = _make_panel_and_canvas()
+        widget = AirlineLogoWidget(panel)
+        state = {"count": 0}
+
+        def fake_resolve(flight):
+            state["count"] += 1
+            return ""
+
+        monkeypatch.setattr(airline_logo, "airline_icao_from_flight", fake_resolve)
+        flight = Flight(icao_callsign="N894AE")
+        widget.draw(canvas, flight)
+        widget.reset()
+        widget.draw(canvas, flight)
+        assert state["count"] == 2
 
 
 class TestNullWidget:
@@ -971,6 +1032,57 @@ class TestRegistrationCallsigns:
         # shape of the callsign is irrelevant.
         flight = Flight(airline_icao="EIN", icao_callsign="GBSFE")
         assert airline_icao_from_flight(flight) == "EIN"
+
+
+class TestResolutionLogging:
+    """Resolver diagnostics must not repeat per frame (issue #144).
+
+    The draw loop calls ``AirlineLogoWidget.draw()`` on every panel frame.
+    Each call used to run ``airline_icao_from_flight``, whose debug
+    diagnostics re-logged for the same flight dozens of times a second -
+    with a general-aviation aircraft on screen that filled the web log's
+    200-entry ring in seconds.  The widget now skips resolution while the
+    flight data it reads is unchanged, and the resolver's diagnostics are
+    logged once per distinct callsign / operator code.
+    """
+
+    _LOGGER = "scenes.flight.airline_logo"
+
+    @pytest.fixture(autouse=True)
+    def _clear_debug_once(self):
+        airline_logo._debug_once_keys.clear()
+        yield
+        airline_logo._debug_once_keys.clear()
+
+    def test_registration_callsign_logged_once(self, caplog):
+        flight = Flight(icao_callsign="N894AE")
+        with caplog.at_level(logging.DEBUG, logger=self._LOGGER):
+            airline_icao_from_flight(flight)
+            airline_icao_from_flight(flight)
+            airline_icao_from_flight(flight)
+        assert caplog.text.count("not an airline flight identification") == 1
+
+    def test_distinct_callsigns_log_individually(self, caplog):
+        with caplog.at_level(logging.DEBUG, logger=self._LOGGER):
+            airline_icao_from_flight(Flight(icao_callsign="N894AE"))
+            airline_icao_from_flight(Flight(icao_callsign="GBSFE"))
+        assert caplog.text.count("not an airline flight identification") == 2
+
+    def test_widget_repeat_draws_log_once(self, caplog):
+        panel, canvas = _make_panel_and_canvas()
+        widget = AirlineLogoWidget(panel)
+        flight = Flight(icao_callsign="N894AE")
+        with caplog.at_level(logging.DEBUG, logger=self._LOGGER):
+            for _ in range(50):  # ~3 seconds of a 16 fps draw loop
+                widget.draw(canvas, flight)
+        assert caplog.text.count("not an airline flight identification") == 1
+
+    def test_debug_once_memo_is_bounded(self, monkeypatch, caplog):
+        monkeypatch.setattr(airline_logo, "_DEBUG_ONCE_MAX", 1)
+        with caplog.at_level(logging.DEBUG, logger=self._LOGGER):
+            for callsign in ("N111AA", "N222BB", "N333CC"):
+                airline_icao_from_flight(Flight(icao_callsign=callsign))
+        assert len(airline_logo._debug_once_keys) == 1
 
 
 class TestAirlineNameOwnerFallback:

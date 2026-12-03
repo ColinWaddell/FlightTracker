@@ -14,11 +14,13 @@ PNG filename - e.g. ``BAW`` -> ``assets/airlines/BAW.png``.  When no code
 resolves or the PNG is missing, a black square with a white outline is
 drawn as a placeholder.
 
-The widget is draw-once: it caches the last prefix rendered and skips
-repainting while the prefix is unchanged (the icon is static per flight).
-``reset()`` clears the cache so the next ``draw()`` always repaints -
-used on flight change, route change, and scene re-entry to avoid leaving
-a stale icon behind.
+The widget is draw-once: it skips both resolution and repainting while the
+flight fields the resolver reads are unchanged - resolution is a pure
+function of the flight's airline/operator/callsign data, and running it on
+every panel frame re-logged its diagnostics dozens of times a second,
+swamping the web log (issue #144).  ``reset()`` clears the cache so the
+next ``draw()`` always repaints - used on flight change, route change, and
+scene re-entry to avoid leaving a stale icon behind.
 """
 
 from __future__ import annotations
@@ -166,6 +168,45 @@ def _is_non_airline(icao_code: str) -> bool:
     return any(kw in name_lower for kw in _NON_AIRLINE_KEYWORDS)
 
 
+# The diagnostics inside :func:`airline_icao_from_flight` describe a
+# property of a callsign or operator code that will never change -
+# "N894AE" is a registration, "XYZ" is not a known operator.  They are
+# logged once per distinct value: the draw loop runs on every panel frame,
+# and repeating the lines filled the web log - which keeps only the last
+# 200 entries - within seconds (issue #144).  The memo is bounded: once it
+# outgrows ``_DEBUG_ONCE_MAX`` it is cleared wholesale, so a long-lived
+# display re-logs an old value at worst once per ``_DEBUG_ONCE_MAX`` new
+# distinct values.
+_DEBUG_ONCE_MAX = 1024
+_debug_once_keys: set[tuple[str, str]] = set()
+
+
+def _debug_once(key: str, value: str, message: str, *args) -> None:
+    """Log *message* at DEBUG the first time (*key*, *value*) is seen."""
+    item = (key, value)
+    if item in _debug_once_keys:
+        return
+    if len(_debug_once_keys) >= _DEBUG_ONCE_MAX:
+        _debug_once_keys.clear()
+    _debug_once_keys.add(item)
+    logger.debug(message, *args)
+
+
+def _resolution_inputs(flight: Flight) -> tuple[str, str, str]:
+    """Return the flight fields :func:`airline_icao_from_flight` reads.
+
+    Resolution is a pure function of these three normalised values - the
+    brand-override and blocklist tables are static - so callers that draw
+    every frame can compare them to skip repeat resolution (and its
+    diagnostics) entirely.
+    """
+    return (
+        (flight.airline_icao or "").strip().upper(),
+        (getattr(flight, "operator_icao", "") or "").strip().upper(),
+        (flight.icao_callsign or "").strip().upper(),
+    )
+
+
 def airline_icao_from_flight(flight: Flight) -> str:
     """Resolve the 3-letter ICAO airline code for logo lookup.
 
@@ -200,7 +241,9 @@ def airline_icao_from_flight(flight: Flight) -> str:
        Airways Shuttle) pass through correctly.
 
     Returns ``""`` if no path yields a usable code, so the placeholder
-    outline is drawn instead.
+    outline is drawn instead.  The diagnostics above are logged once per
+    distinct callsign or operator code - see ``_debug_once`` - because
+    resolution runs from the draw loop on every panel frame.
     """
     icao = (flight.airline_icao or "").strip().upper()
     if icao:
@@ -210,7 +253,9 @@ def airline_icao_from_flight(flight: Flight) -> str:
     if len(operator) == 3 and operator.isalpha():
         resolved = _BRAND_OVERRIDES.get(operator, operator)
         if _is_non_airline(resolved):
-            logger.debug(
+            _debug_once(
+                "operator-rejected",
+                resolved,
                 "Mode S operator %r (from %r) rejected: non-commercial operator",
                 resolved,
                 operator,
@@ -221,7 +266,9 @@ def airline_icao_from_flight(flight: Flight) -> str:
         # so give the callsign prefix a chance instead.
         if icao_to_airline(resolved):
             return resolved
-        logger.debug(
+        _debug_once(
+            "operator-unknown",
+            resolved,
             "Mode S operator %r unknown to the airline database - "
             "falling through to the callsign prefix",
             resolved,
@@ -231,7 +278,9 @@ def airline_icao_from_flight(flight: Flight) -> str:
     match = _AIRLINE_CALLSIGN_RE.match(callsign)
     if not match:
         if callsign:
-            logger.debug(
+            _debug_once(
+                "callsign-not-airline",
+                callsign,
                 "Callsign %r is not an airline flight identification "
                 "(likely an aircraft registration) - no airline resolved",
                 callsign,
@@ -241,7 +290,9 @@ def airline_icao_from_flight(flight: Flight) -> str:
     prefix = match.group(1)
     resolved = _BRAND_OVERRIDES.get(prefix, prefix)
     if _is_non_airline(resolved):
-        logger.debug(
+        _debug_once(
+            "prefix-rejected",
+            resolved,
             "Callsign-prefix fallback %r (from %r) rejected: non-commercial operator",
             resolved,
             prefix,
@@ -275,6 +326,11 @@ def _draw_outline(panel: RGBPanel, canvas, x: int, y: int, size: int) -> None:
 class AirlineLogoWidget:
     """Draws the airline logo at (0, 0), once per flight.
 
+    Resolution runs only while the flight data it reads is changing
+    (``_last_inputs``), and repainting only while the resolved prefix is
+    changing (``_last_prefix``) - the icon is static per flight, and the
+    draw loop calls in every panel frame.
+
     When no icon PNG exists for the resolved airline code, nothing is
     drawn and ``icon_drawn`` is ``False`` - the caller uses this to
     decide whether to shift the journey text right or start at x=0.
@@ -282,6 +338,7 @@ class AirlineLogoWidget:
 
     def __init__(self, panel: RGBPanel):
         self.panel = panel
+        self._last_inputs: tuple[str, str, str] | None = None
         self._last_prefix: str | None = None
         self._icon_drawn = False
 
@@ -296,7 +353,11 @@ class AirlineLogoWidget:
         return self._icon_drawn
 
     def draw(self, canvas, flight: Flight) -> None:
+        inputs = _resolution_inputs(flight)
+        if inputs == self._last_inputs:
+            return  # draw-once: resolution is a pure function of these fields
         prefix = airline_icao_from_flight(flight)
+        self._last_inputs = inputs
         if prefix == self._last_prefix:
             return  # draw-once: icon is static per flight
 
@@ -313,6 +374,7 @@ class AirlineLogoWidget:
 
     def reset(self) -> None:
         """Force the next ``draw()`` to repaint (clears stale-icon cache)."""
+        self._last_inputs = None
         self._last_prefix = None
         self._icon_drawn = False
 
