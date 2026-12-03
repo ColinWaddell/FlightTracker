@@ -14,6 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   out of the web interface's 200-entry log ring within seconds.
   Resolution now reruns only when the flight data it reads changes, and
   each diagnostic is logged once per distinct callsign or operator code
+- Fixed the Pi installer's adapter prompt after the board list was
+  relabelled: choosing Adafruit Quality Mode, Adafruit Convenience Mode
+  or Regular again writes the matching `hardware_mapping` config and
+  applies only the Quality extras (soldering reminder, sound blacklist,
+  register access grant). Picking any option other than the first no
+  longer aborts the install outright (the numbered-answer handoff
+  tripped the script's errexit).
 - Quality Mode on the Adafruit bonnet/HAT now actually engages the Pi's
   hardware PWM pulse generator: a preflight check enables it only when
   the process can really reach the BCM PWM/clock registers (a udev
