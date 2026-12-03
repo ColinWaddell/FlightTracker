@@ -419,7 +419,7 @@ if [ "$NUM_CORES" -ge 2 ]; then
 fi
 echo ""
 
-if [ "$ADAPTER_TYPE" -eq 1 ]; then
+if [ "$ADAPTER_TYPE" -eq 0 ]; then
     warn "  Reminder: you must SOLDER a wire between GPIO4 and GPIO18 on the single"
     warn "  matrix Bonnet/HAT, and internal sound is DISABLED!"
 fi
@@ -515,8 +515,10 @@ cd "$RGB_MATRIX_DIR"
 # Build with the Convenience-mode flag. Seengreat builds the same as the
 # Adafruit Quality build (the app's matrix options disable hardware
 # pulsing at runtime regardless).
+# Adapter order: 0 = Adafruit Quality Mode, 1 = Adafruit Convenience
+# Mode, 2 = Regular (Seengreat and other standard-pinout boards).
 USER_DEFINES=""
-if [ "$ADAPTER_TYPE" -eq 0 ]; then
+if [ "$ADAPTER_TYPE" -eq 1 ]; then
     USER_DEFINES+=" -DDISABLE_HARDWARE_PULSES"
 fi
 
@@ -639,10 +641,10 @@ info "Writing adapter mode to config..."
 cd "$INSTALL_DIR"
 case "$ADAPTER_TYPE" in
     0)
-        ./env/bin/python flight-tracker.py config set hardware_mapping adafruit-hat
+        ./env/bin/python flight-tracker.py config set hardware_mapping adafruit-hat-pwm
         ;;
     1)
-        ./env/bin/python flight-tracker.py config set hardware_mapping adafruit-hat-pwm
+        ./env/bin/python flight-tracker.py config set hardware_mapping adafruit-hat
         ;;
     2)
         ./env/bin/python flight-tracker.py config set hardware_mapping regular
@@ -677,7 +679,7 @@ if [ "$INSTALL_RTC" -ne 0 ]; then
 fi
 
 # Sound blacklist (Adafruit Quality mode disables onboard sound)
-if [ "$ADAPTER_TYPE" -eq 1 ]; then
+if [ "$ADAPTER_TYPE" -eq 0 ]; then
     info "Disabling internal sound (Quality mode)..."
     echo "blacklist snd_bcm2835" | sudo tee /etc/modprobe.d/blacklist-rgb-matrix.conf >/dev/null
     success "Sound blacklisted."
@@ -692,7 +694,7 @@ fi
 # generator can drive the OE line without the app running as root.  The
 # script is called with --no-restart because the service's first start
 # happens at this install's post-install reboot.
-if [ "$ADAPTER_TYPE" -eq 1 ]; then
+if [ "$ADAPTER_TYPE" -eq 0 ]; then
     info "Applying Quality-mode register access grant..."
     if sudo bash "${INSTALL_DIR}/platforms/pi/permissions_fix.sh" --no-restart; then
         success "Quality-mode register access granted."
