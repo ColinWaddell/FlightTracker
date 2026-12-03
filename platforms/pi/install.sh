@@ -172,7 +172,7 @@ fi
 # Detect number of CPU cores
 NUM_CORES=$(nproc --all)
 
-# Check we're on Raspbian
+# Check we're on Raspberry Pi OS (Debian/Raspbian)
 if [ ! -f /etc/os-release ]; then
     error "Cannot determine OS (no /etc/os-release)."
     exit 1
@@ -180,8 +180,17 @@ fi
 . /etc/os-release
 info "OS: ${PRETTY_NAME}"
 
-if [ "$ID" != "raspbian" ]; then
-    warn "This script is designed for Raspbian. You're running ${ID}. Things may not work."
+IS_PI_OS=0
+if [ "$ID" = "debian" ] || [ "$ID" = "raspbian" ]; then
+    IS_PI_OS=1
+fi
+if [ -n "$ID_LIKE" ] && echo "$ID_LIKE" | grep -qw debian 2>/dev/null; then
+    IS_PI_OS=1
+fi
+
+if [ "$IS_PI_OS" -ne 1 ]; then
+    warn "This script is designed for Raspberry Pi OS (Debian/Raspbian). You're running ${ID}."
+    warn "Things may not work."
     if ! confirm "Continue anyway?"; then
         exit 1
     fi
