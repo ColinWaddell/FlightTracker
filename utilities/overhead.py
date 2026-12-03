@@ -111,7 +111,7 @@ class Overhead:
 
     def grab_data_impl(self):
         from setup.configuration import Config
-        from utilities.lookups import cache, enrichment, flights
+        from utilities.lookups import cache, enrichment, flights, routes
         from utilities.lookups.results import FlightQuery
 
         cfg = Config.instance()
@@ -138,6 +138,15 @@ class Overhead:
                 # error state (scene logs it, falls back to the idle screen).
                 self._set_error(LookupUnavailableError(outcome.errors))
                 return
+
+            # Batch-friendly route providers (adsb.im wants callsigns
+            # grouped for at least 30 seconds) warm their answers with
+            # one request covering this poll; the per-aircraft
+            # enrichment below then serves from those answers.
+            routes.prefetch_routes(
+                [enrichment.build_context(o) for o in outcome.observations],
+                cfg=cfg,
+            )
 
             for observation in outcome.observations:
                 try:
