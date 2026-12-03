@@ -379,7 +379,7 @@ ADAPTER_TYPE=$?
 INSTALL_RTC=0
 if [ "$ADAPTER_TYPE" -ne 2 ]; then
     echo ""
-    if confirm "Install realtime clock support? (Adafruit HAT + RTC only)"; then
+    if confirm "Install realtime clock support? (Adafruit HAT + RTC only)" "n"; then
         INSTALL_RTC=1
     fi
 fi
