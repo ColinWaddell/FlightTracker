@@ -39,34 +39,57 @@
   (function () {
     var button = document.getElementById("qualityPwmCopyBtn");
     if (!button) return;
+    var modal = document.getElementById("qualityPwmModal");
+    var label = button.innerHTML;
     var resetTimer = null;
-    button.addEventListener("click", function () {
-      var command = document.getElementById("qualityPwmModal").querySelector("input").value;
-      var copied = function () {
-        button.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied';
-        if (resetTimer) clearTimeout(resetTimer);
-        resetTimer = setTimeout(function () {
-          button.innerHTML = '<i class="bi bi-clipboard me-1"></i>Copy';
-        }, 2000);
-      };
-      var fallback = function () {
-        var scratch = document.createElement("textarea");
-        scratch.value = command;
-        scratch.style.position = "fixed";
-        scratch.style.opacity = "0";
-        document.body.appendChild(scratch);
-        scratch.select();
-        try { document.execCommand("copy"); copied(); } catch (err) {}
-        document.body.removeChild(scratch);
-      };
-      // The interface is served over plain HTTP on the LAN, where the
-      // async Clipboard API is unavailable - fall back to the
-      // execCommand path for every non-secure context.
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(command).then(copied, fallback);
-      } else {
-        fallback();
+
+    var flash = function (markup, holdMs) {
+      button.innerHTML = markup;
+      if (resetTimer) clearTimeout(resetTimer);
+      resetTimer = setTimeout(function () {
+        button.innerHTML = label;
+      }, holdMs);
+    };
+    var copied = function () {
+      flash('<i class="bi bi-check2 me-1"></i>Copied', 2000);
+    };
+    // Copy unavailable: the command text stays selected in the visible
+    // field so the user can simply press Ctrl/Cmd+C.
+    var manual = function () {
+      flash('<i class="bi bi-keyboard me-1"></i>Ctrl+C', 4000);
+    };
+
+    var copyFromField = function (input) {
+      input.focus();
+      input.select();
+      if (input.setSelectionRange) {
+        input.setSelectionRange(0, input.value.length);
       }
+      var ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (err) {
+        ok = false;
+      }
+      if (ok) copied();
+      else manual();
+    };
+
+    button.addEventListener("click", function () {
+      var input = modal.querySelector("input");
+      // The interface is served over plain HTTP on the LAN, where the
+      // async Clipboard API does not exist - only use it on secure
+      // contexts and fall back to the execCommand path (deprecated but
+      // still honoured on user gestures), copying from the *visible*
+      // field: hidden/opacity-zero scratch elements are ignored by
+      // several browsers' copy sanitizers.
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard
+          .writeText(input.value)
+          .then(copied, function () { copyFromField(input); });
+        return;
+      }
+      copyFromField(input);
     });
   })();
 </script>
