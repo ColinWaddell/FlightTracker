@@ -2,11 +2,13 @@
 #
 # FlightTracker Quality-mode register access fix
 #
-# Grants the FlightTracker service user read/write access to /dev/mem -
-# the BCM PWM/clock registers hzeller's rpi-rgb-led-matrix needs for its
-# hardware pulse generator (Quality Mode) - through a udev rule and the
-# kmem group.  The grant is deliberately device-node level only: the
-# web-facing service gains no extra Linux capabilities.
+# Grants the FlightTracker service user access to /dev/mem - the BCM
+# PWM/clock registers hzeller's rpi-rgb-led-matrix needs for its
+# hardware pulse generator (Quality Mode) - through two deliberately
+# narrow pieces: a udev rule (kmem group, no file-permission capability)
+# and one ambient capability on the unit, CAP_SYS_RAWIO, which the
+# kernel checks whenever /dev/mem is opened.  No file-system powers are
+# granted to the web-facing service.
 #
 # Usage (on the Pi, from the FlightTracker checkout):
 #   sudo platforms/pi/permissions_fix.sh [--no-restart]
@@ -106,6 +108,25 @@ else
     success "Group membership added."
 fi
 
+# The kernel refuses to open /dev/mem to any process without
+# CAP_SYS_RAWIO (EPERM, independent of the node's permissions), so the
+# unit carries that one capability - ambient on the service user, which
+# is the narrowest possible grant (raw port I/O only; no file-system
+# powers).  The drop-in replaces the base unit's capability lists, hence
+# CAP_SYS_NICE is restated alongside it.
+info "Granting the service ambient CAP_SYS_RAWIO (systemd drop-in)..."
+mkdir -p "/etc/systemd/system/${SERVICE_NAME}.d"
+cat > "/etc/systemd/system/${SERVICE_NAME}.d/60-quality-pwm.conf" <<'EOF'
+# FlightTracker: required to open /dev/mem for the RGB matrix pulse
+# generator (Quality Mode).  The kernel checks this capability when
+# /dev/mem is opened, regardless of the device node's permissions.
+[Service]
+AmbientCapabilities=CAP_SYS_NICE CAP_SYS_RAWIO
+CapabilityBoundingSet=CAP_SYS_NICE CAP_SYS_RAWIO
+EOF
+systemctl daemon-reload
+success "Drop-in installed."
+
 # The pulse generator and the onboard audio cannot share the sound
 # hardware; Quality Mode installs already disabled it, make sure that
 # stays true for anyone running this script directly.
@@ -132,11 +153,26 @@ fi
 # Verify what can be verified here, then restart
 # ============================================================================
 
+VERIFY_OK=1
+
 if sudo -u "$SERVICE_USER" test -w "$MEM_DEVICE"; then
-    success "Service user '${SERVICE_USER}' can open ${MEM_DEVICE}."
+    success "Service user '${SERVICE_USER}' can access ${MEM_DEVICE}."
 else
-    error "Service user '${SERVICE_USER}' still cannot open ${MEM_DEVICE}."
+    error "Service user '${SERVICE_USER}' still cannot access ${MEM_DEVICE}."
     error "Check the udev rule and group membership, then re-run this script."
+    VERIFY_OK=0
+fi
+
+if systemctl show "$UNIT_NAME" --property AmbientCapabilities 2>/dev/null \
+    | grep -q "SYS_RAWIO"; then
+    success "Service carries the ambient CAP_SYS_RAWIO grant."
+else
+    error "The service unit did not pick up CAP_SYS_RAWIO."
+    error "Check the drop-in in /etc/systemd/system/${SERVICE_NAME}.d/."
+    VERIFY_OK=0
+fi
+
+if [ "$VERIFY_OK" -ne 1 ]; then
     exit 1
 fi
 

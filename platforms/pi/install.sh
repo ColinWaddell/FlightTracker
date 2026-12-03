@@ -282,6 +282,11 @@ if [ -d "$INSTALL_DIR" ] || [ -d "$RGB_MATRIX_DIR" ]; then
             sudo "$DELUSER_BIN" "$CURRENT_USER" kmem 2>/dev/null || true
             success "Removed kmem group membership"
         fi
+        if [ -f /etc/systemd/system/FlightTracker.service.d/60-quality-pwm.conf ]; then
+            sudo rm -f /etc/systemd/system/FlightTracker.service.d/60-quality-pwm.conf
+            sudo systemctl daemon-reload 2>/dev/null || true
+            success "Removed CAP_SYS_RAWIO drop-in"
+        fi
 
         # Remove isolcpus from cmdline.txt (best effort)
         CMDLINE_FILE=/boot/firmware/cmdline.txt
@@ -666,11 +671,11 @@ else
 fi
 
 # Quality mode: grant the service user access to the BCM PWM/clock
-# registers via /dev/mem so the pulse generator can drive the OE line
-# without the app running as root.  Device-node-level grant only - no
-# capabilities are added to the (web-facing) service.  The script is
-# called with --no-restart because the service's first start happens at
-# this install's post-install reboot.
+# registers - a udev-installed /dev/mem rule plus the minimal ambient
+# capability the kernel requires to open /dev/mem - so the pulse
+# generator can drive the OE line without the app running as root.  The
+# script is called with --no-restart because the service's first start
+# happens at this install's post-install reboot.
 if [ "$ADAPTER_TYPE" -eq 1 ]; then
     info "Applying Quality-mode register access grant..."
     if sudo bash "${INSTALL_DIR}/platforms/pi/permissions_fix.sh" --no-restart; then
