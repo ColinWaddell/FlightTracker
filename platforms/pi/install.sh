@@ -271,6 +271,18 @@ if [ -d "$INSTALL_DIR" ] || [ -d "$RGB_MATRIX_DIR" ]; then
             success "Removed sound blacklist"
         fi
 
+        # Remove the Quality-mode /dev/mem access grant (best effort)
+        if [ -f /etc/udev/rules.d/60-flighttracker-devmem.rules ]; then
+            sudo rm -f /etc/udev/rules.d/60-flighttracker-devmem.rules
+            sudo udevadm control --reload 2>/dev/null || true
+            success "Removed /dev/mem udev rule"
+        fi
+        DELUSER_BIN=$(which deluser 2>/dev/null || echo /usr/sbin/deluser)
+        if [ -x "$DELUSER_BIN" ] && id -nG "$CURRENT_USER" 2>/dev/null | tr ' ' '\n' | grep -qx kmem; then
+            sudo "$DELUSER_BIN" "$CURRENT_USER" kmem 2>/dev/null || true
+            success "Removed kmem group membership"
+        fi
+
         # Remove isolcpus from cmdline.txt (best effort)
         CMDLINE_FILE=/boot/firmware/cmdline.txt
         if [ ! -f "$CMDLINE_FILE" ]; then
@@ -651,6 +663,22 @@ if [ "$ADAPTER_TYPE" -eq 1 ]; then
 else
     # Remove blacklist if it exists (all other modes keep sound)
     sudo rm -f /etc/modprobe.d/blacklist-rgb-matrix.conf 2>/dev/null || true
+fi
+
+# Quality mode: grant the service user access to the BCM PWM/clock
+# registers via /dev/mem so the pulse generator can drive the OE line
+# without the app running as root.  Device-node-level grant only - no
+# capabilities are added to the (web-facing) service.  The script is
+# called with --no-restart because the service's first start happens at
+# this install's post-install reboot.
+if [ "$ADAPTER_TYPE" -eq 1 ]; then
+    info "Applying Quality-mode register access grant..."
+    if sudo bash "${INSTALL_DIR}/platforms/pi/permissions_fix.sh" --no-restart; then
+        success "Quality-mode register access granted."
+    else
+        warn "Could not grant Quality-mode register access."
+        warn "The web interface will offer the fix after the first boot."
+    fi
 fi
 
 # CPU isolation (only on multi-core, if selected)

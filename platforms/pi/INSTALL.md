@@ -50,6 +50,8 @@ The installer offers three adapter configurations:
 
 On the single-matrix Adafruit RGB Matrix Bonnet, the quality configuration requires soldering the GPIO 4 and GPIO 18 pads together.
 
+The quality configuration also needs the display service to reach the Pi's PWM/clock registers. Fresh installs are set up for this automatically; installs created before this change (or installs that switch to Quality Mode later) show a notice in the Hardware settings page with the one-line fix to run over SSH.
+
 Select the configuration matching your hardware when prompted by the installer.
 
 ---
