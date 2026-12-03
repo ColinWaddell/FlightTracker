@@ -20,7 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   applies only the Quality extras (soldering reminder, sound blacklist,
   register access grant). Picking any option other than the first no
   longer aborts the install outright (the numbered-answer handoff
-  tripped the script's errexit).
+  tripped the script's errexit), and a failed install step now reaches
+  the error report with the last lines of output instead of exiting
+  silently.
 - Quality Mode on the Adafruit bonnet/HAT now actually engages the Pi's
   hardware PWM pulse generator: a preflight check enables it only when
   the process can really reach the BCM PWM/clock registers (a udev
