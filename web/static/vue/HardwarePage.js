@@ -244,14 +244,11 @@ export default defineComponent({
                  @change="store.config.hardware_mapping = 'regular'" />
           <label class="btn btn-outline-primary btn-sm" for="hardware_mapping_seengreat">Seengreat</label>
         </div>
-        <div class="form-text text-muted small">
-          Choose the adapter wiring your panel is connected with. Adafruit Quality Mode gives the steadiest
-          image if you soldered the GPIO4/GPIO18 bridge during setup (it disables onboard sound); Adafruit
-          Convenience Mode keeps sound working with no soldering. Seengreat covers the Seengreat RGB Matrix
-          Adapter Board and other adapters that follow the library's regular pinout - no soldering needed.
-          These options have no effect on a Pi 5; they only apply to older Pi models using the rgbmatrix
-          library.
-        </div>
+        <ul class="form-text text-muted small mb-0">
+          <li>Adafruit Quality Mode: Give the steadiest image if you've soldered the GPIO4/GPIO18 bridge</li>
+          <li>Adafruit Convenience Mode: Works without having to solder anything at the expense of a little more flicker</li>
+          <li>Regular: Compatible with boards such as the Seengreat RGB Matrix Adapter</li>
+        </ul>
       </div>
 
       <hr class="my-3" />
