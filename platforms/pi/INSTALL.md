@@ -46,7 +46,7 @@ The installer offers three adapter configurations:
 
 * **Adafruit Quality Mode:** Better display quality and reduced flicker, but requires the PWM solder bridge; onboard sound is disabled.
 * **Adafruit Convenience Mode:** Requires no soldering, keeps sound working, but may exhibit occasional flicker.
-* **Seengreat:** The Seengreat RGB Matrix Adapter Board — labelled **Regular** in the installer and settings — and other boards following the library's regular pinout need neither the solder bridge nor any sound sacrifice.
+* **Regular:** Boards wired to the library's regular pinout — such as the Seengreat RGB Matrix Adapter Board — need neither the solder bridge nor any sound sacrifice.
 
 On the single-matrix Adafruit RGB Matrix Bonnet, the quality configuration requires soldering the GPIO 4 and GPIO 18 pads together.
 
