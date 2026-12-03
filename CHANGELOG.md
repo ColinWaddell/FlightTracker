@@ -4,6 +4,13 @@ All notable changes to FlightTracker are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Fixed
+- Settings set under the new "Aircraft Types" section now survive being
+  saved: a JavaScript error in the checkbox handler stopped the selection
+  ever reaching the saved configuration, so every save posted the defaults.
+
 ## [2.13.0]
 
 - Flights can be filtered by aircraft type

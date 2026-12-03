@@ -437,9 +437,10 @@ export function createStore(initialConfig, pageData) {
     } else {
       selected.delete(letter);
     }
-    config.flight_body_types = BODY_TOKEN_ORDER.filter((token) =>
-      selected.has(token),
-    ).join("");
+    // Array.from: BODY_TOKEN_ORDER is a string, and strings have no filter.
+    config.flight_body_types = Array.from(BODY_TOKEN_ORDER)
+      .filter((token) => selected.has(token))
+      .join("");
   };
 
   // Slider bounds in the *display* unit.  Steps are clean whole/half
