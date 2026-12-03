@@ -134,18 +134,25 @@ class TestFlightAggregators:
 # ---------------------------------------------------------------------------
 
 
+def _route_entry(callsign="BAW123", **fields):
+    entry = {
+        "callsign": callsign,
+        "airport_codes": "EGLL-OTHH",
+        "_airport_codes_iata": "LHR-DOH",
+        "airline_code": "BAW",
+        "plausible": True,
+    }
+    entry.update(fields)
+    return entry
+
+
 class TestAdsbImRoutes:
     def test_route_found(self, monkeypatch):
         import utilities.lookups.providers.adsbim.routes as adsbim
 
-        entry = {
-            "callsign": "BAW123",
-            "airport_codes": "EGLL-OTHH",
-            "_airport_codes_iata": "LHR-DOH",
-            "airline_code": "BAW",
-            "plausible": True,
-        }
-        monkeypatch.setattr(adsbim.requests, "post", lambda *a, **k: _response([entry]))
+        monkeypatch.setattr(
+            adsbim.requests, "post", lambda *a, **k: _response([_route_entry()])
+        )
 
         result = adsbim.RouteProvider({}).lookup_route(_context("BAW123"))
 
@@ -157,8 +164,11 @@ class TestAdsbImRoutes:
     def test_implausible_is_not_found(self, monkeypatch):
         import utilities.lookups.providers.adsbim.routes as adsbim
 
-        entry = {"callsign": "X", "airport_codes": "EGLL-OTHH", "plausible": False}
-        monkeypatch.setattr(adsbim.requests, "post", lambda *a, **k: _response([entry]))
+        monkeypatch.setattr(
+            adsbim.requests,
+            "post",
+            lambda *a, **k: _response([_route_entry("X", plausible=False)]),
+        )
 
         result = adsbim.RouteProvider({}).lookup_route(_context("BAW123"))
         assert result.is_not_found
@@ -166,8 +176,59 @@ class TestAdsbImRoutes:
     def test_unknown_callsign_is_not_found(self, monkeypatch):
         import utilities.lookups.providers.adsbim.routes as adsbim
 
-        entry = {"callsign": "BAW123", "airport_codes": "unknown", "plausible": False}
-        monkeypatch.setattr(adsbim.requests, "post", lambda *a, **k: _response([entry]))
+        monkeypatch.setattr(
+            adsbim.requests,
+            "post",
+            lambda *a, **k: _response(
+                [_route_entry(callsign="BAW123", airport_codes="unknown")]
+            ),
+        )
+
+        result = adsbim.RouteProvider({}).lookup_route(_context("BAW123"))
+        assert result.is_not_found
+
+    def test_three_candidate_codes_keep_the_first_two(self, monkeypatch):
+        """The service appends alternates after the weighed pair
+        ("KMAF-KDAL-KMCI" is Midland->Dallas, not a three-way route)."""
+        import utilities.lookups.providers.adsbim.routes as adsbim
+
+        monkeypatch.setattr(
+            adsbim.requests,
+            "post",
+            lambda *a, **k: _response(
+                [
+                    _route_entry(
+                        "SWA557",
+                        airport_codes="KMAF-KDAL-KMCI",
+                        _airport_codes_iata="MAF-DAL-MCI",
+                    )
+                ]
+            ),
+        )
+
+        result = adsbim.RouteProvider({}).lookup_route(
+            _context("SWA557", 32.92, -96.78)
+        )
+
+        assert result.is_found
+        assert result.value.origin == "MAF"
+        assert result.value.destination == "DAL"
+
+    def test_single_code_is_not_found(self, monkeypatch):
+        """One code on both sides is no route, even with an echoed entry."""
+        import utilities.lookups.providers.adsbim.routes as adsbim
+
+        monkeypatch.setattr(
+            adsbim.requests,
+            "post",
+            lambda *a, **k: _response(
+                [
+                    _route_entry(
+                        callsign="BAW123", airport_codes="EGLL", _airport_codes_iata=""
+                    )
+                ]
+            ),
+        )
 
         result = adsbim.RouteProvider({}).lookup_route(_context("BAW123"))
         assert result.is_not_found
@@ -190,6 +251,162 @@ class TestAdsbImRoutes:
         monkeypatch.setattr(adsbim.requests, "post", boom)
         result = adsbim.RouteProvider({}).lookup_route(_context("BAW123", 55.0, -4.0))
         assert result.is_unavailable
+
+    def test_refusal_logs_the_upstream_body(self, monkeypatch, caplog):
+        """A 403 (or any refusal) is logged with the provider's own
+        message, so a hold-off on the status page has a visible cause."""
+        import logging
+
+        import utilities.lookups.providers.adsbim.routes as adsbim
+
+        response = _response(None, status=403)
+        response.text = "usage requires prior approval by dirk@adsb.im"
+        monkeypatch.setattr(adsbim.requests, "post", lambda *a, **k: response)
+
+        with caplog.at_level(logging.WARNING):
+            result = adsbim.RouteProvider({}).lookup_route(_context("BAW123"))
+
+        assert result.is_unavailable
+        assert "HTTP 403" in caplog.text
+        assert "requires prior approval" in caplog.text
+
+    def test_uses_plain_http_and_an_identifying_user_agent(self, monkeypatch):
+        """The routeset policy: plain http + unique contact-bearing UA."""
+        import utilities.lookups.providers.adsbim.routes as adsbim
+
+        captured = {}
+
+        def fake_post(url, json=None, headers=None, timeout=None):
+            captured.update(url=url, headers=headers, planes=json["planes"])
+            return _response([_route_entry()])
+
+        monkeypatch.setattr(adsbim.requests, "post", fake_post)
+
+        result = adsbim.RouteProvider({}).lookup_route(_context("BAW123"))
+
+        assert result.is_found
+        assert captured["url"] == "http://adsb.im/api/0/routeset"
+        assert "FlightTracker" in captured["headers"]["User-Agent"]
+        assert "ColinWaddell/FlightTracker" in captured["headers"]["User-Agent"]
+        assert captured["planes"] == [{"callsign": "BAW123", "lat": 55.5, "lng": -4.0}]
+
+    def _batch_provider(self, monkeypatch, entries, clock):
+        """A RouteProvider whose routeset POSTs land in `posted`."""
+        import utilities.lookups.providers.adsbim.routes as adsbim
+
+        provider = adsbim.RouteProvider({}, clock=lambda: clock[0])
+        posted = []
+
+        def fake_post(url, json=None, headers=None, timeout=None):
+            posted.append(json["planes"])
+            return _response(list(entries))
+
+        monkeypatch.setattr(adsbim.requests, "post", fake_post)
+        return provider, posted
+
+    def test_batch_prefetch_posts_once_and_serves_each_callsign(self, monkeypatch):
+        entries = [
+            _route_entry("BAW123"),
+            _route_entry(
+                callsign="RYR215",
+                airport_codes="EGPF-EGAA",
+                _airport_codes_iata="GLA-BFS",
+                airline_code="RUK",
+            ),
+        ]
+        provider, posted = self._batch_provider(monkeypatch, entries, clock=[1000.0])
+        ctxs = [
+            _context("BAW123"),
+            LookupContext(callsign="RYR215", lat=56.5, lng=-4.0),
+        ]
+
+        assert provider.prefetch(ctxs) is True
+        assert len(posted) == 1
+        assert posted[0] == [
+            {"callsign": "BAW123", "lat": 55.5, "lng": -4.0},
+            {"callsign": "RYR215", "lat": 56.5, "lng": -4.0},
+        ]
+
+        first = provider.lookup_route(_context("BAW123"))
+        second = provider.lookup_route(
+            LookupContext(callsign="RYR215", lat=56.5, lng=-4.0)
+        )
+        # Both served from the batch - no further POSTs.
+        assert len(posted) == 1
+        assert first.is_found
+        assert first.value.origin == "LHR"
+        assert second.is_found
+        assert second.value.destination == "BFS"
+
+    def test_batch_prefetch_absent_callsign_is_not_found(self, monkeypatch):
+        provider, posted = self._batch_provider(
+            monkeypatch, [_route_entry("BAW123")], clock=[1000.0]
+        )
+
+        assert provider.prefetch([_context("BAW123"), _context("ZZZ999")]) is True
+
+        assert provider.lookup_route(_context("BAW123")).is_found
+        assert provider.lookup_route(_context("ZZZ999")).is_not_found
+        assert len(posted) == 1
+
+    def test_batch_prefetch_skips_positionless_entries(self, monkeypatch):
+        provider, posted = self._batch_provider(
+            monkeypatch, [_route_entry("BAW123")], clock=[1000.0]
+        )
+        ground = LookupContext(callsign="GND001")  # no position
+
+        assert provider.prefetch([_context("BAW123"), ground]) is True
+        assert posted[0] == [{"callsign": "BAW123", "lat": 55.5, "lng": -4.0}]
+
+        result = provider.lookup_route(ground)
+        assert result.is_not_found
+        assert len(posted) == 1
+
+    def test_batch_prefetch_marks_every_callsign_unavailable_on_refusal(
+        self, monkeypatch, caplog
+    ):
+        import logging
+
+        import utilities.lookups.providers.adsbim.routes as adsbim
+
+        response = _response(None, status=403)
+        response.text = "usage requires a unique UserAgent"
+        monkeypatch.setattr(adsbim.requests, "post", lambda *a, **k: response)
+        provider = adsbim.RouteProvider({}, clock=lambda: 1000.0)
+
+        with caplog.at_level(logging.WARNING):
+            assert provider.prefetch([_context("BAW123"), _context("RYR215")]) is True
+
+        assert "HTTP 403" in caplog.text
+        assert "unique UserAgent" in caplog.text
+        assert provider.lookup_route(_context("BAW123")).is_unavailable
+        assert provider.lookup_route(_context("RYR215")).is_unavailable
+
+    def test_batch_prefetch_respects_the_minimum_interval(self, monkeypatch):
+        clock = [1000.0]
+        provider, posted = self._batch_provider(
+            monkeypatch, [_route_entry("BAW123")], clock
+        )
+
+        assert provider.prefetch([_context("BAW123")]) is True
+
+        clock[0] = 1010.0
+        assert provider.prefetch([_context("BAW123")]) is False
+        assert len(posted) == 1
+
+        clock[0] = 1031.0
+        assert provider.prefetch([_context("BAW123")]) is True
+        assert len(posted) == 2
+
+    def test_batch_prefetch_with_no_planes_posts_nothing(self, monkeypatch):
+        provider, posted = self._batch_provider(
+            monkeypatch, [_route_entry("BAW123")], clock=[1000.0]
+        )
+        ground = LookupContext(callsign="GND001")  # no lat/lng
+
+        assert provider.prefetch([]) is False
+        assert provider.prefetch([_context(callsign=""), ground]) is False
+        assert posted == []
 
 
 # ---------------------------------------------------------------------------

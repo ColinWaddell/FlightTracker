@@ -373,6 +373,99 @@ class TestRoutePipeline:
 
 
 # ---------------------------------------------------------------------------
+# prefetch_routes (batched per-poll providers)
+# ---------------------------------------------------------------------------
+
+
+class TestPrefetchRoutes:
+    def test_batch_capable_provider_receives_every_context(self, monkeypatch):
+        import utilities.lookups.routes as rs
+
+        batched = MagicMock()
+        plain = MagicMock(spec=["lookup_route"])
+        monkeypatch.setattr(
+            rs,
+            "resolve_route_providers",
+            lambda cfg=None: [("adsbim", batched), ("fr24", plain)],
+        )
+        monkeypatch.setattr(rs.QUARANTINE, "is_quarantined", lambda pid: False)
+        monkeypatch.setattr(rs.ratelimit, "gate", lambda pid: True)
+
+        ctx = LookupContext(callsign="BAW123", mode_s="400f5a")
+        rs.prefetch_routes([ctx])
+
+        batched.prefetch.assert_called_once_with([ctx])
+        plain.lookup_route.assert_not_called()
+
+    def test_quarantined_provider_is_skipped(self, monkeypatch):
+        import utilities.lookups.routes as rs
+
+        batched = MagicMock()
+        monkeypatch.setattr(
+            rs, "resolve_route_providers", lambda cfg=None: [("adsbim", batched)]
+        )
+        monkeypatch.setattr(rs.QUARANTINE, "is_quarantined", lambda pid: True)
+
+        rs.prefetch_routes([LookupContext(callsign="BAW123")])
+
+        batched.prefetch.assert_not_called()
+
+    def test_rate_limited_provider_is_skipped(self, monkeypatch):
+        import utilities.lookups.routes as rs
+
+        batched = MagicMock()
+        monkeypatch.setattr(
+            rs, "resolve_route_providers", lambda cfg=None: [("adsbim", batched)]
+        )
+        monkeypatch.setattr(rs.QUARANTINE, "is_quarantined", lambda pid: False)
+        monkeypatch.setattr(rs.ratelimit, "gate", lambda pid: False)
+
+        rs.prefetch_routes([LookupContext(callsign="BAW123")])
+
+        batched.prefetch.assert_not_called()
+
+    def test_prefetch_failure_is_swallowed(self, monkeypatch, caplog):
+        import logging
+
+        import utilities.lookups.routes as rs
+
+        batched = MagicMock()
+        batched.prefetch.side_effect = RuntimeError("boom")
+        monkeypatch.setattr(
+            rs, "resolve_route_providers", lambda cfg=None: [("adsbim", batched)]
+        )
+        monkeypatch.setattr(rs.QUARANTINE, "is_quarantined", lambda pid: False)
+        monkeypatch.setattr(rs.ratelimit, "gate", lambda pid: True)
+
+        with caplog.at_level(logging.WARNING):
+            rs.prefetch_routes([LookupContext(callsign="BAW123")])
+
+        assert "prefetch failed" in caplog.text
+
+    def test_broken_configuration_is_skipped(self, monkeypatch):
+        import utilities.lookups.routes as rs
+
+        def broken(cfg=None):
+            raise AttributeError("no route providers configured")
+
+        monkeypatch.setattr(rs, "resolve_route_providers", broken)
+
+        # A config the chain cannot resolve from must not break the poll.
+        rs.prefetch_routes([LookupContext(callsign="BAW123")])
+
+    def test_no_contexts_never_resolves_the_chain(self, monkeypatch):
+        import utilities.lookups.routes as rs
+
+        monkeypatch.setattr(
+            rs,
+            "resolve_route_providers",
+            lambda cfg=None: pytest.fail("chain resolved for an empty poll"),
+        )
+
+        rs.prefetch_routes([])
+
+
+# ---------------------------------------------------------------------------
 # lookup_route service (cache interplay)
 # ---------------------------------------------------------------------------
 

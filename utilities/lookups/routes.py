@@ -61,6 +61,46 @@ def reset_adapters() -> None:
 
 
 # ---------------------------------------------------------------------------
+# Prefetch (batched per-poll providers)
+# ---------------------------------------------------------------------------
+
+
+def prefetch_routes(ctxs: list, cfg=None) -> None:
+    """Let batch-capable route providers warm answers for *ctxs*.
+
+    Some providers want one request per poll rather than one request per
+    aircraft: the adsb.im routeset asks for callsigns grouped for at
+    least 30 seconds (its API enforces the batching and identifies the
+    caller by User-Agent).  The poll loop calls this once per fetch,
+    before the per-aircraft enrichment; an adapter that implements
+    ``prefetch(ctxs)`` POSTs the whole batch and caches answers its
+    ``lookup_route`` then serves, while adapters without the method are
+    untouched.
+
+    Never raises and never resolves the per-aircraft chain on its own.
+    Quarantined and rate-limited providers are skipped, as the per-call
+    pipeline would skip them.
+    """
+    if not ctxs:
+        return
+    try:
+        providers = resolve_route_providers(cfg or load_config())
+    except Exception as e:
+        logger.debug("Route prefetch skipped: %s", e)
+        return
+    for pid, adapter in providers:
+        batch = getattr(adapter, "prefetch", None)
+        if batch is None:
+            continue
+        if QUARANTINE.is_quarantined(pid) or not ratelimit.gate(pid):
+            continue
+        try:
+            batch(ctxs)
+        except Exception as e:
+            logger.warning("Route provider %s prefetch failed: %s", pid, e)
+
+
+# ---------------------------------------------------------------------------
 # Gap-fill back-off
 # ---------------------------------------------------------------------------
 
