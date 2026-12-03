@@ -7,6 +7,7 @@ behind the unified RGBPanel interface.
 
 from rgbmatrix import RGBMatrix, RGBMatrixOptions, graphics
 
+from display import pulse_probe
 from display.rgbpanel import HARDWARE_MAPPINGS, RGBPanel, channel_permutation
 
 # The rgbmatrix graphics.Font is a C++ binding object with no __dict__, so
@@ -70,7 +71,14 @@ class RGBMatrixPanel(RGBPanel):
         options.pixel_mapper_config = "Rotate:180" if rotation else ""
         options.show_refresh_rate = 0
         options.gpio_slowdown = gpio_slowdown
-        options.disable_hardware_pulsing = True
+        # Hardware pulsing drives the OE line from the Pi's PWM hardware -
+        # only wired for the Quality mapping (OE on GPIO18), and only
+        # usable when the register-access preflight passes (the library
+        # hard-exits with uncatchable exit(1) otherwise).  Every other
+        # case runs software pulses exactly as before.
+        options.disable_hardware_pulsing = pulse_probe.disable_hardware_pulsing(
+            hardware_mapping
+        )
         options.drop_privileges = True
 
         self.matrix = RGBMatrix(options=options)
