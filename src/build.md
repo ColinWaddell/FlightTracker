@@ -77,6 +77,9 @@ structured_data: |
                 <a href="https://shop.pimoroni.com/products/adafruit-rgb-matrix-bonnet-for-raspberry-pi?variant=2257849155594">
                     Adafruit RGB Matrix Bonnet for Raspberry Pi
                 </a>
+                <ul>
+                    <li><i>We now also support the Seengreat RGB Matrix adaptors. Select "Regular" during the install process</i></li>
+                </ul>
             </li>
             <li>
                 <a href="https://www.amazon.co.uk/gp/product/B01DPXDB04/">
