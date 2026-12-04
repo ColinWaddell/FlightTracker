@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+- Flights whose feed carries an ICAO type designator now show a make & model
+  even when no lookup provider resolves one: the plane field is filled
+  locally from a bundled designator-to-name table (`aircraft_names.json`,
+  generated from the same aircraft_models snapshot as the Aircraft Types
+  filter's table). A flight the table can name also skips FR24's pay-per-
+  call model lookup, since the type is already known.
+
 ### Fixed
 - Aircraft Types filter: thirteen business-jet designators, the Cessna
   Citation Longitude (`C700`) among them, were being filed as narrow-body

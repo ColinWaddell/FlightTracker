@@ -1470,6 +1470,55 @@ class TestEnrichment:
         route = enrich(obs)
         assert route.icao_type == "A20N"
 
+    def test_names_prefill_beats_cached_half_answer(self, monkeypatch):
+        """#151: a registration-only cached airframe can't blank the plane field.
+
+        The reporter's tar1090 record carries the type designator but their
+        receiver database has no desc row, so the bundled designator->name
+        table names the airframe locally.  A mode-s cache entry (7-day TTL)
+        holding only the registration must never overwrite that prefill - and
+        a flight the table can name no longer advertises want_plane to the
+        provider whose job is to spend calls naming it.
+        """
+        import utilities.lookups.aircraft as ac
+        import utilities.lookups.routes as rs
+        from utilities.lookups.enrichment import build_context, enrich
+
+        route_adapter = MagicMock()
+        route_adapter.lookup_route.return_value = LookupResult.unavailable("none")
+
+        monkeypatch.setattr(
+            rs,
+            "resolve_route_providers",
+            lambda cfg=None: [("routeprov", route_adapter)],
+        )
+
+        aircraft_adapter = MagicMock()
+        aircraft_adapter.lookup_aircraft.return_value = LookupResult.found(
+            AircraftInfo(plane="", icao_type="", registration="N886QS")
+        )
+        monkeypatch.setattr(
+            ac,
+            "resolve_aircraft_providers",
+            lambda cfg=None: [("aircraftprov", aircraft_adapter)],
+        )
+
+        obs = FlightObservation(
+            callsign="EJA886",
+            icao="ac358e",
+            plane="Cessna Citation Longitude",
+            icao_type="C700",
+            registration="N886QS",
+        )
+        assert build_context(obs).want_plane is False
+
+        route = enrich(obs)
+
+        assert route.plane == "Cessna Citation Longitude"
+        assert route.registration == "N886QS"
+        # the chain still ran once for the registered-operator gap
+        aircraft_adapter.lookup_aircraft.assert_called_once()
+
     def test_no_callsign_still_enriches_airframe(self, monkeypatch):
         """GA aircraft without a callsign still get their type resolved."""
         import utilities.lookups.aircraft as ac

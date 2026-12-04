@@ -377,6 +377,12 @@ Thanks to the people who maintain those sources:
   [OpenAircraftType](https://github.com/atoff/OpenAircraftType) and a
   fills-only pass over the FAA 7340.2 designator [decode
   list](https://www.faa.gov/air_traffic/publications/atpubs/CNT/5-2-A.htm).
+- **Aircraft name table** (`lookups/aircraft_names.json`) - the same ICAO
+  type designators mapped to mixed-case make-and-model strings ("Cessna
+  Citation Longitude"). Built from the same
+  [aircraft_models](https://github.com/George88000/aircraft_models) mirror
+  in the same build, so the two tables stay in lockstep; a flight's make &
+  model is filled locally from its type code with no remote lookup.
 - **Airline logos** (`lookups/airline_logos_16/`) - served by
   [FlightAware](https://flightaware.com); 16x16 black-background
   thumbnails derived from the served originals.

@@ -88,6 +88,34 @@ class TestFlightAggregators:
         assert obs.registration == "G-SGTS"
         assert obs.squawk == "6721"
 
+    def test_type_designator_fills_plane_without_desc(self, module_name, envelope):
+        """#151: a receiver record with only a type code still names the plane."""
+        provider = _provider(module_name, _response({envelope: [_record(desc="")]}))
+
+        obs = provider.fetch(_query()).value[0]
+
+        assert obs.icao_type == "DHC6"
+        assert obs.plane == "De Havilland Canada Twin Otter"
+
+    def test_unnamed_designator_leaves_plane_blank(self, module_name, envelope):
+        """Codes the name table does not carry answer blank, never a guess."""
+        provider = _provider(
+            module_name, _response({envelope: [_record(desc="", t="ZZZZ")]})
+        )
+
+        assert provider.fetch(_query()).value[0].plane == ""
+
+    def test_non_aircraft_code_leaves_plane_blank(self, module_name, envelope):
+        """TWR/GND transponders have no name entry - and no guess."""
+        provider = _provider(
+            module_name, _response({envelope: [_record(desc="", t="TWR")]})
+        )
+
+        obs = provider.fetch(_query()).value[0]
+
+        assert obs.icao_type == "TWR"
+        assert obs.plane == ""
+
     def test_filters_outliers_and_orders_by_distance(self, module_name, envelope):
         payload = {
             envelope: [
@@ -487,6 +515,16 @@ class TestFr24FreeFeedIcaoType:
         """Older FlightRadarAPI builds without Flight.aircraft_code stay healthy."""
         assert self._obs(aircraft_code=self._UNSET).icao_type == ""
 
+    def test_type_code_names_the_plane_locally(self):
+        """The bundled designator->name table fills plane for typed flights."""
+        assert self._obs().plane == "Boeing 737-800"
+
+    def test_unnamed_code_leaves_plane_blank(self):
+        assert self._obs(aircraft_code="ZZZZ").plane == ""
+
+    def test_blank_code_leaves_plane_blank(self):
+        assert self._obs(aircraft_code="").plane == ""
+
 
 class TestFr24ClientModelInfo:
     """aircraft_model_info pairs the model text and ICAO type code from one
@@ -642,6 +680,56 @@ class TestBodyFilterTar1090:
             "222222",
             "333333",
         ]
+
+
+class TestTar1090MakeModelIngest:
+    """#151: the reporter's flight, reproduced record for record.
+
+    tar1090's /data/aircraft.json row for N886QS carries a type designator
+    but no desc entry - exactly the shape that rendered an empty make/model
+    behind the "| |" gap in the reported template.
+    """
+
+    _EJA886 = {
+        "hex": "ac358e",
+        "flight": "EJA886  ",
+        "r": "N886QS",
+        "t": "C700",
+        "alt_baro": 4100,
+        "gs": 246.4,
+        "track": 317.96,
+        "lat": 32.954041,
+        "lon": -96.831793,
+        "seen": 0,
+    }
+
+    def _result(self, allowed=None):
+        from utilities.lookups.providers.tar1090.flights import FlightProvider
+
+        provider = FlightProvider({"url": "http://localhost/data/aircraft.json"})
+        provider._session = mock.Mock()
+        provider._session.get.return_value = _response({"aircraft": [self._EJA886]})
+        query = FlightQuery(
+            zone={"tl_y": 34.0, "tl_x": -97.5, "br_y": 32.0, "br_x": -95.5},
+            home=[32.92, -96.78, 6371.0],
+            max_results=1,
+            allowed_body_types=allowed,
+        )
+        return provider.fetch(query)
+
+    def test_type_code_names_the_plane(self):
+        obs = self._result().value[0]
+
+        assert obs.callsign == "EJA886"
+        assert obs.icao_type == "C700"
+        assert obs.registration == "N886QS"
+        assert obs.plane == "Cessna Citation Longitude"
+
+    def test_bizjet_filter_now_catches_the_reporters_panel(self):
+        """Business Jets unticked: the fetch layer drops the flight pre-cap."""
+        result = self._result(allowed=frozenset("wnr"))
+
+        assert result.is_found and result.value == []
 
 
 class TestBodyFilterFr24Free:

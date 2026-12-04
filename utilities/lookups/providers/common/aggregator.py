@@ -16,6 +16,7 @@ from __future__ import annotations
 import logging
 import math
 
+from utilities.aircraft_names import name_of
 from utilities.aircraft_types import provider_allows
 from utilities.lookups.results import FlightObservation, LookupResult
 from utilities.overhead_utilities import clean_field
@@ -63,6 +64,15 @@ def observation_from_record(ac: dict) -> FlightObservation:
         origin = _route_end_code(route.get("from_iata"), route.get("from"))
         destination = _route_end_code(route.get("to_iata"), route.get("to"))
 
+    icao_type = clean_field(ac.get("t"))
+    # tar1090's desc is its local aircraft-database entry; the public
+    # aggregators carry the same field.  It rides along as pre-filled
+    # enrichment, so it outranks remote lookups.  Records carrying only
+    # the designator name the airframe from the bundled designator->name
+    # table (same source as the body-class table), so a receiver without
+    # a desc row still renders a make/model with no lookup call.
+    plane = clean_field(ac.get("desc")) or name_of(icao_type)
+
     return FlightObservation(
         icao=(ac.get("hex") or "").strip().lower(),
         callsign=clean_field(ac.get("flight")),
@@ -72,13 +82,10 @@ def observation_from_record(ac: dict) -> FlightObservation:
         ground_speed_kt=_as_int(ac.get("gs") or ac.get("speed"), 0),
         heading_deg=_as_int(ac.get("track", 0), 0),
         vertical_speed_fpm=vertical_rate,
-        # tar1090's desc is its local aircraft-database entry; the public
-        # aggregators carry the same field.  It rides along as pre-filled
-        # enrichment, so it outranks remote lookups.
-        plane=clean_field(ac.get("desc")),
+        plane=plane,
         # readsb feeds add the ICAO type designator (e.g. "A20N") from the
         # same local database row that fills desc - free airframe identity.
-        icao_type=clean_field(ac.get("t")),
+        icao_type=icao_type,
         registration=clean_field(ac.get("r")),
         # Standard readsb field - present whenever the aircraft
         # transmits Mode A.  Some forks report it as an int; clean_field
