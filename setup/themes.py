@@ -306,13 +306,41 @@ THEME_COLOUR_INFO: list[dict] = [
         "key": THEME_LOCATION_DESTINATION_ARROW,
         "desc": "Destination arrow on the journey label",
     },
-    {"key": THEME_WEATHER_00C, "desc": "Temperature graph: 0 °C and colder"},
-    {"key": THEME_WEATHER_01C, "desc": "Temperature graph: 1 °C"},
-    {"key": THEME_WEATHER_10C, "desc": "Temperature graph: 10 °C"},
-    {"key": THEME_WEATHER_15C, "desc": "Temperature graph: 15 °C"},
-    {"key": THEME_WEATHER_20C, "desc": "Temperature graph: 20 °C"},
-    {"key": THEME_WEATHER_25C, "desc": "Temperature graph: 25 °C"},
-    {"key": THEME_WEATHER_35C, "desc": "Temperature graph: 35 °C and warmer"},
+    {
+        "key": THEME_WEATHER_00C,
+        "desc": "Temperature graph: {temp_c} °C{suffix} and colder",
+        "temp_c": 0,
+    },
+    {
+        "key": THEME_WEATHER_01C,
+        "desc": "Temperature graph: {temp_c} °C{suffix}",
+        "temp_c": 1,
+    },
+    {
+        "key": THEME_WEATHER_10C,
+        "desc": "Temperature graph: {temp_c} °C{suffix}",
+        "temp_c": 10,
+    },
+    {
+        "key": THEME_WEATHER_15C,
+        "desc": "Temperature graph: {temp_c} °C{suffix}",
+        "temp_c": 15,
+    },
+    {
+        "key": THEME_WEATHER_20C,
+        "desc": "Temperature graph: {temp_c} °C{suffix}",
+        "temp_c": 20,
+    },
+    {
+        "key": THEME_WEATHER_25C,
+        "desc": "Temperature graph: {temp_c} °C{suffix}",
+        "temp_c": 25,
+    },
+    {
+        "key": THEME_WEATHER_35C,
+        "desc": "Temperature graph: {temp_c} °C{suffix} and warmer",
+        "temp_c": 35,
+    },
     {"key": THEME_FORECAST_TOP_TEXT, "desc": "Title text on the forecast idle screen"},
     {"key": THEME_FORECAST_TIME, "desc": "Clock digits on the forecast idle screen"},
     {
@@ -414,17 +442,51 @@ def default_custom_colour_themes() -> dict:
     }
 
 
-def theme_colour_info_for_web() -> list[dict]:
+# Unit equivalents for the temperature graph's °C anchors, shown in the
+# editor rows in brackets when the user's temperature unit isn't Celsius.
+_TEMPERATURE_UNIT_EQUIVALENTS = {
+    "f": ("°F", lambda temp_c: temp_c * 9 / 5 + 32),
+    "k": ("K", lambda temp_c: temp_c + 273.15),
+}
+
+
+def _temperature_suffix(temperature_unit: str, temp_c: float) -> str:
+    """' (274 K)' style equivalent of a °C anchor for the user's preferred
+    temperature unit; empty for Celsius (the anchor's own unit)."""
+    equivalent = _TEMPERATURE_UNIT_EQUIVALENTS.get(temperature_unit)
+    if equivalent is None:
+        return ""
+    label, convert = equivalent
+    return f" ({round(convert(temp_c))} {label})"
+
+
+def theme_colour_info_for_web(temperature_unit: str = "c") -> list[dict]:
     """Editor-table rows for the web UI: lowercase config key, description
-    and the Default theme's colour as each row's starting point."""
-    return [
-        {
-            "key": info["key"].lower(),
-            "desc": info["desc"],
-            "default": hex_from_colour(THEME_DEFAULT[info["key"]]),
-        }
-        for info in THEME_COLOUR_INFO
-    ]
+    and the Default theme's colour as each row's starting point.  °C
+    anchors gain their equivalent in the user's temperature unit (e.g.
+    "1 °C (274 K)"); with Celsius selected the descriptions stand as is."""
+    rows = []
+    for info in THEME_COLOUR_INFO:
+        rows.append(
+            {
+                "key": info["key"].lower(),
+                "desc": _description_with_equivalents(info, temperature_unit),
+                "default": hex_from_colour(THEME_DEFAULT[info["key"]]),
+            }
+        )
+    return rows
+
+
+def _description_with_equivalents(info: dict, temperature_unit: str) -> str:
+    """Expand a row's description; temperature rows fill their °C anchor
+    and the bracketed equivalent for the user's unit."""
+    temp_c = info.get("temp_c")
+    if temp_c is None:
+        return info["desc"]
+    return info["desc"].format(
+        temp_c=temp_c,
+        suffix=_temperature_suffix(temperature_unit, temp_c),
+    )
 
 
 def theme_id_for_index(index: int) -> str:

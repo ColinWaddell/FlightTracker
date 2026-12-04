@@ -1138,7 +1138,7 @@ def _settings_page_data(
         "flight_providers_order": provider_ui["flight_order"],
         "route_providers_order": provider_ui["route_order"],
         "mask_token": provider_ui["mask_token"],
-        "colour_theme_keys": theme_colour_info_for_web(),
+        "colour_theme_keys": theme_colour_info_for_web(cfg.temperature_unit),
         "static_urls": {
             "weatherExplained": _url_for(
                 "static", filename="images/weather_explained.png"

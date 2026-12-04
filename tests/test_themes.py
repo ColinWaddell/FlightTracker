@@ -12,6 +12,7 @@ from setup.themes import (
     THEME_IDS,
     THEME_SQUAWK_EMERGENCY,
     THEMES,
+    _description_with_equivalents,
     build_custom_theme,
     default_custom_colour_themes,
     hex_from_colour,
@@ -231,8 +232,42 @@ class TestThemeColourInfo:
         assert len(rows) == len(THEME_COLOUR_INFO)
         for row, info in zip(rows, THEME_COLOUR_INFO):
             assert row["key"] == info["key"].lower()
-            assert row["desc"] == info["desc"]
+            assert row["desc"] == _description_with_equivalents(info, "c")
             assert parse_colour_hex(row["default"]) == THEME_DEFAULT[info["key"]]
+
+    def test_celsius_rows_have_no_equivalent(self):
+        rows = theme_colour_info_for_web("c")
+        descriptions = [row["desc"] for row in rows]
+        assert "Temperature graph: 0 °C and colder" in descriptions
+        assert "Temperature graph: 35 °C and warmer" in descriptions
+        assert "Temperature graph: 1 °C" in descriptions
+        assert not any("K)" in desc or "F)" in desc for desc in descriptions)
+
+    def test_kelvin_equivalents_appended(self):
+        rows = theme_colour_info_for_web("k")
+        descriptions = [
+            row["desc"] for row in rows if row["key"].startswith("weather_")
+        ]
+        assert "Temperature graph: 1 °C (274 K)" in descriptions
+        assert "Temperature graph: 0 °C (273 K) and colder" in descriptions
+        assert "Temperature graph: 25 °C (298 K)" in descriptions
+        assert "Temperature graph: 35 °C (308 K) and warmer" in descriptions
+
+    def test_fahrenheit_equivalents_appended(self):
+        rows = theme_colour_info_for_web("f")
+        descriptions = [
+            row["desc"] for row in rows if row["key"].startswith("weather_")
+        ]
+        assert "Temperature graph: 1 °C (34 °F)" in descriptions
+        assert "Temperature graph: 0 °C (32 °F) and colder" in descriptions
+        assert "Temperature graph: 25 °C (77 °F)" in descriptions
+        assert "Temperature graph: 35 °C (95 °F) and warmer" in descriptions
+
+    def test_unknown_temperature_unit_treated_as_celsius(self):
+        for unit in ("", "bogus", None):
+            rows = theme_colour_info_for_web(unit)
+            descriptions = [row["desc"] for row in rows if row["key"] == "weather_01c"]
+            assert descriptions == ["Temperature graph: 1 °C"]
 
 
 class TestSquawkEmergencyColour:

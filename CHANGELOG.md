@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   dropdown, with an editor table listing one row per themed colour
   (config key, what it colours and a colour picker + hex entry); the
   long table starts trimmed to its first rows with a "show all" button
-  underneath. The
+  underneath. Temperature rows show their °C graph anchors in the
+  configured temperature unit as well (e.g. "1 °C (274 K)"). The
   colour scheme setting is now stored as a stable theme id string
   ("default", "monochrome", ...) and the custom theme is saved in
   config.json under "custom_colour_themes"; existing integer scheme
