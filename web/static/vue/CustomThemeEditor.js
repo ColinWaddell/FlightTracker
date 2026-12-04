@@ -3,19 +3,38 @@
  * on the System page when "Custom" is selected.  One row per theme
  * colour key (metadata listed from the backend): the config key, a short
  * description of where the colour is used, and a colour selector (native
- * picker + hex text entry pair).  Values live in
- * store.customThemeColours and are serialised into the hidden
- * custom_colour_themes_json input at submit time.  The editor is always
- * mounted (v-show on the host element) so the hidden input is posted
- * with every save, like the brightness-schedule editor.
+ * picker + hex text entry pair).  Long table: starts truncated to
+ * TABLE_PREVIEW_ROWS rows with a show-all button underneath.  Values
+ * live in store.customThemeColours and are serialised into the hidden
+ * custom_colour_themes_json input at submit time - the payload always
+ * covers every row, visible or not.  The editor is always mounted
+ * (v-show on the host element) so the hidden input is posted with every
+ * save, like the brightness-schedule editor.
  */
 
 import { defineComponent } from "./vendor.js";
+
+const TABLE_PREVIEW_ROWS = 8;
 
 export default defineComponent({
   name: "CustomThemeEditor",
   props: {
     store: { type: Object, required: true },
+  },
+  data() {
+    return {
+      expanded: false,
+    };
+  },
+  computed: {
+    visibleRows() {
+      const rows = this.store.ui.colourThemeKeys;
+      return this.expanded ? rows : rows.slice(0, TABLE_PREVIEW_ROWS);
+    },
+    toggleLabel() {
+      const total = this.store.ui.colourThemeKeys.length;
+      return this.expanded ? "Show fewer" : `Show all ${total} colours`;
+    },
   },
   template: `
     <div>
@@ -32,7 +51,7 @@ export default defineComponent({
             </tr>
           </thead>
           <tbody>
-            <tr v-for="entry in store.ui.colourThemeKeys" :key="entry.key">
+            <tr v-for="entry in visibleRows" :key="entry.key">
               <td><code>{{ entry.key }}</code></td>
               <td class="small text-muted">{{ entry.desc }}</td>
               <td>
@@ -56,6 +75,12 @@ export default defineComponent({
           </tbody>
         </table>
       </div>
+
+      <button type="button" class="btn btn-sm btn-outline-secondary mb-2"
+              :aria-expanded="expanded ? 'true' : 'false'"
+              @click="expanded = !expanded">
+        <i :class="expanded ? 'bi bi-chevron-contract me-1' : 'bi bi-chevron-expand me-1'"></i>{{ toggleLabel }}
+      </button>
 
       <div class="form-text text-muted small">
         Colours are saved with this form and applied after the display restarts.

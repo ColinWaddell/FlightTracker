@@ -8,7 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Custom colour theme: a "Custom" entry has been added to the colour theme
   dropdown, with an editor table listing one row per themed colour
-  (config key, what it colours and a colour picker + hex entry). The
+  (config key, what it colours and a colour picker + hex entry); the
+  long table starts trimmed to its first rows with a "show all" button
+  underneath. The
   colour scheme setting is now stored as a stable theme id string
   ("default", "monochrome", ...) and the custom theme is saved in
   config.json under "custom_colour_themes"; existing integer scheme
