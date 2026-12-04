@@ -48,7 +48,7 @@ from display.rgbpanel import HARDWARE_MAPPINGS, PANEL_COLOUR_ORDERS
 from setup.configuration import CONFIG_PATH, PLATFORM_DATA_DIR, ROOT_PATH, Config
 from setup.logging import get_buffer
 from utilities.aircraft_types import canonicalise
-from utilities.display_format import format_timestamp
+from utilities.display_format import format_number, format_timestamp
 from utilities.flight import Flight
 from utilities.lookup_data import LOOKUPS_DIR
 from utilities.lookups import cache as routes_cache
@@ -76,6 +76,18 @@ logger = logging.getLogger("web")
 def _inject_version():
     """Make the app version available to every template (footer, etc.)."""
     return {"app_version": version_string(VERSION)}
+
+
+@app.template_filter("number")
+def _number_filter(value):
+    """Render an integer with the user's thousands-separator setting.
+
+    Anything that is not an integer passes through untouched so a
+    template can never fail on an unexpected value.
+    """
+    if isinstance(value, bool) or not isinstance(value, int):
+        return value
+    return format_number(value, Config.instance().number_separator)
 
 
 # ---------------------------------------------------------------------------

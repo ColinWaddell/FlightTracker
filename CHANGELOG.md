@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Quota figures on the status page and all the counts on the API usage
+  page now follow the configured "number separator" setting, so
+  1,234 no longer renders as 1234.
 - The timestamps on the status, live-data, cached-data and logs pages
   now follow the "24 hour clock" setting, showing e.g. 2:03:07 PM
   instead of 14:03:07 when it is off.

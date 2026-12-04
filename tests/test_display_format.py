@@ -1,19 +1,36 @@
 """Tests for utilities/display_format.py.
 
-The shared formatting helper behind the clock_24hr setting -
-consumed by the LED scenes and the web pages.
+The shared formatting helpers behind the number_separator and
+clock_24hr settings - consumed by the LED scenes and the web pages.
 """
 
 from __future__ import annotations
 
 import datetime
 
-from utilities.display_format import format_timestamp
+from utilities.display_format import format_number, format_timestamp
 
 
 def _ts(*args) -> float:
     """Epoch for a local wall-clock time, round-tripped via fromtimestamp."""
     return datetime.datetime(*args).timestamp()
+
+
+class TestFormatNumber:
+    def test_none(self):
+        assert format_number(10000, "none") == "10000"
+
+    def test_comma(self):
+        assert format_number(10000, "comma") == "10,000"
+
+    def test_period(self):
+        assert format_number(10000, "period") == "10.000"
+
+    def test_small_numbers_have_no_separator(self):
+        assert format_number(500, "comma") == "500"
+
+    def test_negative(self):
+        assert format_number(-1200, "comma") == "-1,200"
 
 
 class TestFormatTimestamp:

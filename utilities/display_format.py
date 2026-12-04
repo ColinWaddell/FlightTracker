@@ -1,12 +1,27 @@
 """Formatting helpers shared by the LED scenes and the web interface.
 
-The clock_24hr setting describes how the user wants values displayed, so
-the rule lives here once and both consumers call the same function.
+The number_separator and clock_24hr settings describe how the user wants
+values displayed, so the rules live here once and both consumers call the
+same functions.
 """
 
 from __future__ import annotations
 
 import datetime
+
+
+def format_number(value: int, separator: str) -> str:
+    """Format an integer with the requested thousands separator.
+
+    * ``"none"``   - ``10000``
+    * ``"comma"``  - ``10,000``
+    * ``"period"`` - ``10.000``
+    """
+    if separator == "comma":
+        return f"{value:,}"
+    if separator == "period":
+        return f"{value:,}".replace(",", ".")
+    return str(value)
 
 
 def format_timestamp(timestamp, clock_24hr: bool, seconds: bool = True) -> str:

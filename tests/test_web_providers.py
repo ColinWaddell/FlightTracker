@@ -720,6 +720,26 @@ class TestStatusApi:
         assert "tar1090" in html
         assert '/api"' in html
 
+    def test_counts_use_thousands_separator(self, isolated_usage, fresh_config):
+        """A comma separator setting shows in the usage tables (#154)."""
+        ru = isolated_usage
+        fresh_config.data_store["number_separator"] = "comma"
+        ru.record("routes", "hexdb", "attempt", 1234)
+        ru.record("flights", "tar1090", "aircraft", 1042)
+
+        html = _authenticated_client().get("/api").get_data(as_text=True)
+        assert "1,234" in html
+        assert "1,042" in html
+
+    def test_counts_stay_plain_without_separator(self, isolated_usage, fresh_config):
+        ru = isolated_usage
+        fresh_config.data_store["number_separator"] = "none"
+        ru.record("routes", "hexdb", "attempt", 1234)
+
+        html = _authenticated_client().get("/api").get_data(as_text=True)
+        assert "1234" in html
+        assert "1,234" not in html
+
     def test_status_page_links_to_usage(self):
         html = _authenticated_client().get("/status").get_data(as_text=True)
         assert '/api"' in html

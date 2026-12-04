@@ -157,6 +157,26 @@ class TestQuotaColumn:
         html = client.get("/status").get_data(as_text=True)
         assert "off" in html
 
+    def test_quota_counts_use_thousands_separator(
+        self, client, fresh_config, monkeypatch
+    ):
+        """A comma separator setting shows in the Quota column (#154)."""
+        import utilities.lookups.ratelimit as rr
+        from utilities.lookups.registry import PROVIDERS
+
+        fresh_config.data_store["number_separator"] = "comma"
+        providers = {
+            pid: {"enabled": False, "limit": 0, "used": 0} for pid in PROVIDERS
+        }
+        providers["adsbdb"] = {"enabled": True, "limit": 5000, "used": 1234}
+        monkeypatch.setattr(
+            rr,
+            "status",
+            lambda: {"mode": "daily", "period": "", "providers": providers},
+        )
+        html = client.get("/status").get_data(as_text=True)
+        assert "1,234 / 5,000" in html
+
 
 class TestTimestampFormatting:
     """Web timestamps honour the clock_24hr setting (#153)."""
