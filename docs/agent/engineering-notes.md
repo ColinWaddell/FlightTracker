@@ -25,9 +25,11 @@ per-registration database is 27 MB, keyed per airframe, with raw and incomplete 
 C700 airframes: `"700"` 58 times, blank 80).
 
 **Action:** Do not re-evaluate Mictronics as a classification or name source. Display-quality rough
-edges in `assets/lookups/aircraft_names.json` (e.g. `B350` reads "Hawker Beechcraft Shadow") are
-generation-policy matters owned by Scrappers (`aircraft_types/names.py`, deterministic and
-tripwired upstream): a refinement there is one policy commit plus test updates, and it rides the
-next refresh rather than any local override.
+edges in `assets/lookups/aircraft_names.json` are generation-policy matters owned by Scrappers:
+variant/program nickname rows (e.g. the B350 "Shadow", the C130 "Aya") are curated out there via the
+`NICKNAME_SUPPRESSION` layer (release lookups-2026-12-04-1634), tripwired by tests, and ride the
+next refresh rather than any local override. Display-name changes therefore always arrive as a
+release diff of a handful of reviewed keys, never a local edit.
 
-**Evidence:** #151; Scrappers release lookups-2026-12-04-1419; `tests/test_aircraft_names.py`.
+**Evidence:** #151; Scrappers releases lookups-2026-12-04-1419, lookups-2026-12-04-1634;
+`tests/test_aircraft_names.py`.

@@ -17,6 +17,28 @@ def test_name_of_resolves_a_designator():
     assert an.name_of("C700") == "Cessna Citation Longitude"
 
 
+@pytest.mark.parametrize(
+    "code, expected",
+    [
+        # Scrappers release lookups-2026-12-04-1634: operator/program
+        # nickname rows suppressed from name selection.
+        ("B350", "Beech King Air 350"),
+        ("C130", "Lockheed Martin Hercules"),
+        ("F16", "General Dynamics F-16 Fighting Falcon"),
+        ("WW24", "IAI Westwind 1"),
+        ("MD81", "McDonnell Douglas MD-81"),
+        ("MD82", "McDonnell Douglas MD-82"),
+        ("MD83", "McDonnell Douglas MD-83"),
+        ("MD87", "McDonnell Douglas MD-87"),
+        ("MD88", "McDonnell Douglas MD-88"),
+        ("MD90", "McDonnell Douglas MD-90"),
+    ],
+)
+def test_curated_nickname_suppressions(code, expected):
+    """The reviewed name fixes ride every refresh - fence them here."""
+    assert an.name_of(code) == expected
+
+
 def test_name_of_is_case_insensitive():
     assert an.name_of("c700") == an.name_of("C700")
 

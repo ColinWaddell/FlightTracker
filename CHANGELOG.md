@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Changed
+- A handful of aircraft display names no longer pick up an operator's variant
+  nickname: the King Air 350 now reads "Beech King Air 350" instead of
+  "Hawker Beechcraft Shadow", the C-130 reads "Lockheed Martin Hercules"
+  rather than the Israeli "Lockheed Aya", the Westwind rather than the
+  "Sea Scan" conversion, the F-16 "Fighting Falcon" rather than an air
+  force's program name, and the MD-80/90 family credits McDonnell Douglas
+  again instead of Boeing. (Lookup refresh from Scrappers release
+  lookups-2026-12-04-1634.)
+
 ### Added
 - Flights whose feed carries an ICAO type designator now show a make & model
   even when no lookup provider resolves one: the plane field is filled
