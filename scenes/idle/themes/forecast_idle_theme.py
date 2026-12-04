@@ -55,6 +55,7 @@ from utilities.sun_times import is_daytime
 
 LABEL_FONT = fonts.extrasmall  # 4x6
 LABEL_FONT_HEIGHT = 5  # pixel height of 4x6 glyphs
+CHAR_SHORT_SPACE = 159
 
 ICON_POSITIONS_X = (3, 24, 45)  # x positions for 3 sprites on a 64px panel
 # Sprite is 18px tall (12px icon + 6px animation).
@@ -185,6 +186,8 @@ class ForecastIdleTheme(BaseIdleScene):
                     font_text_width(LABEL_FONT, seg[0]) for seg in bottom_label
                 )
                 seg_x = x + round((SPRITE_WIDTH - total_width) / 2)
+                if chr(CHAR_SHORT_SPACE) in (bottom_label[0][0] + bottom_label[-1][0]):
+                    seg_x += 1  # fudge for short space character
                 for seg_text, seg_colour in bottom_label:
                     self.panel.draw_text(
                         self.canvas,
@@ -280,6 +283,10 @@ class ForecastIdleTheme(BaseIdleScene):
             top_label = _DAY_ABBREVS[day_date.weekday()]
             min_str = self._format_temp_value(temp_min, units=False)
             max_str = self._format_temp_value(temp_max, units=False)
+            if len(min_str[0][0]) + len(max_str[0][0]) < 6:
+                min_str = [
+                    (min_str[0][0] + chr(CHAR_SHORT_SPACE), min_str[0][1])
+                ]  # space between min and max if they fit
             bottom_label = min_str + max_str
             # Use the average temperature for colouring
             temp_avg = (temp_min + temp_max) / 2
