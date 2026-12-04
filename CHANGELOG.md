@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated look-up tables
 - Better flight type resolving
 - Minor spacing tweaks to the forecast-theme
+- The Hardware "Gamma Correction" option now also applies to text and
+  pixel colours - origin, destination, aircraft model, weather
+  temperatures and other UI elements - matching the vibrancy boost the
+  corrected images have had since v2.12.8.
 
 ## [2.13.1]
 

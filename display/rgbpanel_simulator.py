@@ -19,6 +19,7 @@ from datetime import datetime
 from display.bdf_font import BDFFont
 from display.bdf_font import draw_text as bdf_draw_text
 from display.rgbpanel import Colour, RGBPanel
+from utilities.image_gamma import encode_rgb
 
 # ---------------------------------------------------------------------------
 # Display constants
@@ -182,19 +183,19 @@ class SimulatorPanel(RGBPanel):
 
     def draw_text(self, canvas, font, x, y, colour, text):
         y = y - 1
-        return bdf_draw_text(canvas, font, x, y, colour, text)
+        return bdf_draw_text(canvas, font, x, y, self._encoded_colour(colour), text)
 
     def draw_line(self, canvas, x0, y0, x1, y1, colour):
-        _draw_line(canvas, x0, y0, x1, y1, colour)
+        _draw_line(canvas, x0, y0, x1, y1, self._encoded_colour(colour))
 
     def draw_circle(self, canvas, cx, cy, radius, colour):
-        _draw_circle(canvas, cx, cy, radius, colour)
+        _draw_circle(canvas, cx, cy, radius, self._encoded_colour(colour))
 
     def set_pixel(self, canvas, x, y, r, g, b):
-        canvas.set_pixel(x, y, r, g, b)
+        canvas.set_pixel(x, y, *encode_rgb(r, g, b))
 
     def fill(self, canvas, r, g, b):
-        canvas.fill(r, g, b)
+        canvas.fill(*encode_rgb(r, g, b))
 
     def clear(self, canvas):
         canvas.clear()
@@ -210,7 +211,7 @@ class SimulatorPanel(RGBPanel):
         return self._brightness
 
     def draw_square(self, canvas, x0, y0, x1, y1, colour):
-        _draw_square(canvas, x0, y0, x1, y1, colour)
+        _draw_square(canvas, x0, y0, x1, y1, self._encoded_colour(colour))
 
     def draw_image(self, canvas, x, y, image):
         """Draw a PIL Image at (x, y), skipping transparent pixels."""
@@ -226,6 +227,24 @@ class SimulatorPanel(RGBPanel):
 
     def make_colour(self, r, g, b):
         return Colour(r, g, b)
+
+    @staticmethod
+    def _unpack_colour(colour):
+        """Extract (r, g, b) from a Colour or tuple."""
+        if hasattr(colour, "red"):
+            return colour.red, colour.green, colour.blue
+        if isinstance(colour, (tuple, list)) and len(colour) >= 3:
+            return colour[0], colour[1], colour[2]
+        return 255, 255, 255
+
+    @classmethod
+    def _encoded_colour(cls, colour):
+        """Unpack a colour and gamma-encode it for the panel.
+
+        The framebuffer is linearly driven, so every colour reaching a draw
+        operation is encoded exactly once here (see utilities.image_gamma).
+        """
+        return Colour(*encode_rgb(*cls._unpack_colour(colour)))
 
     # -- pygame renderer ---------------------------------------------------
 

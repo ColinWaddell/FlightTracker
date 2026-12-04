@@ -5,6 +5,13 @@ Provides a unified interface so the rest of the codebase doesn't need
 to know whether it's running on a Pi 3/4 (rgbmatrix) or a Pi 5 (piomatter).
 
 Subclasses must implement all abstract methods.
+
+The panel framebuffer is linearly driven, so every colour an application
+passes to a draw operation (text, lines, shapes, bare pixels) is gamma-
+encoded by the driver at the draw boundary - the same curve and settings
+as the raster-image correction in ``utilities/image_gamma``.  Raster
+images are corrected at load time instead, so ``draw_image`` receives
+already-corrected pixels and must not encode again.
 """
 
 from abc import ABC, abstractmethod
