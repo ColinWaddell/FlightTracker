@@ -8,9 +8,11 @@ Usage:
     )
 
     colour = TC(THEME_PLANE)        # shorthand, matches the C++ TC() macro
-    theme_set(1)                     # switch to Monochrome
+    theme_set("monochrome")          # switch to Monochrome
+    theme_set("custom", custom_colours)  # custom theme from config
 """
 
+from display.rgbpanel import Colour
 from setup import colours
 
 # ---------------------------------------------------------------------------
@@ -250,22 +252,219 @@ THEMES = [THEME_DEFAULT, THEME_MONOCHROME, THEME_PASTEL, THEME_CLASSIC]
 THEME_NAMES = ["Default", "Monochrome", "Pastel", "Classic (v1)"]
 
 # ---------------------------------------------------------------------------
+# Theme ids
+#
+# The colour_theme config item stores a stable id string rather than the
+# list index, so themes survive reorderings and additions of built-ins,
+# and custom themes can be referenced alongside them.
+# ---------------------------------------------------------------------------
+
+THEME_IDS = ["default", "monochrome", "pastel", "classic"]
+DEFAULT_THEME_ID = "default"
+CUSTOM_THEME_ID = "custom"
+# Every id accepted by the colour_theme setting (built-ins + custom).
+COLOUR_THEME_IDS = THEME_IDS + [CUSTOM_THEME_ID]
+
+# ---------------------------------------------------------------------------
+# Editor metadata
+#
+# One entry per theme colour key, in source order: the key (uppercase, 1:1
+# with the THEME_* constant values) and a short description of where the
+# colour is used.  Consumed by the web UI's custom-theme editor; config
+# keys and editor rows use the lowercase form.
+# ---------------------------------------------------------------------------
+
+THEME_COLOUR_INFO: list[dict] = [
+    {"key": THEME_BG, "desc": "Panel background (most scenes and idle screens)"},
+    {"key": THEME_TEXT, "desc": "Generic text colour"},
+    {"key": THEME_PLANE, "desc": "Plane identity text in the details scroller"},
+    {"key": THEME_FLIGHT_NUMERIC, "desc": "Digits in the callsign bar"},
+    {"key": THEME_FLIGHT_ALPHA, "desc": "Letters in the callsign bar"},
+    {"key": THEME_AIRLINE, "desc": "Airline name in the callsign bar"},
+    {"key": THEME_DIVIDING_BAR, "desc": "Dividing bars between callsign bar sections"},
+    {"key": THEME_DATA_INDEX, "desc": "Row numbers in the callsign bar"},
+    {"key": THEME_ARROW, "desc": "Arrows pointing along the journey label"},
+    {"key": THEME_PLANE_TLM, "desc": "Telemetry values in the details scroller"},
+    {"key": THEME_PLANE_TLM_UNITS, "desc": "Telemetry unit letters (m, ft, km/h, ...)"},
+    {
+        "key": THEME_SQUAWK_EMERGENCY,
+        "desc": "Emergency squawk (7500/7600/7700) indicator",
+    },
+    {"key": THEME_TIME, "desc": "Clock digits on the classic idle screen"},
+    {"key": THEME_TIME_AMPM, "desc": "AM/PM marker on the classic idle screen"},
+    {"key": THEME_CURRENT_DAY, "desc": "Weekday name on the classic idle screen"},
+    {"key": THEME_CURRENT_DATE, "desc": "Date on the classic idle screen"},
+    {"key": THEME_LOCATION_ORIGIN, "desc": "Origin code on the journey label"},
+    {
+        "key": THEME_LOCATION_DESTINATION,
+        "desc": "Destination code on the journey label",
+    },
+    {"key": THEME_LOCATION_ORIGIN_FULL, "desc": "Full origin airport name"},
+    {"key": THEME_LOCATION_DESTINATION_FULL, "desc": "Full destination airport name"},
+    {"key": THEME_LOCATION_ORIGIN_ARROW, "desc": "Origin arrow on the journey label"},
+    {
+        "key": THEME_LOCATION_DESTINATION_ARROW,
+        "desc": "Destination arrow on the journey label",
+    },
+    {"key": THEME_WEATHER_00C, "desc": "Temperature graph: 0 °C and colder"},
+    {"key": THEME_WEATHER_01C, "desc": "Temperature graph: 1 °C"},
+    {"key": THEME_WEATHER_10C, "desc": "Temperature graph: 10 °C"},
+    {"key": THEME_WEATHER_15C, "desc": "Temperature graph: 15 °C"},
+    {"key": THEME_WEATHER_20C, "desc": "Temperature graph: 20 °C"},
+    {"key": THEME_WEATHER_25C, "desc": "Temperature graph: 25 °C"},
+    {"key": THEME_WEATHER_35C, "desc": "Temperature graph: 35 °C and warmer"},
+    {"key": THEME_FORECAST_TOP_TEXT, "desc": "Title text on the forecast idle screen"},
+    {"key": THEME_FORECAST_TIME, "desc": "Clock digits on the forecast idle screen"},
+    {
+        "key": THEME_FORECAST_TIME_AMPM,
+        "desc": "AM/PM marker on the forecast idle screen",
+    },
+    {
+        "key": THEME_CONDITIONS_TIME,
+        "desc": "Clock digits on the conditions idle screen",
+    },
+    {"key": THEME_CONDITIONS_DATE, "desc": "Date on the conditions idle screen"},
+    {"key": THEME_CONDITIONS_DAY, "desc": "Weekday name on the conditions idle screen"},
+    {
+        "key": THEME_CONDITIONS_HUMIDITY,
+        "desc": "Humidity reading on the conditions idle screen",
+    },
+    {
+        "key": THEME_CONDITIONS_WIND,
+        "desc": "Wind reading on the conditions idle screen",
+    },
+    {
+        "key": THEME_CONDITIONS_SUNRISE,
+        "desc": "Sunrise time on the conditions idle screen",
+    },
+    {
+        "key": THEME_CONDITIONS_SUNSET,
+        "desc": "Sunset time on the conditions idle screen",
+    },
+    {
+        "key": THEME_CONDITIONS_DESCRIPTION,
+        "desc": "Weather description text on the conditions idle screen",
+    },
+]
+
+
+# ---------------------------------------------------------------------------
+# Hex colour helpers (custom themes)
+#
+# Custom themes are stored in config as {"theme_id": {"title", "colours"}}
+# where colours are lowercase "#rrggbb" strings keyed by the lowercase
+# theme keys (e.g. "bg", "flight_numeric").  These helpers convert between
+# that storage form and the Colour objects the render code uses.
+# ---------------------------------------------------------------------------
+
+
+def hex_from_colour(colour: Colour) -> str:
+    """Lowercase '#rrggbb' form of a Colour."""
+    return f"#{colour.red:02x}{colour.green:02x}{colour.blue:02x}"
+
+
+def parse_colour_hex(value):
+    """Return a Colour for a '#rrggbb'/'#RRGGBB' string, else None."""
+    if not isinstance(value, str):
+        return None
+    text = value.strip().lower()
+    if not text:
+        return None
+    if not text.startswith("#"):
+        text = "#" + text
+    if len(text) != 7:
+        return None
+    try:
+        return Colour(int(text[1:3], 16), int(text[3:5], 16), int(text[5:7], 16))
+    except ValueError:
+        return None
+
+
+def build_custom_theme(colour_map) -> dict:
+    """Resolve a stored custom colour map into a full theme dict.
+
+    Keys are matched case-insensitively against the THEME_* keys; unknown,
+    missing or malformed entries fall back to the Default theme's colour,
+    so a partial custom theme can never break rendering.
+    """
+    resolved = dict(THEME_DEFAULT)
+    for key, value in (colour_map or {}).items():
+        if not isinstance(key, str):
+            continue
+        theme_key = key.strip().upper()
+        if theme_key not in THEME_DEFAULT:
+            continue
+        colour = parse_colour_hex(value)
+        if colour is not None:
+            resolved[theme_key] = colour
+    return resolved
+
+
+def default_custom_colour_themes() -> dict:
+    """Default value of config's custom_colour_themes subtree: one custom
+    theme titled "Custom", initialised with the Default theme's colours."""
+    return {
+        CUSTOM_THEME_ID: {
+            "title": "Custom",
+            "colours": {
+                key.lower(): hex_from_colour(colour)
+                for key, colour in THEME_DEFAULT.items()
+            },
+        }
+    }
+
+
+def theme_colour_info_for_web() -> list[dict]:
+    """Editor-table rows for the web UI: lowercase config key, description
+    and the Default theme's colour as each row's starting point."""
+    return [
+        {
+            "key": info["key"].lower(),
+            "desc": info["desc"],
+            "default": hex_from_colour(THEME_DEFAULT[info["key"]]),
+        }
+        for info in THEME_COLOUR_INFO
+    ]
+
+
+def theme_id_for_index(index: int) -> str:
+    """Legacy integer colour_theme (list index) → theme id; out-of-range
+    falls back to the default theme."""
+    if isinstance(index, int) and 0 <= index < len(THEME_IDS):
+        return THEME_IDS[index]
+    return DEFAULT_THEME_ID
+
+
+# ---------------------------------------------------------------------------
 # Active theme state
 # ---------------------------------------------------------------------------
 
-current_theme = THEME_DEFAULT
-current_theme_id = 0
+current_theme: dict = THEME_DEFAULT
+current_theme_id: str = DEFAULT_THEME_ID
 
 
-def theme_set(theme_id: int):
+def theme_set(theme_id: str, custom_colours: dict | None = None):
+    """Switch the active theme.
+
+    *theme_id* is one of COLOUR_THEME_IDS ("default", "monochrome",
+    "pastel", "classic" or "custom").  For "custom", *custom_colours* is
+    the stored lowercase-keyed hex map (config custom_colour_themes);
+    missing or malformed entries fall back to the Default theme's colour.
+    Unknown ids fall back to the default theme.
+    """
     global current_theme, current_theme_id
-    if theme_id < 0 or theme_id >= len(THEMES):
-        theme_id = 0
-    current_theme = THEMES[theme_id]
+    if theme_id == CUSTOM_THEME_ID:
+        current_theme = build_custom_theme(custom_colours)
+        current_theme_id = CUSTOM_THEME_ID
+        return
+    if theme_id not in THEME_IDS:
+        theme_id = DEFAULT_THEME_ID
+    current_theme = THEMES[THEME_IDS.index(theme_id)]
     current_theme_id = theme_id
 
 
-def theme_get() -> int:
+def theme_get() -> str:
+    """Id of the active theme."""
     return current_theme_id
 
 

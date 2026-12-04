@@ -168,6 +168,7 @@ export function createStore(initialConfig, pageData) {
     inSchedule: pageData.inSchedule || false,
     scheduleWindow: pageData.scheduleWindow || [null, null],
     scheduleAdvancedActive: pageData.scheduleAdvancedActive || null,
+    colourThemeKeys: pageData.colourThemeKeys || [],
     csrfToken: pageData.csrfToken || "",
     staticUrls: pageData.staticUrls || {},
     symbolImages: pageData.symbolImages || {},
@@ -198,6 +199,26 @@ export function createStore(initialConfig, pageData) {
       brightness: Number(e.brightness ?? 0),
     }))
   );
+
+  // Custom colour theme editor - reactive hex map for the "custom" entry
+  // of config.custom_colour_themes, keyed by lowercase theme key.  Rows
+  // come from the backend (ui.colourThemeKeys); stored colours are used
+  // where present, otherwise each row starts at the Default theme's
+  // colour.  Serialised into the hidden custom_colour_themes_json input
+  // at submit time (CustomThemeEditor on the System page).
+  const HEX_COLOUR_RE = /^#?[0-9a-f]{6}$/i;
+  const customThemeColours = reactive({});
+  for (const entry of ui.colourThemeKeys) {
+    const stored = config.custom_colour_themes?.custom?.colours?.[entry.key];
+    customThemeColours[entry.key] =
+      typeof stored === "string" && HEX_COLOUR_RE.test(stored)
+        ? stored
+        : entry.default || "#000000";
+  }
+  const customThemeColourValid = (key) =>
+    HEX_COLOUR_RE.test(String(customThemeColours[key] || ""));
+  const customColourThemesJson = () =>
+    JSON.stringify({ custom: { colours: { ...customThemeColours } } });
 
   const timeToMinutes = (t) => {
     const m = /^(\d{1,2}):(\d{2})$/.exec(t || "");
@@ -511,6 +532,9 @@ export function createStore(initialConfig, pageData) {
     resortSchedule,
     scheduleRowValid,
     scheduleAdvancedJson,
+    customThemeColours,
+    customThemeColourValid,
+    customColourThemesJson,
     formatTime,
   });
 }

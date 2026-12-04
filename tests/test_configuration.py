@@ -507,18 +507,176 @@ class TestThemeConditions:
 
 class TestColourTheme:
     def test_default_value(self):
-        from setup.configuration import Config
+        from setup.configuration import DEFAULT_COLOUR_THEME, Config
+        from setup.themes import DEFAULT_THEME_ID
 
         cfg = Config.__new__(Config)
         cfg.data_store = {}
-        assert cfg.colour_theme == 0
+        assert DEFAULT_COLOUR_THEME == DEFAULT_THEME_ID == "default"
+        assert cfg.colour_theme == "default"
 
     def test_stored_value(self):
         from setup.configuration import Config
 
+        for theme_id in ("monochrome", "pastel", "classic", "custom"):
+            cfg = Config.__new__(Config)
+            cfg.data_store = {"colour_theme": theme_id}
+            assert cfg.colour_theme == theme_id
+
+    def test_unknown_and_non_string_fall_back(self):
+        from setup.configuration import Config
+
+        for junk in ("bogus", 2, None, True, ["default"]):
+            cfg = Config.__new__(Config)
+            cfg.data_store = {"colour_theme": junk}
+            assert cfg.colour_theme == "default"
+
+
+class TestColourThemeMigration:
+    """Pre string-id configs store the theme as an int list index; load()
+    migrates those to the stable theme id."""
+
+    @staticmethod
+    def _load(tmp_path, monkeypatch, config_data):
+        from setup.configuration import Config
+
+        config_path = tmp_path / "config.json"
+        config_path.write_text(json.dumps(config_data))
+        monkeypatch.setattr("setup.configuration.CONFIG_PATH", config_path)
+        monkeypatch.setattr(
+            "setup.configuration.LEGACY_PATH", tmp_path / "does-not-exist.py"
+        )
+        return Config.reload()
+
+    def test_legacy_int_migrates_to_id(self, tmp_path, monkeypatch):
+        cfg = self._load(tmp_path, monkeypatch, {"colour_theme": 1})
+        assert cfg.colour_theme == "monochrome"
+
+    def test_out_of_range_int_migrates_to_default(self, tmp_path, monkeypatch):
+        cfg = self._load(tmp_path, monkeypatch, {"colour_theme": 99})
+        assert cfg.colour_theme == "default"
+
+    def test_string_ids_pass_through(self, tmp_path, monkeypatch):
+        cfg = self._load(tmp_path, monkeypatch, {"colour_theme": "pastel"})
+        assert cfg.colour_theme == "pastel"
+        # The stored file keeps the id string - no re-migration.
+        assert (
+            json.loads((tmp_path / "config.json").read_text())["colour_theme"]
+            == "pastel"
+        )
+
+    def test_flat_legacy_theme_int_migrates_to_id(self, tmp_path, monkeypatch):
+        # Pre-nested configs stored the display theme under flat "theme".
+        cfg = self._load(tmp_path, monkeypatch, {"theme": 2})
+        assert cfg.colour_theme == "pastel"
+        assert cfg.theme_forecast["duration"] == "3hour"
+
+
+class TestCustomColourThemes:
+    def test_default_has_custom_entry(self):
+        from setup.configuration import Config
+        from setup.themes import CUSTOM_THEME_ID
+
         cfg = Config.__new__(Config)
-        cfg.data_store = {"colour_theme": 2}
-        assert cfg.colour_theme == 2
+        cfg.data_store = {}
+        subtree = cfg.custom_colour_themes
+        assert set(subtree) == {CUSTOM_THEME_ID}
+        theme = subtree[CUSTOM_THEME_ID]
+        assert theme["title"] == "Custom"
+
+    def test_default_colours_match_the_default_theme(self):
+        from setup.configuration import Config
+        from setup.themes import (
+            CUSTOM_THEME_ID,
+            THEME_DEFAULT,
+            default_custom_colour_themes,
+        )
+
+        cfg = Config.__new__(Config)
+        cfg.data_store = {}
+        colours_map = cfg.custom_colour_themes[CUSTOM_THEME_ID]["colours"]
+        assert colours_map == default_custom_colour_themes()[CUSTOM_THEME_ID]["colours"]
+        for key, value in colours_map.items():
+            assert key == key.lower()
+            assert value.lower().startswith("#")
+            assert value == _themes_hex(THEME_DEFAULT[key.upper()])
+
+    def test_stored_title_preserved(self):
+        from setup.configuration import Config
+        from setup.themes import CUSTOM_THEME_ID
+
+        cfg = Config.__new__(Config)
+        cfg.data_store = {
+            "custom_colour_themes": {"custom": {"title": "Night Ops", "colours": {}}}
+        }
+        assert cfg.custom_colour_themes[CUSTOM_THEME_ID]["title"] == "Night Ops"
+
+    def test_stored_colours_override_defaults(self):
+        from setup.configuration import Config
+        from setup.themes import CUSTOM_THEME_ID, parse_colour_hex
+
+        cfg = Config.__new__(Config)
+        cfg.data_store = {
+            "custom_colour_themes": {
+                "custom": {"colours": {"bg": "#123456", "nope": "#ffffff"}}
+            }
+        }
+        colours_map = cfg.custom_colour_themes[CUSTOM_THEME_ID]["colours"]
+        assert colours_map["bg"] == "#123456"
+        # Unknown keys survive (forward compatibility)...
+        assert colours_map["nope"] == "#ffffff"
+        # ...and every default colour is still present.
+        assert len(colours_map) >= 40
+        assert parse_colour_hex(colours_map["text"]) is not None
+
+    def test_future_theme_ids_preserved(self):
+        from setup.configuration import Config
+        from setup.themes import CUSTOM_THEME_ID
+
+        cfg = Config.__new__(Config)
+        cfg.data_store = {
+            "custom_colour_themes": {
+                "sunset": {"title": "Sunset", "colours": {"bg": "#ff0000"}},
+            }
+        }
+        subtree = cfg.custom_colour_themes
+        assert subtree["sunset"]["title"] == "Sunset"
+        assert subtree["sunset"]["colours"]["bg"] == "#ff0000"
+        assert CUSTOM_THEME_ID in subtree
+
+    def test_non_dict_entry_skipped_but_default_intact(self):
+        from setup.configuration import Config
+        from setup.themes import CUSTOM_THEME_ID
+
+        cfg = Config.__new__(Config)
+        cfg.data_store = {"custom_colour_themes": {"custom": "junk"}}
+        subtree = cfg.custom_colour_themes
+        assert subtree[CUSTOM_THEME_ID]["title"] == "Custom"
+        assert subtree[CUSTOM_THEME_ID]["colours"]
+
+    def test_non_dict_subtree_falls_back_to_default(self):
+        from setup.configuration import Config
+        from setup.themes import CUSTOM_THEME_ID
+
+        cfg = Config.__new__(Config)
+        cfg.data_store = {"custom_colour_themes": "junk"}
+        assert CUSTOM_THEME_ID in cfg.custom_colour_themes
+
+    def test_result_is_a_copy(self):
+        from setup.configuration import Config
+        from setup.themes import CUSTOM_THEME_ID
+
+        cfg = Config.__new__(Config)
+        cfg.data_store = {}
+        first = cfg.custom_colour_themes
+        first[CUSTOM_THEME_ID]["colours"]["bg"] = "#112233"
+        assert cfg.custom_colour_themes[CUSTOM_THEME_ID]["colours"]["bg"] != "#112233"
+
+
+def _themes_hex(colour) -> str:
+    from setup.themes import hex_from_colour
+
+    return hex_from_colour(colour)
 
 
 class TestBrightnessMode:

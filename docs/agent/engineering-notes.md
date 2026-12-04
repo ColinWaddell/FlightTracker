@@ -63,3 +63,37 @@ would send 12.5 to 12.
 
 **Evidence:** `tests/test_custom_details.py` distance tests; docs/agent note written
 on the same `fix/155-distance-display-rounding` commit.
+
+### colour_theme is a stable id string, not a list index
+
+**Context:** Theme selection in `setup/themes.py` / `setup/configuration.py`; the
+custom colour theme editor (config `custom_colour_themes` subtree).
+
+**Finding:** `colour_theme` stores stable ids ("default", "monochrome", "pastel",
+"classic", "custom"); pre-string-id configs (int 0-3 index, and the older flat int
+"theme" key) migrate on load. `theme_set(id, custom_colours=None)` resolves the active
+theme once per display build; `build_custom_theme()` merges the stored lowercase-keyed
+hex map over `THEME_DEFAULT`, so unknown keys and malformed values fall back to the
+Default theme's colour and can never break `TC()` rendering.
+
+**Reason:** The int index was not a performance feature worth keeping. Per-frame colour
+lookups are `TC(key)` -> `current_theme.get(key, ...)` on interned string keys
+**regardless** of how the active theme is selected, and scene layouts bake colours into
+spans rather than looking up per pixel. The selection type is read exactly once, in
+`display/__init__.build_display_class()`. String ids avoid the magic custom index (one
+past the built-ins) that would shift when new built-ins land, and match how a future
+multi-theme / sharing format wants to reference themes.
+
+**Action:** Add a future built-in by extending `THEMES` and `THEME_IDS` in the same
+order (plus the dropdown option in `web/static/vue/HardwarePage.js`); never re-derive
+ids from list position. Multi-theme work adds further entries under
+`custom_colour_themes` alongside "custom" - unknown theme ids and unknown colour keys
+are deliberately preserved in the `custom_colour_themes` property (forward
+compatibility); don't "clean" them there, `build_custom_theme` filters at render time.
+The editor's key/description/starting-colour rows come from `THEME_COLOUR_INFO` in
+`setup/themes.py` - keep that list and the theme dicts in sync; a test enforces it.
+
+**Evidence:** `tests/test_themes.py` (TestThemeIds, TestBuildCustomTheme,
+TestThemeColourInfo), `tests/test_configuration.py` (TestColourThemeMigration,
+TestCustomColourThemes), `tests/test_web_providers.py` (TestParseCustomColourThemes).
+

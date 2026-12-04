@@ -41,12 +41,18 @@ def build_display_class():
     from scenes.satellite.satellite_scene import SatelliteScene
     from setup import frames
     from setup.configuration import Config
-    from setup.themes import theme_set
+    from setup.themes import CUSTOM_THEME_ID, theme_set
     from utilities.scene_manager import SceneManager
     from utilities.tle_manager import TLEManager
 
     cfg = Config.instance()
-    theme_set(cfg.colour_theme)
+    # "custom" resolves the theme from the custom_colour_themes config
+    # subtree (unknown/missing entries fall back to Default in
+    # build_custom_theme); built-in ids ignore the extra argument.
+    theme_set(
+        cfg.colour_theme,
+        cfg.custom_colour_themes.get(CUSTOM_THEME_ID, {}).get("colours", {}),
+    )
     logger = logging.getLogger("display")
 
     from utilities.lookups.flights import refresh_interval, top_flight_provider
