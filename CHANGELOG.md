@@ -4,33 +4,11 @@ All notable changes to FlightTracker are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## [2.13.2]
 
-### Changed
-- A handful of aircraft display names no longer pick up an operator's variant
-  nickname: the King Air 350 now reads "Beech King Air 350" instead of
-  "Hawker Beechcraft Shadow", the C-130 reads "Lockheed Martin Hercules"
-  rather than the Israeli "Lockheed Aya", the Westwind rather than the
-  "Sea Scan" conversion, the F-16 "Fighting Falcon" rather than an air
-  force's program name, and the MD-80/90 family credits McDonnell Douglas
-  again instead of Boeing. (Lookup refresh from Scrappers release
-  lookups-2026-12-04-1634.)
-
-### Added
-- Flights whose feed carries an ICAO type designator now show a make & model
-  even when no lookup provider resolves one: the plane field is filled
-  locally from a bundled designator-to-name table (`aircraft_names.json`,
-  generated from the same aircraft_models snapshot as the Aircraft Types
-  filter's table). A flight the table can name also skips FR24's pay-per-
-  call model lookup, since the type is already known.
-
-### Fixed
-- Aircraft Types filter: thirteen business-jet designators, the Cessna
-  Citation Longitude (`C700`) among them, were being filed as narrow-body
-  jets by the bundled lookup table, so flights a user had filtered out were
-  tracked, enriched and displayed anyway. Six military designators (Hunter,
-  Buccaneer, Harrier, Sea Hawk, Kawasaki C-1, YC-15) were refiled too.
-  (Data refresh from Scrappers release lookups-2026-12-04-1419.)
+- Updated look-up tables
+- Better flight type resolving
+- Minor spacing tweaks to the forecast-theme
 
 ## [2.13.1]
 
