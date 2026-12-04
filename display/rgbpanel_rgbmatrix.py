@@ -9,6 +9,7 @@ from rgbmatrix import RGBMatrix, RGBMatrixOptions, graphics
 
 from display import pulse_probe
 from display.rgbpanel import HARDWARE_MAPPINGS, RGBPanel, channel_permutation
+from utilities.image_gamma import encode_rgb
 
 # The rgbmatrix graphics.Font is a C++ binding object with no __dict__, so
 # we cannot stash the BDF path on it.  Instead we keep a module-level
@@ -100,10 +101,13 @@ class RGBMatrixPanel(RGBPanel):
         return font
 
     def _to_color(self, colour):
-        """Convert a Colour namedtuple to rgbmatrix graphics.Color if needed."""
-        if isinstance(colour, graphics.Color):
-            return colour
-        return graphics.Color(colour.red, colour.green, colour.blue)
+        """Convert a Colour to an rgbmatrix graphics.Color, gamma-encoded.
+
+        Accepts both Colour namedtuples and graphics.Color instances (both
+        expose .red/.green/.blue); the encode keeps text and shapes on the
+        same tone scale as the gamma-corrected raster images.
+        """
+        return graphics.Color(*encode_rgb(colour.red, colour.green, colour.blue))
 
     def draw_text(self, canvas, font, x, y, colour, text):
         return graphics.DrawText(canvas, font, x, y, self._to_color(colour), text)
@@ -115,10 +119,10 @@ class RGBMatrixPanel(RGBPanel):
         graphics.DrawCircle(canvas, cx, cy, radius, self._to_color(colour))
 
     def set_pixel(self, canvas, x, y, r, g, b):
-        canvas.SetPixel(x, y, r, g, b)
+        canvas.SetPixel(x, y, *encode_rgb(r, g, b))
 
     def fill(self, canvas, r, g, b):
-        canvas.Fill(r, g, b)
+        canvas.Fill(*encode_rgb(r, g, b))
 
     def clear(self, canvas):
         canvas.Clear()

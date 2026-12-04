@@ -4,6 +4,13 @@ All notable changes to FlightTracker are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- The Hardware "Gamma Correction" option now also applies to text and
+  pixel colours - origin, destination, aircraft model, weather
+  temperatures and other UI elements - matching the vibrancy boost the
+  corrected images have had since v2.12.8.
+
 ## [2.13.1]
 
 - Aircraft filter selections now survive the reboot

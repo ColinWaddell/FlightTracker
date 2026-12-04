@@ -24,6 +24,12 @@ loaded.  Every caller caches its images for the life of the process - so in
 practice the settings are read once at boot, and a change takes effect when
 the service restarts.  Saving settings in the web interface restarts the
 service automatically, so no live cache invalidation is needed.
+
+The panel draw operations (text, lines, shapes, bare pixels) go through
+:func:`encode_rgb` instead: the drivers gamma-encode each colour at the draw
+boundary so text and UI shapes share the exact curve and settings as the
+raster images (rasters are corrected at load time and must not be encoded
+again when drawn — see issue #152).
 """
 
 from __future__ import annotations
@@ -43,6 +49,25 @@ def build_lut(gamma: float) -> list[int]:
     exponent; the ``min`` clamp only guards float error at the top end.
     """
     return [min(255, round(255 * (level / 255) ** gamma)) for level in range(256)]
+
+
+def encode_rgb(r: int, g: int, b: int) -> tuple[int, int, int]:
+    """Gamma-encode a single sRGB (r, g, b) triple for the panel draw ops.
+
+    Panel drivers run every colour passed to ``draw_text`` / ``draw_line`` /
+    ``draw_circle`` / ``draw_square`` / ``set_pixel`` / ``fill`` through this
+    so text and UI shapes share the image curve and settings (issue #152).
+    Raster images are corrected once at load time instead, so ``draw_image``
+    must not encode again.
+
+    Returns the triple unchanged when ``gamma_correction`` is disabled.
+    """
+    cfg = Config.instance()
+    if not cfg.gamma_correction:
+        return r, g, b
+
+    lut = build_lut(cfg.image_gamma)
+    return lut[r], lut[g], lut[b]
 
 
 def apply(img: Image.Image) -> Image.Image:
