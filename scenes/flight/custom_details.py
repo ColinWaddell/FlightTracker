@@ -36,6 +36,7 @@ from setup.themes import (
     THEME_PLANE_TLM,
     THEME_PLANE_TLM_UNITS,
 )
+from utilities.display_format import format_number
 
 if TYPE_CHECKING:
     from setup.configuration import Config
@@ -91,20 +92,6 @@ def _text_font(cfg: Config):
     symbol font, matching the telemetry spans.
     """
     return fonts.small_symbols if cfg.details_preserve_case else fonts.regular
-
-
-def format_number(value: int, separator: str) -> str:
-    """Format an integer with the requested thousands separator.
-
-    * ``"none"``   - ``10000``
-    * ``"comma"``  - ``10,000``
-    * ``"period"`` - ``10.000``
-    """
-    if separator == "comma":
-        return f"{value:,}"
-    if separator == "period":
-        return f"{value:,}".replace(",", ".")
-    return str(value)
 
 
 def _convert_altitude(altitude_ft: float, unit: str) -> tuple[str, str]:

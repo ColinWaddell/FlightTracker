@@ -77,8 +77,8 @@
             {% for kind in ["routes", "aircraft"] %}
             <tr>
               <td class="fw-semibold text-capitalize">{{ kind }}</td>
-              <td>{{ summary.cache[kind].hits }}</td>
-              <td>{{ summary.cache[kind].misses }}</td>
+              <td>{{ summary.cache[kind].hits | number }}</td>
+              <td>{{ summary.cache[kind].misses | number }}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -117,8 +117,8 @@
             <tr>
               <td class="fw-semibold text-capitalize">{{ kind }}</td>
               <td>{{ provider }}</td>
-              <td>{{ stats.attempts }}</td>
-              <td>{{ stats.no_results }}</td>
+              <td>{{ stats.attempts | number }}</td>
+              <td>{{ stats.no_results | number }}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -155,8 +155,8 @@
             {% for provider, stats in summary.providers.flights.items() %}
             <tr>
               <td class="fw-semibold">{{ provider }}</td>
-              <td>{{ stats.api_calls }}</td>
-              <td>{{ stats.aircraft }}</td>
+              <td>{{ stats.api_calls | number }}</td>
+              <td>{{ stats.aircraft | number }}</td>
             </tr>
             {% endfor %}
           </tbody>

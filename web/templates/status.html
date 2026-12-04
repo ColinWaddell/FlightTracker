@@ -211,7 +211,7 @@
               {% else %}
                 <span class="{{ 'text-danger fw-semibold' if p.quota.limit > 0 and p.quota.used >= p.quota.limit }}"
                       title="{{ api_limit_mode }} period{% if api_limit_period %} {{ api_limit_period }}{% endif %}">
-                  {{ p.quota.used }}{% if p.quota.limit > 0 %} / {{ p.quota.limit }}{% else %} (unlimited){% endif %}
+                  {{ p.quota.used | number }}{% if p.quota.limit > 0 %} / {{ p.quota.limit | number }}{% else %} (unlimited){% endif %}
                 </span>
               {% endif %}
             </td>

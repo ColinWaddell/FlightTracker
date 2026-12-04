@@ -26,13 +26,13 @@ def reset_quarantine():
     QUARANTINE.reset()
 
 
-def _seed_last_fetch():
+def _seed_last_fetch(at=None):
     """Give the shared facade a last-fetch record without fetching."""
     from display import get_overhead_instance
 
     overhead = get_overhead_instance()
     overhead.last_fetch = {
-        "at": time.time(),
+        "at": at if at is not None else time.time(),
         "ok": True,
         "provider_id": "tar1090",
         "source_name": "tar1090",
@@ -156,6 +156,46 @@ class TestQuotaColumn:
         monkeypatch.setattr(rr, "_config", lambda: _FakeMode("daily"))
         html = client.get("/status").get_data(as_text=True)
         assert "off" in html
+
+    def test_quota_counts_use_thousands_separator(
+        self, client, fresh_config, monkeypatch
+    ):
+        """A comma separator setting shows in the Quota column (#154)."""
+        import utilities.lookups.ratelimit as rr
+        from utilities.lookups.registry import PROVIDERS
+
+        fresh_config.data_store["number_separator"] = "comma"
+        providers = {
+            pid: {"enabled": False, "limit": 0, "used": 0} for pid in PROVIDERS
+        }
+        providers["adsbdb"] = {"enabled": True, "limit": 5000, "used": 1234}
+        monkeypatch.setattr(
+            rr,
+            "status",
+            lambda: {"mode": "daily", "period": "", "providers": providers},
+        )
+        html = client.get("/status").get_data(as_text=True)
+        assert "1,234 / 5,000" in html
+
+
+class TestTimestampFormatting:
+    """Web timestamps honour the clock_24hr setting (#153)."""
+
+    def test_last_fetch_time_honours_clock_setting(self, client, fresh_config):
+        import datetime as dt
+
+        fresh_config.data_store["clock_24hr"] = False
+        _seed_last_fetch(at=dt.datetime(2026, 12, 4, 14, 3, 7).timestamp())
+        html = client.get("/status").get_data(as_text=True)
+        assert "2:03:07 PM" in html
+
+    def test_last_fetch_time_stays_24hr_by_default(self, client, fresh_config):
+        import datetime as dt
+
+        fresh_config.data_store["clock_24hr"] = True
+        _seed_last_fetch(at=dt.datetime(2026, 12, 4, 14, 3, 7).timestamp())
+        html = client.get("/status").get_data(as_text=True)
+        assert "2026-12-04 14:03:07" in html
 
 
 class _FakeMode:

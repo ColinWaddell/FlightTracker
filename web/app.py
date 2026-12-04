@@ -48,6 +48,7 @@ from display.rgbpanel import HARDWARE_MAPPINGS, PANEL_COLOUR_ORDERS
 from setup.configuration import CONFIG_PATH, PLATFORM_DATA_DIR, ROOT_PATH, Config
 from setup.logging import get_buffer
 from utilities.aircraft_types import canonicalise
+from utilities.display_format import format_number, format_timestamp
 from utilities.flight import Flight
 from utilities.lookup_data import LOOKUPS_DIR
 from utilities.lookups import cache as routes_cache
@@ -75,6 +76,18 @@ logger = logging.getLogger("web")
 def _inject_version():
     """Make the app version available to every template (footer, etc.)."""
     return {"app_version": version_string(VERSION)}
+
+
+@app.template_filter("number")
+def _number_filter(value):
+    """Render an integer with the user's thousands-separator setting.
+
+    Anything that is not an integer passes through untouched so a
+    template can never fail on an unexpected value.
+    """
+    if isinstance(value, bool) or not isinstance(value, int):
+        return value
+    return format_number(value, Config.instance().number_separator)
 
 
 # ---------------------------------------------------------------------------
@@ -239,14 +252,7 @@ def _build_flight_rows(flights: list) -> tuple[list[dict], list[str]]:
 
 def _format_last_updated_value(timestamp) -> str:
     """Format an epoch timestamp into a human-readable string."""
-    if timestamp is None:
-        return ""
-    try:
-        import datetime as _dt
-
-        return _dt.datetime.fromtimestamp(timestamp).strftime("%Y-%m-%d %H:%M:%S")
-    except (TypeError, ValueError, OSError):
-        return ""
+    return format_timestamp(timestamp, Config.instance().clock_24hr)
 
 
 def _get_live_data_overhead() -> tuple[object, str]:
@@ -1538,13 +1544,12 @@ def logs():
     Refresh the page to see new entries.  The buffer is capped at
     BUFFER_SIZE records and cleared on restart.
     """
-    import datetime as _dt
-
+    clock_24hr = Config.instance().clock_24hr
     records = get_buffer().records()
     # Format the epoch timestamp into something readable once, server-side.
     rows = [
         {
-            "time": _dt.datetime.fromtimestamp(r["time"]).strftime("%Y-%m-%d %H:%M:%S"),
+            "time": format_timestamp(r["time"], clock_24hr),
             "level": r["level"],
             "source": r["source"],
             "message": r["message"],
@@ -1561,11 +1566,10 @@ def logs_download():
 
     Intended for users to easily share their logs when requesting help.
     """
-    import datetime as _dt
-
+    clock_24hr = Config.instance().clock_24hr
     records = get_buffer().records()
     lines = [
-        f"{_dt.datetime.fromtimestamp(r['time']).strftime('%Y-%m-%d %H:%M:%S')} "
+        f"{format_timestamp(r['time'], clock_24hr)} "
         f"{r['level']:<8} {r['source']:<20} {r['message']}"
         for r in records
     ]
@@ -1755,8 +1759,9 @@ def live_data():
 @login_required
 def cached_data():
     """Show cached route and TLE data in tables."""
-    import datetime as _dt
     import json as _json
+
+    clock_24hr = Config.instance().clock_24hr
 
     # --- Route cache ---
     route_entries = []
@@ -1764,9 +1769,7 @@ def cached_data():
         now = time.time()
         for row in routes_cache.debug_entries(routes_cache.KIND_ROUTE):
             ts = row["ts"]
-            cached_at = (
-                _dt.datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M") if ts else ""
-            )
+            cached_at = format_timestamp(ts, clock_24hr, seconds=False) if ts else ""
             route_entries.append(
                 {
                     "callsign": row["key"],
@@ -1793,9 +1796,7 @@ def cached_data():
                 raw = _json.load(f)
             ts = raw.get("timestamp", 0)
             if ts:
-                tle_fetched_at = _dt.datetime.fromtimestamp(ts).strftime(
-                    "%Y-%m-%d %H:%M"
-                )
+                tle_fetched_at = format_timestamp(ts, clock_24hr, seconds=False)
                 tle_expired = (time.time() - ts) > TLE_CACHE_TTL
             cached_at = tle_fetched_at
             for tle in raw.get("tles", []):

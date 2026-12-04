@@ -27,7 +27,7 @@ from display.scroller import Scroller, spans_width
 from display.spans import Span, Spans
 from scenes.flight.airline_logo import AirlineLogoWidget, NullWidget
 from scenes.flight.callsign_bar import make_callsign_bar
-from scenes.flight.custom_details import build_custom_spans, format_number
+from scenes.flight.custom_details import build_custom_spans
 from scenes.flight.journey import make_label
 from setup import colours, fonts, screen
 from setup.configuration import Config
@@ -39,6 +39,7 @@ from setup.themes import (
     THEME_PLANE_TLM_UNITS,
     THEME_SQUAWK_EMERGENCY,
 )
+from utilities.display_format import format_number
 from utilities.flight import EMERGENCY_SQUAWKS, TELEMETRY_FIELDS
 
 logger = logging.getLogger(__name__)
