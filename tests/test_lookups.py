@@ -373,6 +373,99 @@ class TestRoutePipeline:
 
 
 # ---------------------------------------------------------------------------
+# prefetch_routes (batched per-poll providers)
+# ---------------------------------------------------------------------------
+
+
+class TestPrefetchRoutes:
+    def test_batch_capable_provider_receives_every_context(self, monkeypatch):
+        import utilities.lookups.routes as rs
+
+        batched = MagicMock()
+        plain = MagicMock(spec=["lookup_route"])
+        monkeypatch.setattr(
+            rs,
+            "resolve_route_providers",
+            lambda cfg=None: [("adsbim", batched), ("fr24", plain)],
+        )
+        monkeypatch.setattr(rs.QUARANTINE, "is_quarantined", lambda pid: False)
+        monkeypatch.setattr(rs.ratelimit, "gate", lambda pid: True)
+
+        ctx = LookupContext(callsign="BAW123", mode_s="400f5a")
+        rs.prefetch_routes([ctx])
+
+        batched.prefetch.assert_called_once_with([ctx])
+        plain.lookup_route.assert_not_called()
+
+    def test_quarantined_provider_is_skipped(self, monkeypatch):
+        import utilities.lookups.routes as rs
+
+        batched = MagicMock()
+        monkeypatch.setattr(
+            rs, "resolve_route_providers", lambda cfg=None: [("adsbim", batched)]
+        )
+        monkeypatch.setattr(rs.QUARANTINE, "is_quarantined", lambda pid: True)
+
+        rs.prefetch_routes([LookupContext(callsign="BAW123")])
+
+        batched.prefetch.assert_not_called()
+
+    def test_rate_limited_provider_is_skipped(self, monkeypatch):
+        import utilities.lookups.routes as rs
+
+        batched = MagicMock()
+        monkeypatch.setattr(
+            rs, "resolve_route_providers", lambda cfg=None: [("adsbim", batched)]
+        )
+        monkeypatch.setattr(rs.QUARANTINE, "is_quarantined", lambda pid: False)
+        monkeypatch.setattr(rs.ratelimit, "gate", lambda pid: False)
+
+        rs.prefetch_routes([LookupContext(callsign="BAW123")])
+
+        batched.prefetch.assert_not_called()
+
+    def test_prefetch_failure_is_swallowed(self, monkeypatch, caplog):
+        import logging
+
+        import utilities.lookups.routes as rs
+
+        batched = MagicMock()
+        batched.prefetch.side_effect = RuntimeError("boom")
+        monkeypatch.setattr(
+            rs, "resolve_route_providers", lambda cfg=None: [("adsbim", batched)]
+        )
+        monkeypatch.setattr(rs.QUARANTINE, "is_quarantined", lambda pid: False)
+        monkeypatch.setattr(rs.ratelimit, "gate", lambda pid: True)
+
+        with caplog.at_level(logging.WARNING):
+            rs.prefetch_routes([LookupContext(callsign="BAW123")])
+
+        assert "prefetch failed" in caplog.text
+
+    def test_broken_configuration_is_skipped(self, monkeypatch):
+        import utilities.lookups.routes as rs
+
+        def broken(cfg=None):
+            raise AttributeError("no route providers configured")
+
+        monkeypatch.setattr(rs, "resolve_route_providers", broken)
+
+        # A config the chain cannot resolve from must not break the poll.
+        rs.prefetch_routes([LookupContext(callsign="BAW123")])
+
+    def test_no_contexts_never_resolves_the_chain(self, monkeypatch):
+        import utilities.lookups.routes as rs
+
+        monkeypatch.setattr(
+            rs,
+            "resolve_route_providers",
+            lambda cfg=None: pytest.fail("chain resolved for an empty poll"),
+        )
+
+        rs.prefetch_routes([])
+
+
+# ---------------------------------------------------------------------------
 # lookup_route service (cache interplay)
 # ---------------------------------------------------------------------------
 
@@ -1274,6 +1367,9 @@ class TestRegistry:
         assert "routes" in PROVIDERS["hexdb"].capabilities
         assert "aircraft" in PROVIDERS["hexdb"].capabilities
         assert "flights" not in PROVIDERS["adsbdb"].capabilities
+        assert "flights" in PROVIDERS["flyitalyadsb"].capabilities
+        assert "routes" in PROVIDERS["flyitalyadsb"].capabilities
+        assert "aircraft" in PROVIDERS["flyitalyadsb"].capabilities
 
 
 # ---------------------------------------------------------------------------
@@ -1373,6 +1469,55 @@ class TestEnrichment:
         obs = FlightObservation(callsign="BAW123", icao="400f5a", icao_type="A20N")
         route = enrich(obs)
         assert route.icao_type == "A20N"
+
+    def test_names_prefill_beats_cached_half_answer(self, monkeypatch):
+        """#151: a registration-only cached airframe can't blank the plane field.
+
+        The reporter's tar1090 record carries the type designator but their
+        receiver database has no desc row, so the bundled designator->name
+        table names the airframe locally.  A mode-s cache entry (7-day TTL)
+        holding only the registration must never overwrite that prefill - and
+        a flight the table can name no longer advertises want_plane to the
+        provider whose job is to spend calls naming it.
+        """
+        import utilities.lookups.aircraft as ac
+        import utilities.lookups.routes as rs
+        from utilities.lookups.enrichment import build_context, enrich
+
+        route_adapter = MagicMock()
+        route_adapter.lookup_route.return_value = LookupResult.unavailable("none")
+
+        monkeypatch.setattr(
+            rs,
+            "resolve_route_providers",
+            lambda cfg=None: [("routeprov", route_adapter)],
+        )
+
+        aircraft_adapter = MagicMock()
+        aircraft_adapter.lookup_aircraft.return_value = LookupResult.found(
+            AircraftInfo(plane="", icao_type="", registration="N886QS")
+        )
+        monkeypatch.setattr(
+            ac,
+            "resolve_aircraft_providers",
+            lambda cfg=None: [("aircraftprov", aircraft_adapter)],
+        )
+
+        obs = FlightObservation(
+            callsign="EJA886",
+            icao="ac358e",
+            plane="Cessna Citation Longitude",
+            icao_type="C700",
+            registration="N886QS",
+        )
+        assert build_context(obs).want_plane is False
+
+        route = enrich(obs)
+
+        assert route.plane == "Cessna Citation Longitude"
+        assert route.registration == "N886QS"
+        # the chain still ran once for the registered-operator gap
+        aircraft_adapter.lookup_aircraft.assert_called_once()
 
     def test_no_callsign_still_enriches_airframe(self, monkeypatch):
         """GA aircraft without a callsign still get their type resolved."""

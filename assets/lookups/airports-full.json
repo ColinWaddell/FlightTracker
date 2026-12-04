@@ -1159,11 +1159,6 @@
     "municipality": "Monee",
     "name": "Wix Airport"
   },
-  "03IN": {
-    "country_name": "United States",
-    "municipality": "Arcadia",
-    "name": "Heinzman Airport"
-  },
   "03IS": {
     "country_name": "United States",
     "municipality": "Alton",
@@ -4834,11 +4829,6 @@
     "municipality": "Queenstown",
     "name": "The Aspen Institute Heliport"
   },
-  "0MD8": {
-    "country_name": "United States",
-    "municipality": "Arbutus",
-    "name": "Security Ford Heliport"
-  },
   "0MD9": {
     "country_name": "United States",
     "municipality": "Prince Frederick",
@@ -7521,8 +7511,8 @@
   },
   "13FL": {
     "country_name": "United States",
-    "municipality": "Wesley Chapel",
-    "name": "Gator Lake Heliport"
+    "municipality": "Wellington",
+    "name": "Flight Operations Facility Heliport"
   },
   "13GA": {
     "country_name": "United States",
@@ -9023,11 +9013,6 @@
     "country_name": "United States",
     "municipality": "Newberg",
     "name": "Chehalem Airpark"
-  },
-  "17SC": {
-    "country_name": "United States",
-    "municipality": "Clinton",
-    "name": "Carolina Cow Country Airport"
   },
   "17SD": {
     "country_name": "United States",
@@ -14481,8 +14466,8 @@
   },
   "24AK": {
     "country_name": "United States",
-    "municipality": "Meadow Lakes",
-    "name": "Toad Lake Strip"
+    "municipality": "King Salmon",
+    "name": "Lake Camp Airport"
   },
   "24AL": {
     "country_name": "United States",
@@ -23046,8 +23031,8 @@
   },
   "39TS": {
     "country_name": "United States",
-    "municipality": "Houston",
-    "name": "Hearthstone Heliport"
+    "municipality": "Johnson City",
+    "name": "Serenity Field"
   },
   "39TT": {
     "country_name": "United States",
@@ -27423,11 +27408,6 @@
     "country_name": "United States",
     "municipality": "North Baltimore",
     "name": "Windswept Airport"
-  },
-  "43OR": {
-    "country_name": "United States",
-    "municipality": "Bend",
-    "name": "Inspiration Airport"
   },
   "43PA": {
     "country_name": "United States",
@@ -32616,8 +32596,8 @@
   },
   "52GA": {
     "country_name": "United States",
-    "municipality": "Atlanta",
-    "name": "Rabbit Hole Heliport"
+    "municipality": "Cleveland",
+    "name": "Rolling Block Ranch Airport"
   },
   "52I": {
     "country_name": "United States",
@@ -32778,6 +32758,11 @@
     "country_name": "United States",
     "municipality": "St Ignatius",
     "name": "St Ignatius Airport"
+  },
+  "52SC": {
+    "country_name": "United States",
+    "municipality": "Moncks Corner",
+    "name": "North Berkeley Public Safety Campus Heliport"
   },
   "52TA": {
     "country_name": "United States",
@@ -33861,8 +33846,8 @@
   },
   "56OH": {
     "country_name": "United States",
-    "municipality": "Petersburg",
-    "name": "Richey Airport"
+    "municipality": "East Palestine",
+    "name": "Flying D & D Airport"
   },
   "56OI": {
     "country_name": "United States",
@@ -40776,8 +40761,8 @@
   },
   "6IL0": {
     "country_name": "United States",
-    "municipality": "Peoria",
-    "name": "Hoerr Restricted Landing Area"
+    "municipality": "Rutland",
+    "name": "Blue Bird Restricted Landing Area"
   },
   "6IL1": {
     "country_name": "United States",
@@ -44794,6 +44779,11 @@
     "municipality": "Brainard",
     "name": "Stava Airport"
   },
+  "78NH": {
+    "country_name": "United States",
+    "municipality": "Derry",
+    "name": "Whitney Landing Seaplane Base"
+  },
   "78NJ": {
     "country_name": "United States",
     "municipality": "Keansburg",
@@ -46599,6 +46589,11 @@
     "municipality": "Culbertson",
     "name": "NE Hitchcock Airport"
   },
+  "7NH7": {
+    "country_name": "United States",
+    "municipality": "Milford",
+    "name": "Baldwin Hill Ultralight Flightpark"
+  },
   "7NJ0": {
     "country_name": "United States",
     "municipality": "Medford",
@@ -47573,6 +47568,11 @@
     "country_name": "United States",
     "municipality": "Ronceverte",
     "name": "Greenbrier Valley Medical Center Heliport"
+  },
+  "7WV4": {
+    "country_name": "United States",
+    "municipality": "Elkins",
+    "name": "Davis Medical Center Heliport"
   },
   "7XA1": {
     "country_name": "United States",
@@ -49002,7 +49002,7 @@
   "85MT": {
     "country_name": "United States",
     "municipality": "Billings",
-    "name": "Shaukes Airport"
+    "name": "Shaules Airport"
   },
   "85N": {
     "country_name": "United States",
@@ -53531,8 +53531,8 @@
   },
   "94OI": {
     "country_name": "United States",
-    "municipality": "Hudson",
-    "name": "Blades Landing Heliport"
+    "municipality": "Greenville",
+    "name": "Wayne Healthcare Heliport"
   },
   "94OK": {
     "country_name": "United States",
@@ -77612,7 +77612,7 @@
   "COS": {
     "country_name": "United States",
     "municipality": "Colorado Springs",
-    "name": "City of Colorado Springs Municipal Airport"
+    "name": "Colorado Springs Airport"
   },
   "COS2": {
     "country_name": "Canada",
@@ -88746,7 +88746,7 @@
   },
   "EGDC": {
     "country_name": "United Kingdom",
-    "municipality": "Chivenor",
+    "municipality": "Chivenor, Devon",
     "name": "Royal Marines Base Chivenor"
   },
   "EGDI": {
@@ -88776,7 +88776,7 @@
   },
   "EGDR": {
     "country_name": "United Kingdom",
-    "municipality": "Helston",
+    "municipality": "Helston, Cornwall",
     "name": "RNAS Culdrose"
   },
   "EGE": {
@@ -88786,7 +88786,7 @@
   },
   "EGEA": {
     "country_name": "United Kingdom",
-    "municipality": "",
+    "municipality": "Peterculter, Aberdeenshire",
     "name": "Culter Heliport"
   },
   "EGEJ": {
@@ -90173,11 +90173,6 @@
     "country_name": "Ireland",
     "municipality": "Milltownpass",
     "name": "Mullingar-Milltownpass Airfield"
-  },
-  "EIMS": {
-    "country_name": "Ireland",
-    "municipality": "Mountshannon",
-    "name": "Mountshannon Seaplane Base"
   },
   "EIN": {
     "country_name": "Netherlands",
@@ -104879,6 +104874,11 @@
     "municipality": "Severo-Kurilsk",
     "name": "Severo-Kurilsk Heliport"
   },
+  "HC49": {
+    "country_name": "Russia",
+    "municipality": "Poset",
+    "name": "Poset Heliport"
+  },
   "HC4Y": {
     "country_name": "Russia",
     "municipality": "Chernorechensky",
@@ -105079,6 +105079,11 @@
     "municipality": "Harsens Island",
     "name": "Harsens Island Heliport"
   },
+  "HD6H": {
+    "country_name": "Russia",
+    "municipality": "Pioner",
+    "name": "Pioner Heliport"
+  },
   "HD6V": {
     "country_name": "Russia",
     "municipality": "Bikin",
@@ -105243,6 +105248,11 @@
     "country_name": "Thailand",
     "municipality": "Hat Yai",
     "name": "Hat Yai International Airport"
+  },
+  "HE0H": {
+    "country_name": "Russia",
+    "municipality": "Sutara",
+    "name": "Sutara HLS"
   },
   "HE0Y": {
     "country_name": "Russia",
@@ -105447,7 +105457,7 @@
   "HET": {
     "country_name": "China",
     "municipality": "Hohhot",
-    "name": "Hohhot Baita International Airport"
+    "name": "Hohhot Shengle International Airport"
   },
   "HEU": {
     "country_name": "Mexico",
@@ -111796,8 +111806,8 @@
   },
   "IL31": {
     "country_name": "United States",
-    "municipality": "Atwood",
-    "name": "Cooch Landing Area Airport"
+    "municipality": "Lynn Center",
+    "name": "Larson Restricted Landing Area"
   },
   "IL32": {
     "country_name": "United States",
@@ -112598,6 +112608,11 @@
     "country_name": "United States",
     "municipality": "Westfield",
     "name": "Wilderness Field"
+  },
+  "IN61": {
+    "country_name": "United States",
+    "municipality": "Indianapolis",
+    "name": "IU Medical Center Helistop [CLOSED]"
   },
   "IN62": {
     "country_name": "United States",
@@ -124839,6 +124854,11 @@
     "municipality": "Jacksonville",
     "name": "MCAS New River / McCutcheon Field"
   },
+  "KNCL": {
+    "country_name": "United States",
+    "municipality": "Norfolk",
+    "name": "Comlantflt Heliport"
+  },
   "KNCY": {
     "country_name": "United States",
     "municipality": "Yorktown",
@@ -135414,11 +135434,6 @@
     "municipality": "Round Lake",
     "name": "Rockenbach Airport"
   },
-  "LL98": {
-    "country_name": "United States",
-    "municipality": "Toluca",
-    "name": "John W Meils Restricted Landing Area"
-  },
   "LLA": {
     "country_name": "Sweden",
     "municipality": "Luleå",
@@ -143371,8 +143386,8 @@
   },
   "MI21": {
     "country_name": "United States",
-    "municipality": "Clinton Township",
-    "name": "Dan's Apple Farm Heliport"
+    "municipality": "Genesee Township",
+    "name": "Carmer Acres Airport"
   },
   "MI22": {
     "country_name": "United States",
@@ -144918,6 +144933,11 @@
     "country_name": "United States",
     "municipality": "Deer River",
     "name": "Essentia Health Deer River Heliport"
+  },
+  "MN55": {
+    "country_name": "United States",
+    "municipality": "Climax",
+    "name": "Rantens Norse Field"
   },
   "MN56": {
     "country_name": "United States",
@@ -147718,6 +147738,11 @@
     "country_name": "United States",
     "municipality": "Kalispell",
     "name": "Riverside Heliport"
+  },
+  "MT11": {
+    "country_name": "United States",
+    "municipality": "Whitehall",
+    "name": "Dry Creek Ranch Airport"
   },
   "MT13": {
     "country_name": "United States",
@@ -151374,6 +151399,11 @@
     "municipality": "Halliday",
     "name": "Frei Private Airport"
   },
+  "ND17": {
+    "country_name": "United States",
+    "municipality": "Denhoff",
+    "name": "Faul Farms Airport"
+  },
   "ND18": {
     "country_name": "United States",
     "municipality": "Glenburn",
@@ -151448,6 +151478,11 @@
     "country_name": "United States",
     "municipality": "Dawson",
     "name": "Dawson Mediport Heliport"
+  },
+  "ND34": {
+    "country_name": "United States",
+    "municipality": "Rugby",
+    "name": "HAMC Heliport"
   },
   "ND35": {
     "country_name": "United States",
@@ -154666,7 +154701,7 @@
   },
   "NQY": {
     "country_name": "United Kingdom",
-    "municipality": "Newquay",
+    "municipality": "Newquay, Cornwall",
     "name": "Cornwall Airport Newquay"
   },
   "NQZ": {
@@ -154783,6 +154818,11 @@
     "country_name": "United States",
     "municipality": "Bethel",
     "name": "Als Airport"
+  },
+  "NR41": {
+    "country_name": "United States",
+    "municipality": "New Bern",
+    "name": "Croatan Helibase"
   },
   "NR43": {
     "country_name": "United States",
@@ -160729,6 +160769,11 @@
     "municipality": "Guthrie",
     "name": "AK Ranch Airport"
   },
+  "OL97": {
+    "country_name": "United States",
+    "municipality": "Bokoshe",
+    "name": "Bokoshe Fire Dept Heliport"
+  },
   "OL99": {
     "country_name": "United States",
     "municipality": "Homer",
@@ -161161,8 +161206,8 @@
   },
   "OOD": {
     "country_name": "Australia",
-    "municipality": "Koodaideri Mine",
-    "name": "Koodaideri Mine Airport"
+    "municipality": "Gudai Darri Mine",
+    "name": "Gudai Darri Mine Airport"
   },
   "OOH": {
     "country_name": "United States",
@@ -161858,11 +161903,6 @@
     "country_name": "United States",
     "municipality": "Boring",
     "name": "Fly JLA Airport"
-  },
-  "OR73": {
-    "country_name": "United States",
-    "municipality": "Glendale",
-    "name": "Calvert Peak Airport"
   },
   "OR74": {
     "country_name": "United States",
@@ -180849,6 +180889,11 @@
     "municipality": "Saidu Sharif",
     "name": "Saidu Sharif Airport"
   },
+  "SDT0": {
+    "country_name": "Brazil",
+    "municipality": "Tucumã",
+    "name": "MTJ Airport"
+  },
   "SDT2": {
     "country_name": "Brazil",
     "municipality": "Goianésia do Pará",
@@ -184829,6 +184874,16 @@
     "municipality": "Colniza",
     "name": "Fazenda Xodó Airport"
   },
+  "SI0A": {
+    "country_name": "Brazil",
+    "municipality": "Barão de Cocais",
+    "name": "Mina Dois Irmãos Heliport"
+  },
+  "SI0F": {
+    "country_name": "Brazil",
+    "municipality": "Cláudia",
+    "name": "Feldhaus Airport"
+  },
   "SI0M": {
     "country_name": "Brazil",
     "municipality": "Brumadinho",
@@ -185543,6 +185598,11 @@
     "country_name": "Brazil",
     "municipality": "Toledo",
     "name": "Toledo Aviação Airport"
+  },
+  "SI50": {
+    "country_name": "Brazil",
+    "municipality": "Campos de Júlio",
+    "name": "Fazenda Primavera Airport"
   },
   "SI51": {
     "country_name": "Brazil",
@@ -211374,10 +211434,25 @@
     "municipality": "",
     "name": "Santa Bárbara del Amazonas Airport"
   },
+  "SW1A": {
+    "country_name": "Brazil",
+    "municipality": "Ponte Alta do Tocantins",
+    "name": "Fazenda Água Limpa Airport"
+  },
   "SW1B": {
     "country_name": "Brazil",
     "municipality": "Paraisópolis",
     "name": "Sítio Bela Vista Heliport"
+  },
+  "SW1C": {
+    "country_name": "Brazil",
+    "municipality": "Vila Bela da Santíssima Trindade",
+    "name": "Fazenda Rio Grande Airport"
+  },
+  "SW1E": {
+    "country_name": "Brazil",
+    "municipality": "Araguaiana",
+    "name": "Santa Cruz Airport"
   },
   "SW1G": {
     "country_name": "Brazil",
@@ -215891,8 +215966,8 @@
   },
   "TA96": {
     "country_name": "United States",
-    "municipality": "Tomball",
-    "name": "Helicopter Express Heliport"
+    "municipality": "",
+    "name": "Rebel Reds Airport"
   },
   "TA97": {
     "country_name": "United States",
@@ -221788,6 +221863,11 @@
     "country_name": "Russia",
     "municipality": "",
     "name": "Chagda Airport"
+  },
+  "UEEH": {
+    "country_name": "Russia",
+    "municipality": "Berdigestyakh",
+    "name": "Berdigestyakh Airfield"
   },
   "UEEJ": {
     "country_name": "Russia",
@@ -246214,6 +246294,11 @@
     "municipality": "Muswellbrook",
     "name": "Muswellbrook Hospital Heliport"
   },
+  "YXVH": {
+    "country_name": "Australia",
+    "municipality": "Clayton",
+    "name": "Victorian Heart Hospital Melbourne Helistop."
+  },
   "YXVL": {
     "country_name": "Australia",
     "municipality": "Bowraville",
@@ -247923,6 +248008,11 @@
     "country_name": "Azerbaijan",
     "municipality": "Zangilan",
     "name": "Zangilan International Airport"
+  },
+  "ZZH": {
+    "country_name": "China",
+    "municipality": "Zaozhuang",
+    "name": "Zaozhuang Yiyun Airport"
   },
   "ZZHN": {
     "country_name": "China",

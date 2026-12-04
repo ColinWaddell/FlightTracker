@@ -16,6 +16,7 @@ from __future__ import annotations
 import logging
 import math
 
+from utilities.aircraft_names import name_of
 from utilities.aircraft_types import provider_allows
 from utilities.lookups.results import FlightObservation, LookupResult
 from utilities.overhead_utilities import clean_field
@@ -50,6 +51,28 @@ def observation_from_record(ac: dict) -> FlightObservation:
         ac.get("baro_rate") or ac.get("geom_rate") or ac.get("vert_rate") or 0
     )
 
+    # FlyItalyADSB's ?with=route option rides an extra object onto each
+    # record: the callsign's most-frequent observed route over the last
+    # seven days of their flight history.  Same free prefill FR24's feed
+    # supplies - IATA codes preferred, with the bundled ICAO->IATA table
+    # converting bare ICAO codes; left blank rather than guessed, so the
+    # route pipeline asks the next provider instead of drawing a wrong
+    # airport.  Records from every other aggregator carry no "route" key.
+    origin = destination = ""
+    route = ac.get("route")
+    if isinstance(route, dict):
+        origin = _route_end_code(route.get("from_iata"), route.get("from"))
+        destination = _route_end_code(route.get("to_iata"), route.get("to"))
+
+    icao_type = clean_field(ac.get("t"))
+    # tar1090's desc is its local aircraft-database entry; the public
+    # aggregators carry the same field.  It rides along as pre-filled
+    # enrichment, so it outranks remote lookups.  Records carrying only
+    # the designator name the airframe from the bundled designator->name
+    # table (same source as the body-class table), so a receiver without
+    # a desc row still renders a make/model with no lookup call.
+    plane = clean_field(ac.get("desc")) or name_of(icao_type)
+
     return FlightObservation(
         icao=(ac.get("hex") or "").strip().lower(),
         callsign=clean_field(ac.get("flight")),
@@ -59,19 +82,36 @@ def observation_from_record(ac: dict) -> FlightObservation:
         ground_speed_kt=_as_int(ac.get("gs") or ac.get("speed"), 0),
         heading_deg=_as_int(ac.get("track", 0), 0),
         vertical_speed_fpm=vertical_rate,
-        # tar1090's desc is its local aircraft-database entry; the public
-        # aggregators carry the same field.  It rides along as pre-filled
-        # enrichment, so it outranks remote lookups.
-        plane=clean_field(ac.get("desc")),
+        plane=plane,
         # readsb feeds add the ICAO type designator (e.g. "A20N") from the
         # same local database row that fills desc - free airframe identity.
-        icao_type=clean_field(ac.get("t")),
+        icao_type=icao_type,
         registration=clean_field(ac.get("r")),
         # Standard readsb field - present whenever the aircraft
         # transmits Mode A.  Some forks report it as an int; clean_field
         # normalises both to text.
         squawk=clean_field(ac.get("squawk")),
+        origin=origin,
+        destination=destination,
     )
+
+
+def _route_end_code(iata, icao) -> str:
+    """The display code for one route end: IATA preferred, ICAO converted.
+
+    Mirrors the adsb.im provider's convention - the panel shows IATA
+    codes, and an ICAO code the bundled table cannot convert counts as
+    "unknown" rather than being shown in a mixed format.
+    """
+    from utilities.lookups.providers.common.airports import icao_to_iata_code
+
+    iata = clean_field(iata)
+    if iata:
+        return iata
+    icao = clean_field(icao)
+    if not icao:
+        return ""
+    return icao_to_iata_code(icao)
 
 
 def zone_radius_nm(zone: dict) -> float | None:
@@ -98,14 +138,27 @@ class AggregatorFlightProvider:
     """Base adapter for remote aggregators speaking the readsb dialect.
 
     Subclasses provide :attr:`endpoint` (a template taking ``{lat}``,
-    ``{lon}`` and ``{radius}`` - the radius in nautical miles).  The
-    response envelope differs per host (``aircraft`` on tar1090/adsb.fi,
-    ``ac`` on ADSB.lol/airplanes.live) - both are accepted, in that order.
+    ``{lon}`` and ``{radius}`` - the radius in nautical miles unless
+    :attr:`radius_scale` says otherwise).  The response envelope differs
+    per host (``aircraft`` on tar1090/adsb.fi, ``ac`` on
+    ADSB.lol/airplanes.live) - both are accepted, in that order.
     """
 
     endpoint = ""
     timeout_seconds = 10
     envelope_keys = ("aircraft", "ac")
+
+    # Unit of the {radius} URL slot.  The base computes the zone radius
+    # in nautical miles and every aggregator takes NM; endpoints that
+    # expect kilometres (FlyItalyADSB - free plan max 500 km, above the
+    # 250 NM our zone maths caps at) scale the value instead of
+    # subclassing fetch().
+    radius_scale = 1.0
+
+    # Query parameters sent with every request (e.g. FlyItalyADSB's
+    # ?with=route option).  None by default - most aggregator URLs are
+    # self-contained.
+    fetch_params = None
 
     # Log/display name - subclasses override so log lines identify the
     # feed (every subclass is named "FlightProvider").
@@ -133,10 +186,13 @@ class AggregatorFlightProvider:
 
         lat = (query.zone["tl_y"] + query.zone["br_y"]) / 2
         lon = (query.zone["tl_x"] + query.zone["br_x"]) / 2
-        url = self.endpoint.format(lat=lat, lon=lon, radius=radius_nm)
+        radius = round(radius_nm * self.radius_scale, 1)
+        url = self.endpoint.format(lat=lat, lon=lon, radius=radius)
 
         try:
-            response = self._session.get(url, timeout=self.timeout_seconds)
+            response = self._session.get(
+                url, params=self.fetch_params, timeout=self.timeout_seconds
+            )
             response.raise_for_status()
             payload = response.json()
         except Exception as e:

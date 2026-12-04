@@ -134,6 +134,30 @@ Once you have the URL, open the web UI and go to **Providers** → **Provider Se
 - If your credentials are invalid the provider is quarantined for an hour and the tracker falls back to any other enabled flight provider
 - Data refreshes every 30 seconds
 
+### Using FlyItalyADSB as a provider
+
+[FlyItalyADSB](https://flyitalyadsb.com) is a volunteer-run ADS-B network whose API works world-wide (despite the name). Its free plan allows 300,000 API calls a month - plenty for flight tracking - and unlike most free aggregators it can also supply route data, since its routes come from the observed flight history of its own receivers.
+
+#### What you need
+
+- A free API key from [flyitalyadsb.com/data/api](https://flyitalyadsb.com/data/api) (one key per email address)
+
+#### Enabling FlyItalyADSB
+
+1. Log in to the FlightTracker web interface
+2. Go to **Providers** → **Provider Settings** → **FlyItalyADSB** and paste your **API key**
+3. Enable FlyItalyADSB under **Providers** → **Lookup Priority** and drag it to where you want it tried:
+   - in the **flights** list it fetches live aircraft positions (refreshing every 15 seconds)
+   - in the **routes** list it answers origin/destination for a callsign from the network's observed flight history (airline identity comes from the other free route services, as this API does not provide it)
+   - the **aircraft** list shares the routes ordering and adds airframe type/registration look-ups
+
+#### Differences worth knowing
+
+- Free-tier limits are 30 calls/minute and 300,000 calls/month; the tracker's optional per-provider call limiter can keep you below these (see the provider's settings card)
+- Route data is observed rather than scheduled: a callsign's route appears after the network's nightly build (~02:45 UTC), so a flight the network first saw today has no route until tomorrow
+- Observed data is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)-licensed and credited on the Attribution page
+- If the API is rate-limited or refuses the key the provider is quarantined for an hour and the tracker falls back to the next enabled provider
+
 ---
 ## Satellite Tracking
 
@@ -293,7 +317,7 @@ This table is for reference if you've disabled the web interface (`web_interface
 | `loading_indicator` | Loading indicator mode: `"none"`, `"pixel"` (on-screen blink), or `"gpio"` (external LED) | `"pixel"` |
 | `loading_led_gpio_pin` | GPIO pin number for the loading LED (only used when `loading_indicator` is `"gpio"`) | `""` |
 | `flight_providers` | Ordered flight-provider list: `[{"provider": "fr24", "enabled": true}, ...]` | `[{"provider": "fr24", "enabled": true}]` |
-| `route_providers` | Ordered route-provider list (aerodatabox, hexdb, adsbdb, fr24) | see defaults |
+| `route_providers` | Ordered route-provider list (aerodatabox, hexdb, adsbdb, fr24, flyitalyadsb) | see defaults |
 | `providers` | Per-provider settings keyed by provider id (e.g. `providers.tar1090.url`) | `{}` |
 | `max_flight_lookup` | Number of nearby flights to track at once | `5` |
 | `max_flight_track_minutes` | Drop a flight after this many minutes in the rotation (0-1440, decimals allowed e.g. `0.75` = 45 seconds); 0 tracks for as long as it stays in range. A flight that leaves and returns starts fresh | `0` |
@@ -353,6 +377,12 @@ Thanks to the people who maintain those sources:
   [OpenAircraftType](https://github.com/atoff/OpenAircraftType) and a
   fills-only pass over the FAA 7340.2 designator [decode
   list](https://www.faa.gov/air_traffic/publications/atpubs/CNT/5-2-A.htm).
+- **Aircraft name table** (`lookups/aircraft_names.json`) - the same ICAO
+  type designators mapped to mixed-case make-and-model strings ("Cessna
+  Citation Longitude"). Built from the same
+  [aircraft_models](https://github.com/George88000/aircraft_models) mirror
+  in the same build, so the two tables stay in lockstep; a flight's make &
+  model is filled locally from its type code with no remote lookup.
 - **Airline logos** (`lookups/airline_logos_16/`) - served by
   [FlightAware](https://flightaware.com); 16x16 black-background
   thumbnails derived from the served originals.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 
+from utilities.aircraft_names import name_of
 from utilities.aircraft_types import provider_allows
 from utilities.lookups.providers.fr24.client import FR24_TIMEOUT, get_client
 from utilities.lookups.results import (
@@ -115,6 +116,14 @@ def _to_observation(flight) -> FlightObservation | None:
         else 0
     )
 
+    # The feed's aircraft-code slot (index 8) is the ICAO type designator
+    # (e.g. "B738") - free airframe identity riding the same rows.  It feeds
+    # the body filter and names the plane locally from the bundled
+    # designator->name table, so a typed flight costs no details call.
+    # Records with neither a type code nor a locally-known name fall back
+    # to the aircraft provider's details call.
+    icao_type = clean_field(getattr(flight, "aircraft_code", ""))
+
     return FlightObservation(
         icao=icao,
         callsign=callsign,
@@ -129,10 +138,8 @@ def _to_observation(flight) -> FlightObservation | None:
         origin=clean_field(flight.origin_airport_iata),
         destination=clean_field(flight.destination_airport_iata),
         airline_icao=clean_field(flight.airline_icao),
-        # The feed's aircraft-code slot (index 8) is the ICAO type designator
-        # (e.g. "B738") - free airframe identity riding the same rows; blank
-        # rows fall back to the aircraft provider's details call.
-        icao_type=clean_field(getattr(flight, "aircraft_code", "")),
+        plane=name_of(icao_type),
+        icao_type=icao_type,
         # Squawk: FlightRadarAPI maps feed index 6 to Flight.squawk, but
         # FR24's free feed stopped populating that slot (always '' - see
         # fr24/config.py).  Extracted anyway so squawk flows again if
