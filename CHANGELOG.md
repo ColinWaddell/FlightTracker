@@ -4,6 +4,12 @@ All notable changes to FlightTracker are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- The timestamps on the status, live-data, cached-data and logs pages
+  now follow the "24 hour clock" setting, showing e.g. 2:03:07 PM
+  instead of 14:03:07 when it is off.
+
 ## [2.13.1]
 
 - Aircraft filter selections now survive the reboot

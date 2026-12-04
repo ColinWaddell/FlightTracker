@@ -609,6 +609,49 @@ class TestCachedDataPage:
         assert "A320" in html
         assert "ZZZ999" in html  # miss entries are listed too
 
+    def test_cached_at_honours_clock_setting(self, isolated_cache, fresh_config):
+        """12-hour clock setting reaches the cached-data timestamps (#153)."""
+        import datetime as dt
+
+        rc = isolated_cache
+        fresh_config.data_store["clock_24hr"] = False
+        rc.put(
+            "BAW123",
+            {"plane": "A320", "origin": "LHR", "destination": "GLA"},
+            kind=rc.KIND_ROUTE,
+            ts=dt.datetime(2026, 12, 4, 14, 3).timestamp(),
+        )
+
+        from web.app import app
+
+        client = app.test_client()
+        with client.session_transaction() as sess:
+            sess["authenticated"] = True
+
+        html = client.get("/cached-data").get_data(as_text=True)
+        assert "2026-12-04 2:03 PM" in html
+
+    def test_cached_at_stays_24hr_by_default(self, isolated_cache, fresh_config):
+        import datetime as dt
+
+        rc = isolated_cache
+        fresh_config.data_store["clock_24hr"] = True
+        rc.put(
+            "BAW123",
+            {"plane": "A320", "origin": "LHR", "destination": "GLA"},
+            kind=rc.KIND_ROUTE,
+            ts=dt.datetime(2026, 12, 4, 14, 3).timestamp(),
+        )
+
+        from web.app import app
+
+        client = app.test_client()
+        with client.session_transaction() as sess:
+            sess["authenticated"] = True
+
+        html = client.get("/cached-data").get_data(as_text=True)
+        assert "2026-12-04 14:03" in html
+
     def test_routes_delete_removes_entries(self, isolated_cache):
         rc = isolated_cache
         rc.put("BAW123", {"origin": "LHR", "destination": "GLA"}, kind=rc.KIND_ROUTE)
