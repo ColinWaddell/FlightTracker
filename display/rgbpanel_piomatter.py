@@ -14,7 +14,6 @@ from PIL import Image, ImageDraw
 from display.bdf_font import BDFFont
 from display.bdf_font import draw_text as bdf_draw_text
 from display.rgbpanel import Colour, RGBPanel, channel_permutation
-from utilities.image_gamma import encode_rgb
 
 
 class PiomatterPanel(RGBPanel):
@@ -95,25 +94,25 @@ class PiomatterPanel(RGBPanel):
 
     def draw_text(self, canvas, font, x, y, colour, text):
         y = y - 1
-        return bdf_draw_text(canvas, font, x, y, self._encoded_colour(colour), text)
+        return bdf_draw_text(canvas, font, x, y, colour, text)
 
     def draw_line(self, canvas, x0, y0, x1, y1, colour):
         draw = ImageDraw.Draw(canvas)
-        cr, cg, cb = self._encoded_colour(colour)
+        cr, cg, cb = self._unpack_colour(colour)
         draw.line([(x0, y0), (x1, y1)], fill=(cr, cg, cb))
 
     def draw_circle(self, canvas, cx, cy, radius, colour):
         draw = ImageDraw.Draw(canvas)
-        cr, cg, cb = self._encoded_colour(colour)
+        cr, cg, cb = self._unpack_colour(colour)
         bbox = [cx - radius, cy - radius, cx + radius, cy + radius]
         draw.ellipse(bbox, outline=(cr, cg, cb))
 
     def set_pixel(self, canvas, x, y, r, g, b):
         if 0 <= x < canvas.width and 0 <= y < canvas.height:
-            canvas.putpixel((x, y), encode_rgb(r, g, b))
+            canvas.putpixel((x, y), (r, g, b))
 
     def fill(self, canvas, r, g, b):
-        canvas.paste(encode_rgb(r, g, b), [0, 0, canvas.width, canvas.height])
+        canvas.paste((r, g, b), [0, 0, canvas.width, canvas.height])
 
     def clear(self, canvas):
         canvas.paste((0, 0, 0), [0, 0, canvas.width, canvas.height])
@@ -144,7 +143,7 @@ class PiomatterPanel(RGBPanel):
 
     def draw_square(self, canvas, x0, y0, x1, y1, colour):
         draw = ImageDraw.Draw(canvas)
-        cr, cg, cb = self._encoded_colour(colour)
+        cr, cg, cb = self._unpack_colour(colour)
         x1 = x1 - 1
         # PIL's rectangle requires x1 >= x0 and y1 >= y0, so normalise
         # the coordinates to allow drawing in either direction.
@@ -170,12 +169,3 @@ class PiomatterPanel(RGBPanel):
         if isinstance(colour, (tuple, list)) and len(colour) >= 3:
             return colour[0], colour[1], colour[2]
         return 255, 255, 255
-
-    @classmethod
-    def _encoded_colour(cls, colour):
-        """Unpack a colour and gamma-encode it for the panel.
-
-        The framebuffer is linearly driven, so every colour reaching a draw
-        operation is encoded exactly once here (see utilities.image_gamma).
-        """
-        return encode_rgb(*cls._unpack_colour(colour))

@@ -9,7 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated look-up tables
 - Better flight type resolving
 - Minor spacing tweaks to the forecast-theme
-- The Hardware "Gamma Correction" option now also applies to text and pixel colours
 - Quota figures on the status page and all the counts on the API usage
   page now follow the configured "number separator" setting
 - The timestamps on the status, live-data, cached-data and logs pages
