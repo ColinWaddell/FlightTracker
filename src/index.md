@@ -124,7 +124,7 @@ structured_data: |
     <h2 class="section-title">Display modes</h2>
     <div class="narrative">
         <p>FlightTracker has a few different ways of showing aircraft information.</p>
-        <p>You can keep it simple and show the aircraft type and route, or switch to more telemetry-type data such as altitude, speed, and heading. Airport names can be shown in full or as three-letter codes along with the airline logo.</p>
+        <p>You can keep it simple and show the aircraft type and route, or switch to more telemetry-type data such as altitude, speed, and heading. Airport names can be shown in full or as three-letter IATA or four-letter ICAO codes along with the airline logo. Aircraft squawking an emergency (7500, 7600 or 7700) can be highlighted in its own colour.</p>
     </div>
     {% include "display-modes.njk" %}
   </div>
@@ -133,29 +133,8 @@ structured_data: |
 <section class="border-bottom">
   <div class="container">
     <h2 class="section-title">Web configuration</h2>
-    <div class="narrative">
-        <p class="section-sub">FlightTracker includes a built-in web interface, no need to write any code to setup or configure.</p>
-    </div>
-
-    <div class="row">
-      <div class="col-lg-4">
-        <div class="card">
-            <div class="card-header">
-                From the web UI you can:
-            </div>
-            <ul class="list-group list-group-flush">
-                    <li class="list-group-item">Set your location on a map</li>
-                    <li class="list-group-item">Choose a display theme</li>
-                    <li class="list-group-item">Adjust brightness</li>
-                    <li class="list-group-item">Configure flight display options</li>
-                    <li class="list-group-item">Set airport name behaviour</li>
-                    <li class="list-group-item">Add an OpenWeather API key</li>
-                    <li class="list-group-item">Configure ADS-B / tar1090 settings</li>
-                    <li class="list-group-item">View live logs</li>
-            </ul>
-        </div>
-      </div>
-      <div class="col-lg-8">
+    <div class="row justify-content-center">
+      <div class="col-lg-12">
         <div class="card">
           <div class="card-header">The web configuration interface</div>
           <div class="card-body p-2 bg-black">
@@ -168,9 +147,33 @@ structured_data: |
       </div>
     </div>
 
-    <div class="narrative">
-      <p>On first boot, FlightTracker shows a QR code on the matrix. Scan it with your phone and configure it from there.</p>
+    <div class="table-responsive mt-4">
+      <table class="table webui-table">
+        <thead>
+          <tr>
+            <th>Area</th>
+            <th>What you can do</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Location</td><td>Set your location on a map (a simple radius, or an advanced bounding box)</td></tr>
+          <tr><td>Themes</td><td>Choose a display theme</td></tr>
+          <tr><td>Brightness</td><td>Adjust brightness</td></tr>
+          <tr><td>Flight options</td><td>Configure flight display options</td></tr>
+          <tr><td>Airport names</td><td>Set airport name behaviour, including ICAO 4-letter codes</td></tr>
+          <tr><td>Track filters</td><td>Filter what you track - by altitude, aircraft type, and how long a plane can circle before it's dropped</td></tr>
+          <tr><td>Data providers</td><td>Enable them, drag them into priority order and add API keys</td></tr>
+          <tr><td>API limits</td><td>Set daily or monthly API call limits per provider</td></tr>
+          <tr><td>Weather</td><td>Add your WeatherAPI.com key</td></tr>
+          <tr><td>Image upload</td><td>Configure the image upload API key</td></tr>
+          <tr><td>API usage</td><td>Watch API usage and manage the cached look-ups</td></tr>
+          <tr><td>Logs &amp; status</td><td>View live logs and provider health on the status page</td></tr>
+          <tr><td>Backup</td><td>Import and export a config backup</td></tr>
+        </tbody>
+      </table>
     </div>
+
+    On first boot, FlightTracker shows a QR code on the matrix. Scan it with your phone and configure it from there.
 
     <div class="card">
       <div class="card-header">First boot - scan to configure</div>
@@ -188,10 +191,11 @@ structured_data: |
 
     <div class="narrative mb-4">
       <p>The theme system covers the full display, not just a few headline colours. Flight data, weather gradients, charts, labels, and idle screens all follow the selected theme.</p>
+      <p>Four themes ship with the software - Default, Monochrome, Pastel, and a &ldquo;Classic (v1)&rdquo; theme that recreates the original colour palette.</p>
     </div>
 
     <div class="card mb-4">
-      <div class="card-header">Cycling through Default, Monochrome, and Pastel themes</div>
+      <div class="card-header">Cycling through the display themes</div>
       <div class="card-body p-2 bg-black">
         <video autoplay loop muted playsinline preload="metadata" class="w-100 d-block">
           <source src="/images/captures/themes.mp4" type="video/mp4">
@@ -213,7 +217,8 @@ structured_data: |
     <h2 class="section-title">Weather and idle display</h2>
     <div class="narrative">
       <p>Aircraft are not always overhead.</p>
-      <p>When FlightTracker has nothing useful to say about aircraft, it can show the time, date, and temperature. With an OpenWeather API key, it can also show temperature, humidity, rainfall and forecast animations.</p>
+      <p>When FlightTracker has nothing useful to say about aircraft, it can show the time, date, and temperature. With an <a href="https://www.weatherapi.com/" target="_blank" rel="noopener noreferrer">WeatherAPI.com</a> key, it can also show current conditions, humidity, rainfall and forecast animations.</p>
+      <p>The idle screen comes in selectable themes - a live conditions view with animated weather sprites, wind direction, sunrise and sunset times and the moon phase; a forecast view; or the classic layout.</p>
     </div>
 
     <div class="card">
@@ -235,6 +240,7 @@ structured_data: |
     <div class="narrative">
       <p>FlightTracker can also show satellite passes on an azimuth/elevation plot.</p>
       <p>It fetches <a href="https://en.wikipedia.org/wiki/Two-line_element_set">TLE data</a> from CelesTrak and works out when satellites are overhead.</p>
+      <p>Passes are configurable from the web interface - pick satellites by NORAD ID, set a minimum elevation, cap how many run at once, and limit how long each pass stays on screen.</p>
     </div>
 
     <div class="card">
@@ -253,6 +259,7 @@ structured_data: |
   <div class="container">
     <h2 class="section-title">Data sources</h2>
     <p class="section-sub">FlightTracker mixes and matches data services. Enable any combination you like, put them in priority order, and it cascades down the chain - merging the results, falling back when a service has no answer, and quarantining anything temporarily offline.</p>
+    <p class="section-sub">The provider manager handles the housekeeping too: per-provider daily or monthly API call limits, a usage page showing how many calls each source has taken, configurable cache durations for look-ups, and live/cached data inspectors.</p>
 
     <div class="table-responsive">
       <table class="table providers-table">
@@ -294,6 +301,12 @@ structured_data: |
             <td>&check;</td>
             <td>&mdash;</td>
             <td>Free (account required)</td>
+          </tr>
+          <tr>
+            <td><a href="https://flyitalyadsb.com" target="_blank" rel="noopener noreferrer">FlyItalyADSB</a></td>
+            <td>&check;</td>
+            <td>&check;</td>
+            <td>Free (free API key required)</td>
           </tr>
           <tr>
             <td><a href="https://pypi.org/project/FlightRadarAPI/" target="_blank">Flight Radar 24 (Free)</a></td>
@@ -349,7 +362,7 @@ structured_data: |
 
     <h3 class="section-title">Weather and satellites</h3>
     <div class="narrative">
-      <p><strong>Weather - <a href="https://openweathermap.org/api" target="_blank" rel="noopener noreferrer">OpenWeather</a> (free tier).</strong> With a free OpenWeather API key, FlightTracker shows temperature, humidity, rainfall and forecast animations on the idle screen.</p>
+      <p><strong>Weather - <a href="https://www.weatherapi.com/" target="_blank" rel="noopener noreferrer">WeatherAPI.com</a> (free tier).</strong> With a free WeatherAPI.com key, FlightTracker shows temperature, humidity, rainfall and forecast animations on the idle screen. Weather uses the tracker's own location, and how often it refreshes is configurable.</p>
       <p><strong>Satellites - <a href="https://celestrak.org" target="_blank" rel="noopener noreferrer">CelesTrak</a> (free, no key).</strong> FlightTracker fetches <a href="https://en.wikipedia.org/wiki/Two-line_element_set">TLE data</a> from CelesTrak, works out when satellites are overhead, and plots their passes.</p>
   </div>
 </section>

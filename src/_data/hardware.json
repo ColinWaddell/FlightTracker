@@ -1,7 +1,7 @@
 [
   {
     "name": "Raspberry Pi",
-    "detail": "Pi Zero W or Pi 4 both work well",
+    "detail": "Pi 3, 4 or 5 - the Zero works but is underpowered",
     "essential": true,
     "buyUrl": "https://shop.pimoroni.com/products/raspberry-pi-zero-w"
   },
@@ -19,13 +19,13 @@
   },
   {
     "name": "5V Power Supply",
-    "detail": "2A or better recommended",
+    "detail": "8A recommended",
     "essential": true,
     "buyUrl": "https://www.amazon.co.uk/gp/product/B01DPXDB04/"
   },
   {
     "name": "MicroSD Card",
-    "detail": "Raspberry Pi OS Bookworm",
+    "detail": "Raspberry Pi OS Trixie (Lite)",
     "essential": true,
     "buyUrl": null
   },

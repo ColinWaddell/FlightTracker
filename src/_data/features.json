@@ -7,5 +7,8 @@
   { "icon": "🕐", "tile": "danger", "title": "Local time and date" },
   { "icon": "°", "tile": "accent", "title": "Temperature and weather" },
   { "icon": "🌧", "tile": "blue", "title": "Rainfall forecast" },
-  { "icon": "🌐", "tile": "danger", "title": "Web Interface" }
+  { "icon": "🌐", "tile": "danger", "title": "Web Interface" },
+  { "icon": "🛬", "tile": "accent", "title": "Airline logos" },
+  { "icon": "🚨", "tile": "blue", "title": "Emergency squawk alerts" },
+  { "icon": "🎚", "tile": "danger", "title": "Filter by altitude or aircraft type" }
 ]

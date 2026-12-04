@@ -285,7 +285,7 @@ structured_data: |
     <div class="code-card">
       <div class="code-card-header">
         <span>Update from a zip download, preserving settings</span>
-        <button class="code-card-copy" onclick="copyCode(this, 'cp /home/pi/FlightTracker/config.py /tmp/config.py.backup\n\ncd /home/pi/FlightTracker\nfind . -maxdepth 1 -not -name \'env\' -not -name \'.\' -exec rm -rf {} +\n\ncurl -sSL https://github.com/ColinWaddell/FlightTracker/archive/refs/heads/main.zip -o /tmp/FlightTracker.zip\nunzip -q /tmp/FlightTracker.zip -d /tmp/FlightTracker-src\ncp -r /tmp/FlightTracker-src/FlightTracker-release-v2/. /home/pi/FlightTracker/\n\nsource env/bin/activate\npip install -r requirements.txt\n\ncp /tmp/config.py.backup /home/pi/FlightTracker/config.py\n\nsudo systemctl restart FlightTracker.service')">Copy</button>
+        <button class="code-card-copy" onclick="copyCode(this, 'cp /home/pi/FlightTracker/config.py /tmp/config.py.backup\n\ncd /home/pi/FlightTracker\nfind . -maxdepth 1 -not -name \'env\' -not -name \'.\' -exec rm -rf {} +\n\ncurl -sSL https://github.com/ColinWaddell/FlightTracker/archive/refs/heads/main.zip -o /tmp/FlightTracker.zip\nunzip -q /tmp/FlightTracker.zip -d /tmp/FlightTracker-src\ncp -r /tmp/FlightTracker-src/FlightTracker-main/. /home/pi/FlightTracker/\n\nsource env/bin/activate\npip install -r platforms/pi/requirements.txt\n\ncp /tmp/config.py.backup /home/pi/FlightTracker/config.py\n\nsudo systemctl restart FlightTracker.service')">Copy</button>
       </div>
       <div class="code-card-body">
         <pre><code>cp /home/pi/FlightTracker/config.py /tmp/config.py.backup
@@ -295,10 +295,10 @@ find . -maxdepth 1 -not -name 'env' -not -name '.' -exec rm -rf {} +
 
 curl -sSL https://github.com/ColinWaddell/FlightTracker/archive/refs/heads/main.zip -o /tmp/FlightTracker.zip
 unzip -q /tmp/FlightTracker.zip -d /tmp/FlightTracker-src
-cp -r /tmp/FlightTracker-src/FlightTracker-release-v2/. /home/pi/FlightTracker/
+cp -r /tmp/FlightTracker-src/FlightTracker-main/. /home/pi/FlightTracker/
 
 source env/bin/activate
-pip install -r requirements.txt
+pip install -r platforms/pi/requirements.txt
 
 cp /tmp/config.py.backup /home/pi/FlightTracker/config.py
 
@@ -355,7 +355,7 @@ git pull</code></pre>
       <div class="code-card-body">
         <pre><code>cd /home/pi/FlightTracker
 source env/bin/activate
-pip install -r requirements.txt
+pip install -r platforms/pi/requirements.txt
 
 sudo systemctl restart FlightTracker.service</code></pre>
       </div>

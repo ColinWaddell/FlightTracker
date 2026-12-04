@@ -28,5 +28,15 @@
       { "hex": "#ffa07a", "label": "Arrow" },
       { "hex": "#ffdab9", "label": "Origin" }
     ]
+  },
+  {
+    "name": "Classic (v1)",
+    "colours": [
+      { "hex": "#800080", "label": "Plane" },
+      { "hex": "#6eb6ff", "label": "Flight number" },
+      { "hex": "#00c800", "label": "Dividing bar" },
+      { "hex": "#e36e00", "label": "Arrow" },
+      { "hex": "#ffff00", "label": "Origin" }
+    ]
   }
 ]

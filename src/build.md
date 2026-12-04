@@ -17,7 +17,7 @@ structured_data: |
     "supply": [
       { "@type": "HowToSupply", "name": "Raspberry Pi (3B, 4B, or 5)" },
       { "@type": "HowToSupply", "name": "RGB LED Matrix Panel - 32×64, 1:16 scan rate" },
-      { "@type": "HowToSupply", "name": "Adafruit RGB Matrix Bonnet for Raspberry Pi" },
+      { "@type": "HowToSupply", "name": "Adafruit RGB Matrix Bonnet for Raspberry Pi (or a compatible adapter such as the Seengreat RGB Matrix HAT)" },
       { "@type": "HowToSupply", "name": "5V 8A power supply" }
     ],
     "step": [
