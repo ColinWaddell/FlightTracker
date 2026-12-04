@@ -7352,7 +7352,7 @@
   "COS": {
     "country_name": "United States",
     "municipality": "Colorado Springs",
-    "name": "City of Colorado Springs Municipal Airport"
+    "name": "Colorado Springs Airport"
   },
   "COT": {
     "country_name": "United States",
@@ -14482,7 +14482,7 @@
   "HET": {
     "country_name": "China",
     "municipality": "Hohhot",
-    "name": "Hohhot Baita International Airport"
+    "name": "Hohhot Shengle International Airport"
   },
   "HEW": {
     "country_name": "China",
@@ -27166,7 +27166,7 @@
   },
   "NQY": {
     "country_name": "United Kingdom",
-    "municipality": "Newquay",
+    "municipality": "Newquay, Cornwall",
     "name": "Cornwall Airport Newquay"
   },
   "NQZ": {
@@ -28536,8 +28536,8 @@
   },
   "OOD": {
     "country_name": "Australia",
-    "municipality": "Koodaideri Mine",
-    "name": "Koodaideri Mine Airport"
+    "municipality": "Gudai Darri Mine",
+    "name": "Gudai Darri Mine Airport"
   },
   "OOK": {
     "country_name": "United States",
@@ -45248,6 +45248,11 @@
     "country_name": "Azerbaijan",
     "municipality": "Zangilan",
     "name": "Zangilan International Airport"
+  },
+  "ZZH": {
+    "country_name": "China",
+    "municipality": "Zaozhuang",
+    "name": "Zaozhuang Yiyun Airport"
   },
   "ZZO": {
     "country_name": "Russia",

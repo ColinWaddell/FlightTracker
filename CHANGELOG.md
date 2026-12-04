@@ -4,6 +4,16 @@ All notable changes to FlightTracker are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Fixed
+- Aircraft Types filter: thirteen business-jet designators, the Cessna
+  Citation Longitude (`C700`) among them, were being filed as narrow-body
+  jets by the bundled lookup table, so flights a user had filtered out were
+  tracked, enriched and displayed anyway. Six military designators (Hunter,
+  Buccaneer, Harrier, Sea Hawk, Kawasaki C-1, YC-15) were refiled too.
+  (Data refresh from Scrappers release lookups-2026-12-04-1419.)
+
 ## [2.13.1]
 
 - Aircraft filter selections now survive the reboot
