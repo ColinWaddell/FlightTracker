@@ -12,7 +12,7 @@
  * save, like the brightness-schedule editor.
  */
 
-import { defineComponent } from "./vendor.js";
+import { defineComponent, nextTick } from "./vendor.js";
 
 const TABLE_PREVIEW_ROWS = 8;
 
@@ -36,12 +36,34 @@ export default defineComponent({
       return this.expanded ? "Show fewer" : `Show all ${total} colours`;
     },
   },
+  methods: {
+    toggleExpanded() {
+      const wasExpanded = this.expanded;
+      this.expanded = !wasExpanded;
+      if (!wasExpanded) return; // expanding grows downward - no reposition
+      // Collapsing shortens the page beneath the user's thumb: scroll
+      // back to the table top so they don't land mid-page.  nextTick
+      // waits for the shorter table to render first.  The scroll margin
+      // clears the sticky navbar.
+      nextTick(() => {
+        const table = this.$refs.tableTop;
+        if (!table || typeof table.scrollIntoView !== "function") return;
+        const reduceMotion =
+          typeof window.matchMedia === "function" &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        table.scrollIntoView({
+          behavior: reduceMotion ? "auto" : "smooth",
+          block: "start",
+        });
+      });
+    },
+  },
   template: `
     <div>
       <input type="hidden" name="custom_colour_themes_json"
              :value="store.customColourThemesJson()" />
 
-      <div class="table-responsive">
+      <div ref="tableTop" class="table-responsive" style="scroll-margin-top: 4.75rem">
         <table class="table table-sm align-middle mb-2" style="max-width:680px">
           <thead class="table-light">
             <tr>
@@ -78,7 +100,7 @@ export default defineComponent({
 
       <button type="button" class="btn btn-sm btn-outline-secondary mb-2"
               :aria-expanded="expanded ? 'true' : 'false'"
-              @click="expanded = !expanded">
+              @click="toggleExpanded">
         <i :class="expanded ? 'bi bi-chevron-contract me-1' : 'bi bi-chevron-expand me-1'"></i>{{ toggleLabel }}
       </button>
 
