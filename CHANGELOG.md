@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   page now follow the configured "number separator" setting
 - The timestamps on the status, live-data, cached-data and logs pages
   now follow the "24 hour clock" setting
-  
+
 ## [2.13.1]
 
 - Aircraft filter selections now survive the reboot
