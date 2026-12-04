@@ -1,0 +1,98 @@
+---
+name: Support request
+description: Ask for help setting up, configuring or running FlightTracker
+title: "[SUPPORT] "
+labels: question
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to ask! This is the right place for
+        questions about installation, hardware, configuration or how
+        FlightTracker works.
+
+        **Before you file:** most setup questions are already answered in the
+        [README](https://github.com/ColinWaddell/FlightTracker/blob/main/README.md)
+        - it covers installation, panel compatibility and the common gotchas.
+        It's also worth searching the existing issues, as someone may have
+        asked the same thing before.
+
+  - type: markdown
+    attributes:
+      value: |
+        **Help me help you:** if you can access the web UI, please download a
+        **safe (redacted) copy of your configuration** from the footer of the
+        Settings page - the "Download debug config" button. This file has API
+        keys and passwords stripped out, so it's safe to attach here. It makes
+        answering your question much easier.
+
+        You can also paste any relevant lines from the **Logs** page
+        (link in the Settings footer) below.
+
+  - type: input
+    id: version
+    attributes:
+      label: FlightTracker version
+      description: Shown on the Settings page under "Version", or run `flight-tracker --version`
+      placeholder: "v2.0.6"
+    validations:
+      required: true
+
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: What hardware are you running on?
+      placeholder: "Raspberry Pi 4, Pi 5, Pi Zero W, desktop simulator"
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      description: OS and version
+      placeholder: "Raspberry Pi OS Bookworm 64-bit, Debian 12, etc."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: data_source
+    attributes:
+      label: Data source
+      description: Which flight data source are you using?
+      options:
+        - FlightRadar24 (online)
+        - OpenSkyNetwork (online)
+        - tar1090 (local / self-hosted)
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: question
+    attributes:
+      label: What do you need help with?
+      description: Describe what you're trying to achieve, and what's causing you trouble.
+    validations:
+      required: true
+
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you tried so far?
+      description: Anything you've already tested or ruled out. If it's a hardware issue, include how the panel is wired up.
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output
+      description: Paste any relevant lines from the Logs page. No need to include the full log.
+      render: shell
+
+  - type: textarea
+    id: config
+    attributes:
+      label: Debug config
+      description: Download the debug config from the Settings page footer and paste it here (API keys are automatically removed).
+      render: json
