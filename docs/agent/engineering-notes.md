@@ -11,6 +11,12 @@ verify the verdicts/counts the release claims, copy `lookups/*` over `assets/loo
 excluding `MANIFEST.json` (it stays out of the tree), and commit it all as one commit named
 `Refresh lookups: Scrappers release <tag>`. The suite (`tests/test_aircraft_types.py`,
 `tests/test_aircraft_types_table.py`) must pass unmodified - new data assertions belong upstream.
+Always copy as an overlay, never prune or replace: the sweeps behind consecutive releases sample
+differently (throttling luck), so a strict replace silently deletes verified discoveries the newer
+bundle happened not to carry (see 1634 vs 1419: replace would have dropped 6 logos and 20 name
+keys' worth of no churn - overlay ended at 1,489 vs 1,483). The shipped folder is the generator
+sweep's seed of truth; after each drop-in, report its exact file count and any retained extras
+back to the Scrappers agent.
 
 **Evidence:** commit de7b49b (lookups-2026-12-04-1419); same pattern in 1ac8f20, d0bdfa1.
 
