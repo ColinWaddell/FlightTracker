@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Updated look-up tables
 - Better flight type resolving
+- Distances now round after converting to the chosen unit, so a plane
+  1.5 km away reads "0.95" miles instead of "0". Anything closer than 2
+  of the chosen unit keeps two decimals for a better idea of how far
+  to look; larger distances round to whole numbers as before
 - Minor spacing tweaks to the forecast-theme
 - Quota figures on the status page and all the counts on the API usage
   page now follow the configured "number separator" setting
