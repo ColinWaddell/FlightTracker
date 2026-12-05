@@ -44,12 +44,12 @@ FLIGHT_NO_FONT = fonts.small
 DATA_INDEX_POSITION = (52, 23)
 DATA_INDEX_FONT = fonts.extrasmall
 
-# Short space inserted between a callsign's letters and its number when
-# cfg.callsign_space is enabled (BAW123 -> "BAW 123" with a narrow gap).
-# Codepoint 159 has a blank, narrow-advance glyph in the bundled fonts;
-# fonts missing the glyph collapse it until it is drawn in.
+# Short space inserted at every letter/number boundary inside the callsign
+# when cfg.callsign_space is enabled: BAW123 -> "BAW 123", AS12RF34 ->
+# "AS 12 RF 34".  Codepoint 159 has a blank, narrow-advance glyph in the
+# bundled fonts; fonts missing the glyph collapse it until it is drawn in.
 CHAR_SHORT_SPACE = 159
-CALLSIGN_LETTER_DIGIT = re.compile(r"([A-Za-z]+)(\d+)")
+CALLSIGN_ALNUM_BOUNDARY = re.compile(r"(?<=[A-Za-z])(?=[0-9])|(?<=[0-9])(?=[A-Za-z])")
 
 
 def airline_name_from_flight(flight: Flight) -> str:
@@ -76,19 +76,17 @@ def airline_name_from_flight(flight: Flight) -> str:
 
 
 def spaced_callsign(callsign: str, enabled: bool) -> str:
-    """Insert a short space between the leading letters and trailing digits.
+    """Insert a short space at every letter/number boundary.
 
-    Only classic callsign shapes - all letters then all digits, like the
-    ICAO ``BAW123`` or the IATA ``BA123`` - gain the gap.  Anything else,
-    including identifiers with letters after the number (``N24PA``), is
-    returned unchanged.
+    Both directions qualify - letters into digits and digits into letters -
+    so ``BAW123`` gains one gap and mixed shapes like ``AS12RF34`` or
+    ``N24PA`` gain one at every change.  Text without any boundary (all
+    letters, all digits, punctuation-separated codes) is returned
+    unchanged.
     """
     if not enabled or not callsign:
         return callsign
-    match = CALLSIGN_LETTER_DIGIT.fullmatch(callsign)
-    if match is None:
-        return callsign
-    return match.group(1) + chr(CHAR_SHORT_SPACE) + match.group(2)
+    return CALLSIGN_ALNUM_BOUNDARY.sub(chr(CHAR_SHORT_SPACE), callsign)
 
 
 def build_info_spans(callsign: str = "", airline: str = "") -> Spans:

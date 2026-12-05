@@ -897,21 +897,42 @@ class TestAirlineNameBar:
 
 
 class TestSpacedCallsign:
-    """Optional short space between a callsign's letters and its number."""
+    """Optional short space at every letter/number boundary in a callsign."""
 
     SHORT_SPACE = chr(CHAR_SHORT_SPACE)
 
-    def test_spaces_letters_before_digits(self):
+    def test_spaces_every_letter_digit_boundary(self):
+        assert spaced_callsign("AS12RF34", True) == (
+            f"AS{self.SHORT_SPACE}12{self.SHORT_SPACE}RF{self.SHORT_SPACE}34"
+        )
+
+    def test_spaces_simple_callsigns(self):
         assert spaced_callsign("BAW123", True) == f"BAW{self.SHORT_SPACE}123"
         assert spaced_callsign("BA123", True) == f"BA{self.SHORT_SPACE}123"
 
+    def test_spaces_digit_letter_boundaries(self):
+        # Registrations and alphanumeric tails space each way:
+        # N24PA -> "N 24 PA"
+        assert (
+            spaced_callsign("N24PA", True)
+            == f"N{self.SHORT_SPACE}24{self.SHORT_SPACE}PA"
+        )
+        assert (
+            spaced_callsign("RYR46DB", True)
+            == f"RYR{self.SHORT_SPACE}46{self.SHORT_SPACE}DB"
+        )
+        assert (
+            spaced_callsign("BAW7FB", True)
+            == f"BAW{self.SHORT_SPACE}7{self.SHORT_SPACE}FB"
+        )
+
     def test_disabled_leaves_callsign_untouched(self):
         assert spaced_callsign("BAW123", False) == "BAW123"
+        assert spaced_callsign("AS12RF34", False) == "AS12RF34"
 
-    def test_unmatched_shapes_left_untouched(self):
-        # Letters after the number (N24PA, RYR46DB), leading digits, or no
-        # digit/letter split at all never gain the gap.
-        for callsign in ("N24PA", "RYR46DB", "1AB234", "BAW", "123", "N/A", ""):
+    def test_no_boundaries_left_untouched(self):
+        # All letters, all digits, punctuation-separated codes, empty string.
+        for callsign in ("7700", "BAW", "123", "N/A", "G-ABCD", ""):
             assert spaced_callsign(callsign, True) == callsign
 
     def test_callsign_bar_draws_space_when_enabled(self):
@@ -942,9 +963,11 @@ class TestSpacedCallsign:
         cfg.info_bar_mode = "callsign_airline"
         cfg.callsign_space = True
         bar = AirlineNameBar(panel, cfg)
-        # PPP is not in airlines.json; falls back to the display callsign
-        bar.draw(canvas, [Flight(airline_icao="PPP", callsign="PPP123")], 0)
-        assert "".join(s.text for s in bar.spans) == f"PPP{self.SHORT_SPACE}123"
+        # PPP is not in airlines.json, so the callsign is displayed alone
+        bar.draw(canvas, [Flight(airline_icao="PPP", callsign="AS12RF34")], 0)
+        assert "".join(s.text for s in bar.spans) == (
+            f"AS{self.SHORT_SPACE}12{self.SHORT_SPACE}RF{self.SHORT_SPACE}34"
+        )
 
 
 # ---------------------------------------------------------------------------

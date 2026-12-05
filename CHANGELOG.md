@@ -27,8 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   page now follow the configured "number separator" setting
 - The timestamps on the status, live-data, cached-data and logs pages
   now follow the "24 hour clock" setting
-- New Airline Info option to show a short space between the flight
-  callsign's letters and its number (e.g. "BAW 123" instead of "BAW123")
+- New Airline Info option to show a short space between the callsign's
+  letters and numbers (e.g. "BAW 123" instead of "BAW123", or
+  "AS 12 RF 34" for mixed shapes)
 
 ## [2.13.1]
 
