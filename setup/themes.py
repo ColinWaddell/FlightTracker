@@ -268,14 +268,15 @@ COLOUR_THEME_IDS = THEME_IDS + [CUSTOM_THEME_ID]
 # ---------------------------------------------------------------------------
 # Editor metadata
 #
-# One entry per theme colour key, in source order: the key (uppercase, 1:1
-# with the THEME_* constant values) and a short description of where the
-# colour is used.  Consumed by the web UI's custom-theme editor; config
-# keys and editor rows use the lowercase form.
+# One entry per user-editable theme colour, in source order: the key
+# (uppercase, 1:1 with the THEME_* constant values) and a short description
+# of where the colour is used.  Consumed by the web UI's custom-theme
+# editor; config keys and editor rows use the lowercase form.  The panel
+# background (THEME_BG) is deliberately absent: it is not user-editable,
+# build_custom_theme pins it to black.
 # ---------------------------------------------------------------------------
 
 THEME_COLOUR_INFO: list[dict] = [
-    {"key": THEME_BG, "desc": "Panel background (most scenes and idle screens)"},
     {"key": THEME_TEXT, "desc": "Generic text colour"},
     {"key": THEME_PLANE, "desc": "Plane identity text in the details scroller"},
     {"key": THEME_FLIGHT_NUMERIC, "desc": "Digits in the callsign bar"},
@@ -413,18 +414,21 @@ def build_custom_theme(colour_map) -> dict:
 
     Keys are matched case-insensitively against the THEME_* keys; unknown,
     missing or malformed entries fall back to the Default theme's colour,
-    so a partial custom theme can never break rendering.
+    so a partial custom theme can never break rendering.  The panel
+    background is not user-editable: BG stays black whatever a stored
+    colour map claims.
     """
     resolved = dict(THEME_DEFAULT)
     for key, value in (colour_map or {}).items():
         if not isinstance(key, str):
             continue
         theme_key = key.strip().upper()
-        if theme_key not in THEME_DEFAULT:
+        if theme_key == THEME_BG or theme_key not in THEME_DEFAULT:
             continue
         colour = parse_colour_hex(value)
         if colour is not None:
             resolved[theme_key] = colour
+    resolved[THEME_BG] = colours.BLACK
     return resolved
 
 

@@ -506,10 +506,10 @@ def _parse_custom_colour_themes(form, cfg) -> dict:
 
     The Vue app serialises the edited custom theme into a hidden
     ``custom_colour_themes_json`` input of the shape
-    ``{"custom": {"colours": {"bg": "#rrggbb", ...}}}``.  Colour keys that
-    are not theme keys are dropped, values that aren't valid ``#rrggbb``
-    hex keep the previously stored colour, and any other entries in the
-    stored subtree (future theme ids) survive untouched.  Missing or
+    ``{"custom": {"colours": {"text": "#rrggbb", ...}}}``.  Colour keys
+    that are not theme keys are dropped, values that aren't valid
+    ``#rrggbb`` hex keep the previously stored colour, and any other
+    entries in the stored subtree (future theme ids) survive untouched.  Missing or
     malformed payloads leave the stored subtree alone, like the advanced
     brightness schedule input.
     """
