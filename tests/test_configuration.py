@@ -1311,3 +1311,28 @@ class TestGammaCorrection:
         from setup.configuration import DEFAULT_IMAGE_GAMMA
 
         assert DEFAULT_IMAGE_GAMMA == 2.6
+
+
+class TestCallsignSpace:
+    """Config.callsign_space - optional callsign letter/number gap."""
+
+    @staticmethod
+    def _cfg(store=None):
+        from setup.configuration import Config
+
+        cfg = Config.__new__(Config)
+        cfg.data_store = store or {}
+        return cfg
+
+    def test_default_off(self):
+        from setup.configuration import DEFAULTS
+
+        assert self._cfg().callsign_space is False
+        assert DEFAULTS["callsign_space"] is False
+
+    def test_toggle_on(self):
+        assert self._cfg({"callsign_space": True}).callsign_space is True
+
+    def test_coerced_to_bool(self):
+        assert self._cfg({"callsign_space": "yes"}).callsign_space is True
+        assert self._cfg({"callsign_space": ""}).callsign_space is False

@@ -308,6 +308,15 @@ class TestParseSettingsFormProviders:
         out = parse_settings_form({}, cfg)
         assert out["gamma_correction"] is False
 
+    def test_callsign_space_toggle_parse(self):
+        from web.app import parse_settings_form
+
+        cfg = self._cfg()
+        out = parse_settings_form({"callsign_space": "on"}, cfg)
+        assert out["callsign_space"] is True
+        out = parse_settings_form({}, cfg)
+        assert out["callsign_space"] is False
+
     def test_image_gamma_clamped_and_defaulted(self):
         from web.app import parse_settings_form
 

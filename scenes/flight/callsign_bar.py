@@ -16,6 +16,8 @@ colour scheme (digits in ``THEME_FLIGHT_NUMERIC``, everything else in
 
 from __future__ import annotations
 
+import re
+
 from assets.airlines.lookups import icao_to_airline
 from display.scroller import Scroller
 from display.spans import Span, Spans, draw_spans
@@ -42,6 +44,13 @@ FLIGHT_NO_FONT = fonts.small
 DATA_INDEX_POSITION = (52, 23)
 DATA_INDEX_FONT = fonts.extrasmall
 
+# Short space inserted between a callsign's letters and its number when
+# cfg.callsign_space is enabled (BAW123 -> "BAW 123" with a narrow gap).
+# Codepoint 159 has a blank, narrow-advance glyph in the bundled fonts;
+# fonts missing the glyph collapse it until it is drawn in.
+CHAR_SHORT_SPACE = 159
+CALLSIGN_LETTER_DIGIT = re.compile(r"([A-Za-z]+)(\d+)")
+
 
 def airline_name_from_flight(flight: Flight) -> str:
     """Return a display name for whoever is operating this flight.
@@ -64,6 +73,22 @@ def airline_name_from_flight(flight: Flight) -> str:
             return name
 
     return (getattr(flight, "owner", "") or "").strip()
+
+
+def spaced_callsign(callsign: str, enabled: bool) -> str:
+    """Insert a short space between the leading letters and trailing digits.
+
+    Only classic callsign shapes - all letters then all digits, like the
+    ICAO ``BAW123`` or the IATA ``BA123`` - gain the gap.  Anything else,
+    including identifiers with letters after the number (``N24PA``), is
+    returned unchanged.
+    """
+    if not enabled or not callsign:
+        return callsign
+    match = CALLSIGN_LETTER_DIGIT.fullmatch(callsign)
+    if match is None:
+        return callsign
+    return match.group(1) + chr(CHAR_SHORT_SPACE) + match.group(2)
 
 
 def build_info_spans(callsign: str = "", airline: str = "") -> Spans:
@@ -142,7 +167,9 @@ class CallsignBar:
         return True
 
     def draw(self, canvas, flights: list, flight_index: int) -> None:
-        callsign = flights[flight_index].callsign
+        callsign = spaced_callsign(
+            flights[flight_index].callsign, self.cfg.callsign_space
+        )
         flight_count = len(flights)
         index = flight_index
 
@@ -261,7 +288,10 @@ class AirlineNameBar:
             self.last_flight_id = flight_id
             self.last_flight_count_for_scroller = flight_count
             name = airline_name_from_flight(flight)
-            callsign = flight.callsign or (flight.registration or "")
+            callsign = spaced_callsign(
+                flight.callsign or (flight.registration or ""),
+                self.cfg.callsign_space,
+            )
 
             if self.cfg.info_bar_mode == "callsign_airline":
                 if callsign and name:

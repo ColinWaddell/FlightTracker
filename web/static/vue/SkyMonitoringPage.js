@@ -262,6 +262,14 @@ export default defineComponent({
         <div class="form-text text-muted small">
           Show the flight's callsign (e.g. BAW123) or the operating airline's name (e.g. British Airways) in the info bar.
         </div>
+        <div class="form-check">
+          <input type="checkbox" class="form-check-input" name="callsign_space" id="callsign_space"
+                 v-model="store.config.callsign_space" />
+          <label class="form-check-label" for="callsign_space">Space between letters and flight number</label>
+          <div class="form-text text-muted small">
+            Shows a short space between the airline code and the flight number, so BAW123 displays as BAW 123. Callsigns with letters after the number (e.g. N24PA) are left as they are.
+          </div>
+        </div>
       </div>
 
       <hr />

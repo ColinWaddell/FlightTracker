@@ -14,10 +14,12 @@ from scenes.flight.airline_logo import (
     airline_icao_from_flight,
 )
 from scenes.flight.callsign_bar import (
+    CHAR_SHORT_SPACE,
     AirlineNameBar,
     CallsignBar,
     airline_name_from_flight,
     make_callsign_bar,
+    spaced_callsign,
 )
 from scenes.flight.flight_scene import (
     callsigns_match,
@@ -857,6 +859,7 @@ class TestAirlineNameBar:
         panel.draw_text.side_effect = lambda *a, **k: 5
         cfg = MagicMock()
         cfg.info_bar_mode = "callsign"
+        cfg.callsign_space = False
         bar = AirlineNameBar(panel, cfg)
         # PPP is not in airlines.json; falls back to the display callsign
         flights = [Flight(airline_icao="PPP", callsign="PPP123")]
@@ -891,6 +894,57 @@ class TestAirlineNameBar:
         bar.draw(canvas, flights_one, 0)
         assert bar.scroller is not narrow_scroller
         assert bar.scroller.width > narrow_width
+
+
+class TestSpacedCallsign:
+    """Optional short space between a callsign's letters and its number."""
+
+    SHORT_SPACE = chr(CHAR_SHORT_SPACE)
+
+    def test_spaces_letters_before_digits(self):
+        assert spaced_callsign("BAW123", True) == f"BAW{self.SHORT_SPACE}123"
+        assert spaced_callsign("BA123", True) == f"BA{self.SHORT_SPACE}123"
+
+    def test_disabled_leaves_callsign_untouched(self):
+        assert spaced_callsign("BAW123", False) == "BAW123"
+
+    def test_unmatched_shapes_left_untouched(self):
+        # Letters after the number (N24PA, RYR46DB), leading digits, or no
+        # digit/letter split at all never gain the gap.
+        for callsign in ("N24PA", "RYR46DB", "1AB234", "BAW", "123", "N/A", ""):
+            assert spaced_callsign(callsign, True) == callsign
+
+    def test_callsign_bar_draws_space_when_enabled(self):
+        panel, canvas = _make_panel_and_canvas()
+        panel.draw_text.side_effect = lambda *a, **k: 5
+        cfg = MagicMock()
+        cfg.callsign_space = True
+        bar = CallsignBar(panel, cfg)
+        bar.draw(canvas, [Flight(callsign="BAW123")], 0)
+        drawn = "".join(str(call.args[5]) for call in panel.draw_text.call_args_list)
+        assert self.SHORT_SPACE in drawn
+
+    def test_callsign_bar_without_space_keeps_flat_text(self):
+        panel, canvas = _make_panel_and_canvas()
+        panel.draw_text.side_effect = lambda *a, **k: 5
+        cfg = MagicMock()
+        cfg.callsign_space = False
+        bar = CallsignBar(panel, cfg)
+        bar.draw(canvas, [Flight(callsign="BAW123")], 0)
+        drawn = "".join(str(call.args[5]) for call in panel.draw_text.call_args_list)
+        assert "BAW123" in drawn
+        assert self.SHORT_SPACE not in drawn
+
+    def test_callsign_airline_mode_spans_carry_space(self):
+        panel, canvas = _make_panel_and_canvas()
+        panel.draw_text.side_effect = lambda *a, **k: 5
+        cfg = MagicMock()
+        cfg.info_bar_mode = "callsign_airline"
+        cfg.callsign_space = True
+        bar = AirlineNameBar(panel, cfg)
+        # PPP is not in airlines.json; falls back to the display callsign
+        bar.draw(canvas, [Flight(airline_icao="PPP", callsign="PPP123")], 0)
+        assert "".join(s.text for s in bar.spans) == f"PPP{self.SHORT_SPACE}123"
 
 
 # ---------------------------------------------------------------------------

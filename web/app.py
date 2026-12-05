@@ -744,6 +744,8 @@ def parse_settings_form(form, cfg) -> dict:
             in {"airline", "callsign", "callsign_airline"}
             else "callsign"
         ),
+        # Short space between the callsign's letters and its number
+        "callsign_space": bool_val(form.get("callsign_space")),
         # Satellite tracking
         "satellite_tracking_enabled": bool_val(form.get("satellite_tracking_enabled")),
         "satellite_norad_ids": [

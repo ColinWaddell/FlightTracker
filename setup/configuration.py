@@ -185,6 +185,9 @@ DEFAULT_CALLSIGN_FORMAT = (
     "icao"  # 'icao' = callsign, 'iata' = flight number (FR24 only)
 )
 DEFAULT_INFO_BAR_MODE = "callsign"  # 'callsign' = show callsign, 'airline' = show airline name, 'callsign_airline' = show both
+# Short space between a callsign's letters and its number, e.g. "BAW 123"
+# - a display option for the info bar, off by default.
+DEFAULT_CALLSIGN_SPACE = False
 DEFAULT_OSN_CLIENT_ID = ""  # legacy OpenSky Network OAuth2 client ID
 DEFAULT_OSN_CLIENT_SECRET = ""  # legacy OpenSky Network OAuth2 client secret
 DEFAULT_AERODATABOX_API_KEY = (
@@ -357,6 +360,7 @@ DEFAULTS: dict[str, Any] = {
     "max_flight_track_minutes": DEFAULT_MAX_FLIGHT_TRACK_MINUTES,
     "callsign_format": DEFAULT_CALLSIGN_FORMAT,
     "info_bar_mode": DEFAULT_INFO_BAR_MODE,
+    "callsign_space": DEFAULT_CALLSIGN_SPACE,
     # Satellite tracking
     "satellite_tracking_enabled": DEFAULT_SATELLITE_TRACKING_ENABLED,
     "satellite_norad_ids": DEFAULT_SATELLITE_NORAD_IDS,
@@ -1671,6 +1675,11 @@ class Config:
             if val in ("callsign", "airline", "callsign_airline")
             else DEFAULT_INFO_BAR_MODE
         )
+
+    @property
+    def callsign_space(self) -> bool:
+        """Short space between a callsign's letters and its number."""
+        return bool(self.data_store.get("callsign_space", DEFAULT_CALLSIGN_SPACE))
 
     @property
     def satellite_tracking_enabled(self) -> bool:
