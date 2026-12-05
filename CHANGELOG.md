@@ -6,39 +6,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.13.2]
 
-- Custom colour theme: a "Custom" entry has been added to the colour theme
-  dropdown, with an editor table listing one row per themed colour
-  (config key, what it colours and a colour picker + hex entry); the
-  long table starts trimmed to its first rows with a "show all" button
-  underneath. Temperature rows show their °C graph anchors in the
-  configured temperature unit as well (e.g. "1 °C (274 K)"). The
-  colour scheme setting is now stored as a stable theme id string
-  ("default", "monochrome", ...) and the custom theme is saved in
-  config.json under "custom_colour_themes"; existing integer scheme
-  settings migrate on load
+- Custom colour themed
 - Updated look-up tables
+- More project details in the attribution page
+- Additional spacing option for flight-numbers
 - Better flight type resolving
-- Distances now round after converting to the chosen unit, so a plane
-  1.5 km away reads "0.95" miles instead of "0". Anything closer than 2
-  of the chosen unit keeps two decimals for a better idea of how far
-  to look; larger distances round to whole numbers as before
+- Distances now round after converting to the chosen unit with decimals
+  used for shorted distanced
 - Minor spacing tweaks to the forecast-theme
 - Quota figures on the status page and all the counts on the API usage
   page now follow the configured "number separator" setting
 - The timestamps on the status, live-data, cached-data and logs pages
   now follow the "24 hour clock" setting
-- New Airline Info option to show a short space between the callsign's
-  letters and numbers (e.g. "BAW 123" instead of "BAW123", or
-  "AS 12 RF 34" for mixed shapes)
-- New "Help spread the word" section on the attributions page, under
-  "About this software", inviting FlightTracker users to point people
-  eyeing the commercial clones back at the original project. The page
-  body sits beside a side column with a copy-to-clipboard card listing
-  the project photo (which links to the original build write-up) and
-  the suggested reply comment, with the Copy button in the footer.
-- The custom colour theme editor no longer offers a background row:
-  custom themes always render the panel background black, whatever a
-  stored colour map says
+
 
 ## [2.13.1]
 
