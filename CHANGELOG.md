@@ -8,9 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - New "Help spread the word" section on the attributions page, under
   "About this software", inviting FlightTracker users to point people
-  eyeing the commercial clones back at the original project. The
-  suggested reply comment sits in a copy-to-clipboard box and the
-  section links to the original build write-up.
+  eyeing the commercial clones back at the original project. The page
+  body sits beside a side column holding the project photo (which links
+  to the original build write-up) above the suggested reply comment in
+  a copy-to-clipboard box.
 
 ## [2.13.2]
 
