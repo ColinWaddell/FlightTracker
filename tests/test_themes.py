@@ -3,10 +3,12 @@
 import copy
 
 from display.rgbpanel import Colour
+from setup import colours
 from setup.themes import (
     COLOUR_THEME_IDS,
     CUSTOM_THEME_ID,
     DEFAULT_THEME_ID,
+    THEME_BG,
     THEME_COLOUR_INFO,
     THEME_DEFAULT,
     THEME_IDS,
@@ -157,17 +159,23 @@ class TestThemeColoursToHex:
 class TestBuildCustomTheme:
     def test_overrides_configured_keys(self):
         theme = build_custom_theme(
-            {"bg": "#010203", "text": "#040506", "plane": "#070809"}
+            {"text": "#040506", "plane": "#070809", "airline": "#0a0b0c"}
         )
-        assert theme["BG"] == Colour(1, 2, 3)
         assert theme["TEXT"] == Colour(4, 5, 6)
         assert theme["PLANE"] == Colour(7, 8, 9)
+        assert theme["AIRLINE"] == Colour(10, 11, 12)
+
+    def test_background_is_pinned_black(self):
+        """The custom theme's panel background is not user-editable."""
+        for colour_map in ({"bg": "#112233"}, {"bg": "not a colour"}, None):
+            theme = build_custom_theme(colour_map)
+            assert theme["BG"] == colours.BLACK
 
     def test_partial_map_falls_back_to_default_theme(self):
-        theme = build_custom_theme({"bg": "#010203"})
-        assert theme["BG"] == Colour(1, 2, 3)
+        theme = build_custom_theme({"text": "#040506"})
+        assert theme["BG"] == colours.BLACK
         for key, value in THEME_DEFAULT.items():
-            if key != "BG":
+            if key not in ("BG", "TEXT"):
                 assert theme[key] == value
 
     def test_unknown_and_malformed_entries_use_defaults(self):
@@ -180,7 +188,7 @@ class TestBuildCustomTheme:
                 4: "#ffffff",
             }
         )
-        assert theme["BG"] == THEME_DEFAULT["BG"]
+        assert theme["BG"] == colours.BLACK
         assert theme["PLANE"] == THEME_DEFAULT["PLANE"]
         assert theme["TEXT"] == Colour(0xAA, 0xBB, 0xCC)
         assert "NO_SUCH_KEY" not in theme
@@ -218,10 +226,14 @@ class TestDefaultCustomColourThemes:
 
 
 class TestThemeColourInfo:
-    def test_covers_every_theme_key_exactly(self):
+    def test_covers_every_editor_editable_key(self):
+        """THEME_COLOUR_INFO lists the user-editable colours: every theme
+        key except the hardcoded-black background, which stays defined on
+        the theme dicts themselves."""
         info_keys = {info["key"] for info in THEME_COLOUR_INFO}
         for theme in THEMES:
-            assert set(theme) == info_keys
+            assert set(theme) - {THEME_BG} == info_keys
+            assert THEME_BG in theme
 
     def test_every_entry_has_a_description(self):
         for info in THEME_COLOUR_INFO:

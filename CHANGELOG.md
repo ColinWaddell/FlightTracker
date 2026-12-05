@@ -37,6 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to the original build write-up) above the suggested reply comment in
   a copy-to-clipboard card (comment in the body, Copy button in the
   footer).
+- The custom colour theme editor no longer offers a background row:
+  custom themes always render the panel background black, whatever a
+  stored colour map says
 
 ## [2.13.1]
 
