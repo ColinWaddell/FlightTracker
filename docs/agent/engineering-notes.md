@@ -39,3 +39,61 @@ release diff of a handful of reviewed keys, never a local edit.
 
 **Evidence:** #151; Scrappers releases lookups-2026-12-04-1419, lookups-2026-12-04-1634;
 `tests/test_aircraft_names.py`.
+
+### Distance tags round the converted value, never the source
+
+**Context:** The custom scroller's `{distance_to_home:*}` tag, `scenes/flight/custom_details.py`.
+
+**Finding:** Distances render with magnitude-dependent precision, decided **after** unit conversion
+and never before: below 2 of the display unit the value rounds to the nearest 0.05 and keeps two
+fixed decimals ("0.95" miles, "0.50" km - trailing zeros are not trimmed), above it rounds half-up
+to a whole number and the caller adds the configured thousands separator. Fractional value strings
+come from distance alone, so the telemetry renderer accepts non-integer strings: the
+`format_number(int(...))` step sits in `contextlib.suppress(ValueError)` and passes fractions
+through untouched.
+
+**Reason:** `int()` truncation made a plane 1.5 km away display as "0 mi" (and even "0 km" below
+1 km). The 0.05 granularity, fixed two decimals ("1.20" not "1.2") and "." as the decimal mark
+regardless of the thousands-separator setting are deliberate; the threshold is 2 **of the display
+unit**, not 2 km, so the one rule covers every unit (metres and feet sit above it and stay whole).
+
+**Action:** Any new distance unit in `TELEMETRY_FIELDS` routes through `_format_distance` - convert
+first, round after. Keep the half-up `math.floor(... + 0.5)` idiom; bare `round()` is banker's and
+would send 12.5 to 12.
+
+**Evidence:** `tests/test_custom_details.py` distance tests; docs/agent note written
+on the same `fix/155-distance-display-rounding` commit.
+
+### colour_theme is a stable id string, not a list index
+
+**Context:** Theme selection in `setup/themes.py` / `setup/configuration.py`; the
+custom colour theme editor (config `custom_colour_themes` subtree).
+
+**Finding:** `colour_theme` stores stable ids ("default", "monochrome", "pastel",
+"classic", "custom"); pre-string-id configs (int 0-3 index, and the older flat int
+"theme" key) migrate on load. `theme_set(id, custom_colours=None)` resolves the active
+theme once per display build; `build_custom_theme()` merges the stored lowercase-keyed
+hex map over `THEME_DEFAULT`, so unknown keys and malformed values fall back to the
+Default theme's colour and can never break `TC()` rendering.
+
+**Reason:** The int index was not a performance feature worth keeping. Per-frame colour
+lookups are `TC(key)` -> `current_theme.get(key, ...)` on interned string keys
+**regardless** of how the active theme is selected, and scene layouts bake colours into
+spans rather than looking up per pixel. The selection type is read exactly once, in
+`display/__init__.build_display_class()`. String ids avoid the magic custom index (one
+past the built-ins) that would shift when new built-ins land, and match how a future
+multi-theme / sharing format wants to reference themes.
+
+**Action:** Add a future built-in by extending `THEMES` and `THEME_IDS` in the same
+order (plus the dropdown option in `web/static/vue/HardwarePage.js`); never re-derive
+ids from list position. Multi-theme work adds further entries under
+`custom_colour_themes` alongside "custom" - unknown theme ids and unknown colour keys
+are deliberately preserved in the `custom_colour_themes` property (forward
+compatibility); don't "clean" them there, `build_custom_theme` filters at render time.
+The editor's key/description/starting-colour rows come from `THEME_COLOUR_INFO` in
+`setup/themes.py` - keep that list and the theme dicts in sync; a test enforces it.
+
+**Evidence:** `tests/test_themes.py` (TestThemeIds, TestBuildCustomTheme,
+TestThemeColourInfo), `tests/test_configuration.py` (TestColourThemeMigration,
+TestCustomColourThemes), `tests/test_web_providers.py` (TestParseCustomColourThemes).
+

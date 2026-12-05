@@ -22,6 +22,7 @@ to a ``Spans`` list (``list[Span]``) consumed by the existing
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import math
 import re
@@ -125,23 +126,49 @@ def _convert_vertical_speed(vertical_speed_fpm: int, unit: str) -> tuple[str, st
     return str(int(vertical_speed_fpm * 0.00508)), "ms"
 
 
+# Distance rendering policy.  Each unit branch always converts first and
+# rounds the converted value - never the other way round.  Below the limit
+# the value renders to the nearest 0.05 with two fixed decimals, so a
+# close aircraft still tells the observer how far away it is ("0.95"
+# instead of truncating to "0"); at or above it rounds to a whole number,
+# to which the caller adds the configured thousands separator.
+_DISTANCE_FINE_LIMIT = 2.0
+_DISTANCE_FINE_STEP = 0.05
+
+
+def _format_distance(value: float) -> str:
+    """Format a converted distance value for display.
+
+    ``value`` is in the *target* unit - unit conversion always happens
+    before this.  Rounding is half-up (Python's round() is banker's and
+    would send 12.5 to 12).
+    """
+    if value < _DISTANCE_FINE_LIMIT:
+        steps = math.floor(value / _DISTANCE_FINE_STEP + 0.5)
+        return f"{steps * _DISTANCE_FINE_STEP:.2f}"
+    return str(math.floor(value + 0.5))
+
+
 def _convert_distance(distance_km: float, unit: str) -> tuple[str, str]:
     """Convert distance (stored in km) to the requested unit.
 
     ``knots``/``knts`` are accepted as aliases for nautical miles (nm) -
     the distance unit behind the knot.  An empty unit (unresolvable
     config preference) falls back to km.
+
+    Unit conversion always happens before rounding - every branch hands
+    its converted value to _format_distance for the display policy.
     """
     if unit in ("", "km"):
-        return str(int(distance_km)), "km"
+        return _format_distance(distance_km), "km"
     if unit == "m":
-        return str(int(distance_km * 1000)), "m"
+        return _format_distance(distance_km * 1000), "m"
     if unit == "ft":
-        return str(int(distance_km * 3280.84)), "ft"
+        return _format_distance(distance_km * 3280.84), "ft"
     if unit in ("miles", "mi"):
-        return str(int(distance_km * 0.621371)), "mi"
+        return _format_distance(distance_km * 0.621371), "mi"
     # nm / knots / knts - nautical miles
-    return str(int(distance_km * 0.539957)), "nm"
+    return _format_distance(distance_km * 0.539957), "nm"
 
 
 def _convert_bearing(bearing_deg: float, unit: str) -> tuple[str, str]:
@@ -575,7 +602,11 @@ def _build_field_spans(token: FieldToken, flight: Flight, cfg: Config) -> Spans:
 
         raw_num = raw_value if raw_value else 0
         value_str, unit_str = convert(raw_num, unit)
-        value_str = format_number(int(value_str), cfg.number_separator)
+        # Whole-number values gain the configured thousands separator.
+        # Fractional distance values (the sub-2 band) arrive from the
+        # converter already formatted and pass through untouched.
+        with contextlib.suppress(ValueError):
+            value_str = format_number(int(value_str), cfg.number_separator)
 
         colour = _resolve_colour(token.colour, THEME_PLANE_TLM)
         result: Spans = [Span(colour, fonts.small_symbols, value_str)]

@@ -47,6 +47,13 @@ from display import pulse_probe
 from display.rgbpanel import HARDWARE_MAPPINGS, PANEL_COLOUR_ORDERS
 from setup.configuration import CONFIG_PATH, PLATFORM_DATA_DIR, ROOT_PATH, Config
 from setup.logging import get_buffer
+from setup.themes import (
+    COLOUR_THEME_IDS,
+    CUSTOM_THEME_ID,
+    THEME_DEFAULT,
+    hex_from_colour,
+    parse_colour_hex,
+)
 from utilities.aircraft_types import canonicalise
 from utilities.display_format import format_number, format_timestamp
 from utilities.flight import Flight
@@ -439,7 +446,6 @@ def _parse_schedule_advanced_form(form) -> dict:
 
 def _parse_provider_settings(form, cfg) -> dict[str, dict]:
     """Collect ``providers.<pid>.<field>`` form keys into a settings subtree.
-
     Sensitive fields use mask-token semantics (via
     :func:`lookups.config.apply_submitted_settings`): the masked sentinel
     keeps the stored value, "" clears it, anything else replaces it.  Only
@@ -493,6 +499,59 @@ def _merge_provider_settings(cfg, partial: dict) -> dict:
             logger.warning("[providers] %s", warning)
         merged[pid] = clean
     return merged
+
+
+def _parse_custom_colour_themes(form, cfg) -> dict:
+    """Parse the custom colour theme submitted as JSON.
+
+    The Vue app serialises the edited custom theme into a hidden
+    ``custom_colour_themes_json`` input of the shape
+    ``{"custom": {"colours": {"bg": "#rrggbb", ...}}}``.  Colour keys that
+    are not theme keys are dropped, values that aren't valid ``#rrggbb``
+    hex keep the previously stored colour, and any other entries in the
+    stored subtree (future theme ids) survive untouched.  Missing or
+    malformed payloads leave the stored subtree alone, like the advanced
+    brightness schedule input.
+    """
+    raw = form.get("custom_colour_themes_json")
+    if not raw:
+        return {}
+    try:
+        payload = json.loads(raw)
+    except ValueError:
+        logger.warning("Ignoring malformed custom_colour_themes_json payload")
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    submitted = payload.get(CUSTOM_THEME_ID, {})
+    submitted = submitted.get("colours") if isinstance(submitted, dict) else None
+    if not isinstance(submitted, dict):
+        return {}
+
+    known_keys = {key.lower() for key in THEME_DEFAULT}
+    stored_colours = cfg.custom_colour_themes.get(CUSTOM_THEME_ID, {}).get(
+        "colours", {}
+    )
+    cleaned: dict[str, str] = {}
+    for key, value in submitted.items():
+        if not isinstance(key, str):
+            continue
+        key = key.lower()
+        if key not in known_keys:
+            continue
+        colour = parse_colour_hex(value)
+        if colour is not None:
+            cleaned[key] = hex_from_colour(colour)
+        elif isinstance(stored_colours.get(key), str):
+            cleaned[key] = stored_colours[key]
+
+    merged = cfg.custom_colour_themes
+    previous = merged.get(CUSTOM_THEME_ID, {})
+    merged[CUSTOM_THEME_ID] = {
+        "title": previous.get("title", "Custom"),
+        "colours": {**previous.get("colours", {}), **cleaned},
+    }
+    return {"custom_colour_themes": merged}
 
 
 def parse_settings_form(form, cfg) -> dict:
@@ -595,7 +654,12 @@ def parse_settings_form(form, cfg) -> dict:
             ),
         ),
         # Display
-        "colour_theme": int_val(form.get("colour_theme"), 0),
+        "colour_theme": (
+            value
+            if (value := str_val(form.get("colour_theme"), cfg.colour_theme).lower())
+            in COLOUR_THEME_IDS
+            else cfg.colour_theme
+        ),
         "theme": {
             "forecast": {
                 "duration": (
@@ -710,6 +774,9 @@ def parse_settings_form(form, cfg) -> dict:
         **_parse_provider_form(form, cfg),
         # Advanced brightness schedule (submitted as JSON)
         **_parse_schedule_advanced_form(form),
+        # Custom colour theme editor (submitted as JSON; absent payload
+        # contributes no key, so save+update() leaves the subtree alone)
+        **_parse_custom_colour_themes(form, cfg),
         # Per-provider settings (providers.<pid>.<field> form keys, with
         # mask-token semantics for sensitive fields)
         "providers": _parse_provider_settings(form, cfg),
@@ -1044,6 +1111,8 @@ def _settings_page_data(
     """
     from flask import url_for as _url_for
 
+    from setup.themes import theme_colour_info_for_web
+
     schedule_window = cfg.brightness_schedule_window
     # Serialise datetime.time objects to {hour, minute} dicts for JSON.
     sw_json = [None, None]
@@ -1071,6 +1140,7 @@ def _settings_page_data(
         "flight_providers_order": provider_ui["flight_order"],
         "route_providers_order": provider_ui["route_order"],
         "mask_token": provider_ui["mask_token"],
+        "colour_theme_keys": theme_colour_info_for_web(cfg.temperature_unit),
         "static_urls": {
             "weatherExplained": _url_for(
                 "static", filename="images/weather_explained.png"

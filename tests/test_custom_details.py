@@ -451,8 +451,8 @@ class TestBuildCustomSpans:
         cfg = make_cfg(height_unit="ft")
         spans = build_custom_spans("{distance_to_home}", flight, cfg)
         texts = [s.text for s in spans]
-        # 12.5 km * 3280.84 = 41010.5 -> 41010 ft
-        assert "41010" in texts
+        # 12.5 km * 3280.84 = 41010.5 -> 41011 ft (rounded)
+        assert "41011" in texts
         assert "ft" in texts
 
     def test_distance_follows_height_unit_m(self):
@@ -461,7 +461,8 @@ class TestBuildCustomSpans:
         cfg = make_cfg(height_unit="m")
         spans = build_custom_spans("{distance_to_home}", flight, cfg)
         texts = [s.text for s in spans]
-        assert "12" in texts
+        # 12.5 km rounds half-up to 13
+        assert "13" in texts
         assert "km" in texts
 
     def test_distance_m(self):
@@ -478,8 +479,8 @@ class TestBuildCustomSpans:
         cfg = make_cfg()
         spans = build_custom_spans("{distance_to_home:ft}", flight, cfg)
         texts = [s.text for s in spans]
-        # 12.5 km * 3280.84 = 41010.5 -> 41010 ft
-        assert "41010" in texts
+        # 12.5 km * 3280.84 = 41010.5 -> 41011 ft (rounded)
+        assert "41011" in texts
         assert "ft" in texts
 
     def test_distance_miles(self):
@@ -487,8 +488,8 @@ class TestBuildCustomSpans:
         cfg = make_cfg()
         spans = build_custom_spans("{distance_to_home:miles}", flight, cfg)
         texts = [s.text for s in spans]
-        # 12.5 km * 0.621371 = 7.77 -> 7 mi
-        assert "7" in texts
+        # 12.5 km * 0.621371 = 7.77 -> 8 mi (rounded)
+        assert "8" in texts
         assert "mi" in texts
 
     def test_distance_mi_alias(self):
@@ -496,7 +497,7 @@ class TestBuildCustomSpans:
         cfg = make_cfg()
         spans = build_custom_spans("{distance_to_home:mi}", flight, cfg)
         texts = [s.text for s in spans]
-        assert "7" in texts
+        assert "8" in texts
         assert "mi" in texts
 
     def test_distance_nm(self):
@@ -504,8 +505,8 @@ class TestBuildCustomSpans:
         cfg = make_cfg()
         spans = build_custom_spans("{distance_to_home:nm}", flight, cfg)
         texts = [s.text for s in spans]
-        # 12.5 km * 0.539957 = 6.75 -> 6 nm
-        assert "6" in texts
+        # 12.5 km * 0.539957 = 6.75 -> 7 nm (rounded)
+        assert "7" in texts
         assert "nm" in texts
 
     def test_distance_knots_alias(self):
@@ -514,7 +515,7 @@ class TestBuildCustomSpans:
         cfg = make_cfg()
         spans = build_custom_spans("{distance_to_home:knots}", flight, cfg)
         texts = [s.text for s in spans]
-        assert "6" in texts
+        assert "7" in texts
         assert "nm" in texts
 
     def test_distance_knts_alias(self):
@@ -522,16 +523,93 @@ class TestBuildCustomSpans:
         cfg = make_cfg()
         spans = build_custom_spans("{distance_to_home:knts}", flight, cfg)
         texts = [s.text for s in spans]
-        assert "6" in texts
+        assert "7" in texts
         assert "nm" in texts
 
+    def test_distance_sub_two_renders_two_decimals(self):
+        # Close aircraft render to the nearest 0.05 with two decimals:
+        # 1.5 km is 0.932 mi -> "0.95", not a truncating "0"
+        flight = make_flight(distance_to_home=1.5)
+        cfg = make_cfg()
+        spans = build_custom_spans("{distance_to_home:miles}", flight, cfg)
+        texts = [s.text for s in spans]
+        assert "0.95" in texts
+        assert "mi" in texts
+
+    def test_distance_sub_two_nm(self):
+        # Same rule for nautical miles: 1.5 km = 0.81 nm -> "0.80"
+        flight = make_flight(distance_to_home=1.5)
+        cfg = make_cfg()
+        spans = build_custom_spans("{distance_to_home:nm}", flight, cfg)
+        texts = [s.text for s in spans]
+        assert "0.80" in texts
+        assert "nm" in texts
+
+    def test_distance_sub_two_keeps_trailing_zeros(self):
+        # No trailing-zero trimming: 0.48 km renders "0.50", not "0.5"
+        flight = make_flight(distance_to_home=0.48)
+        cfg = make_cfg()
+        spans = build_custom_spans("{distance_to_home:km}", flight, cfg)
+        texts = [s.text for s in spans]
+        assert "0.50" in texts
+        assert "km" in texts
+
+    def test_distance_metres_stay_whole(self):
+        # Metre values sit well past the sub-2 band, so they stay whole
+        flight = make_flight(distance_to_home=0.48)
+        cfg = make_cfg()
+        spans = build_custom_spans("{distance_to_home:m}", flight, cfg)
+        texts = [s.text for s in spans]
+        assert "480" in texts
+        assert "m" in texts
+
+    def test_distance_band_boundary_rounds_across_two(self):
+        # The band is chosen before rounding: 1.98 km (< 2) rounds past the
+        # boundary but keeps the two-decimal form
+        flight = make_flight(distance_to_home=1.98)
+        cfg = make_cfg()
+        spans = build_custom_spans("{distance_to_home:km}", flight, cfg)
+        texts = [s.text for s in spans]
+        assert "2.00" in texts
+        assert "km" in texts
+
+    def test_distance_two_units_and_above_render_whole(self):
+        flight = make_flight(distance_to_home=2.5)
+        cfg = make_cfg()
+        spans = build_custom_spans("{distance_to_home:km}", flight, cfg)
+        texts = [s.text for s in spans]
+        # 2.5 km rounds half-up to 3
+        assert "3" in texts
+        assert "km" in texts
+
+    def test_distance_whole_values_gain_separator(self):
+        # Thousands separators still apply to whole-number distances
+        flight = make_flight(distance_to_home=1234.5)
+        cfg = make_cfg(number_separator="comma")
+        spans = build_custom_spans("{distance_to_home:km}", flight, cfg)
+        texts = [s.text for s in spans]
+        # 1234.5 km rounds half-up to 1235
+        assert "1,235" in texts
+        assert "km" in texts
+
+    def test_distance_fractional_bypasses_separator(self):
+        # Fractional values arrive pre-formatted; the separator step must
+        # pass them through unharmed
+        flight = make_flight(distance_to_home=1.2345)
+        cfg = make_cfg(number_separator="comma")
+        spans = build_custom_spans("{distance_to_home:km}", flight, cfg)
+        texts = [s.text for s in spans]
+        assert "1.25" in texts
+        assert "km" in texts
+
     def test_distance_zero_renders_zero(self):
-        # 0 = unknown, but renders like the other telemetry fields do
+        # 0 = unknown, but renders like the other telemetry fields do - the
+        # sub-2 band keeps its two decimals, so zero renders as "0.00"
         flight = make_flight(distance_to_home=0)
         cfg = make_cfg(height_unit="m")  # metres preference maps to km
         spans = build_custom_spans("{distance_to_home}", flight, cfg)
         texts = [s.text for s in spans]
-        assert "0" in texts
+        assert "0.00" in texts
         assert "km" in texts
 
     def test_distance_custom_colour(self):

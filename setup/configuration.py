@@ -19,6 +19,7 @@ from datetime import datetime, time
 from pathlib import Path
 from typing import Any
 
+from setup import themes as _themes
 from utilities.aircraft_types import ALL_BUCKETS as _AT_ALL_BUCKETS
 from utilities.aircraft_types import canonicalise as _canonicalise
 
@@ -97,7 +98,12 @@ DEFAULT_HEIGHT_UNIT = "m"  # 'm' = metres, 'ft' = feet
 DEFAULT_WEATHER_REFRESH_MINUTES = 5  # how often (minutes) to re-fetch weather data
 
 # Display
-DEFAULT_COLOUR_THEME = 0  # 0 = Default, 1 = Monochrome, 2 = Pastel, 3 = Classic (v1)
+DEFAULT_COLOUR_THEME = _themes.DEFAULT_THEME_ID  # theme id string (see setup/themes.py)
+# Custom colour themes subtree, stored under "custom_colour_themes":
+# {"custom": {"title": "Custom", "colours": {"bg": "#000000", ...}}}.
+# Built from the Default theme so the editor table starts from it, and new
+# theme keys can never drift from setup/themes.py.
+DEFAULT_CUSTOM_COLOUR_THEMES = _themes.default_custom_colour_themes()
 DEFAULT_BRIGHTNESS_MODE = "simple"  # "simple" or "advanced"
 DEFAULT_SCREEN_BRIGHTNESS = 3  # 1-5
 DEFAULT_SCREEN_ROTATE = False
@@ -283,6 +289,7 @@ DEFAULTS: dict[str, Any] = {
     "image_api_key": DEFAULT_IMAGE_API_KEY,
     # Display
     "colour_theme": DEFAULT_COLOUR_THEME,
+    "custom_colour_themes": DEFAULT_CUSTOM_COLOUR_THEMES,
     # Per-theme configuration (nested dict)
     "theme": DEFAULT_THEME,
     "brightness_mode": DEFAULT_BRIGHTNESS_MODE,
@@ -854,6 +861,15 @@ class Config:
                     self.data_store["theme"] = dict(DEFAULT_THEME)
                     self.save()
 
+                # Migrate the legacy integer colour_theme (list index) to
+                # the stable theme-id string; out-of-range falls back to
+                # the default theme.
+                if isinstance(self.data_store.get("colour_theme"), int):
+                    self.data_store["colour_theme"] = _themes.theme_id_for_index(
+                        self.data_store.get("colour_theme", 0)
+                    )
+                    self.save()
+
                 # Migrate the legacy single "units" ("m"/"i") setting into
                 # the per-unit settings when the new keys are absent.
                 if (
@@ -1182,8 +1198,42 @@ class Config:
         return self.weather_refresh_minutes * 60
 
     @property
-    def colour_theme(self) -> int:
-        return int(self.data_store.get("colour_theme", DEFAULT_COLOUR_THEME))
+    def colour_theme(self) -> str:
+        """Theme id: 'default', 'monochrome', 'pastel', 'classic' or 'custom'."""
+        val = self.data_store.get("colour_theme", DEFAULT_COLOUR_THEME)
+        return val if val in _themes.COLOUR_THEME_IDS else DEFAULT_COLOUR_THEME
+
+    @property
+    def custom_colour_themes(self) -> dict:
+        """Custom colour themes subtree, merged over the defaults so the
+        shipped "custom" theme always has a full colour map.  Additional
+        theme ids and unknown colour keys are preserved for forward
+        compatibility; only shape is enforced here."""
+        stored = self.data_store.get("custom_colour_themes", {})
+        if not isinstance(stored, dict):
+            stored = {}
+        merged = copy.deepcopy(DEFAULT_CUSTOM_COLOUR_THEMES)
+        for theme_id, entry in stored.items():
+            if not isinstance(theme_id, str) or not isinstance(entry, dict):
+                continue
+            theme_entry = merged.setdefault(
+                theme_id, {"title": str(theme_id).title(), "colours": {}}
+            )
+            title = entry.get("title")
+            if isinstance(title, str) and title:
+                theme_entry["title"] = title
+            colours = entry.get("colours")
+            if isinstance(colours, dict):
+                # Unknown colour keys are kept too (future theme keys);
+                # rendering validates values (setup/themes.build_custom_theme).
+                theme_entry["colours"].update(
+                    {
+                        key: value
+                        for key, value in colours.items()
+                        if isinstance(key, str) and isinstance(value, str)
+                    }
+                )
+        return merged
 
     @property
     def theme_forecast(self) -> dict:

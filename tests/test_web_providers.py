@@ -199,6 +199,13 @@ class TestParseProviderSettings:
 
 
 # ---------------------------------------------------------------------------
+def _default_custom_colour_themes() -> dict:
+    """Shape of the cfg.custom_colour_themes attribute the form parser reads."""
+    from setup.themes import default_custom_colour_themes
+
+    return default_custom_colour_themes()
+
+
 # parse_settings_form integration (provider-related keys)
 # ---------------------------------------------------------------------------
 
@@ -221,6 +228,8 @@ class TestParseSettingsFormProviders:
             flight_zone_br_x=-3.0,
             flight_observer_lat=55.5,
             flight_observer_lng=-4.0,
+            colour_theme="default",
+            custom_colour_themes=_default_custom_colour_themes(),
             details_custom_template="",
             display_speed="default",
             log_level="INFO",
@@ -474,6 +483,142 @@ class TestParseSettingsFormProviders:
 
         out = parse_settings_form({"screen_schedule_advanced_json": "[]"}, self._cfg())
         assert out["screen_schedule_advanced"] == []
+
+
+class TestParseCustomColourThemes:
+    def _cfg(self):
+        return TestParseSettingsFormProviders._cfg(self)
+
+    def _payload(self, colours: dict) -> str:
+        import json
+
+        return json.dumps({"custom": {"colours": colours}})
+
+    def test_valid_colours_normalised_and_saved(self):
+        from setup.themes import CUSTOM_THEME_ID
+        from web.app import parse_settings_form
+
+        out = parse_settings_form(
+            {
+                "custom_colour_themes_json": self._payload(
+                    {"bg": "#A1B2C3", "text": "445566"}
+                )
+            },
+            self._cfg(),
+        )
+        colours = out["custom_colour_themes"][CUSTOM_THEME_ID]["colours"]
+        assert colours["bg"] == "#a1b2c3"
+        assert colours["text"] == "#445566"
+
+    def test_unknown_keys_dropped(self):
+        from setup.themes import CUSTOM_THEME_ID
+        from web.app import parse_settings_form
+
+        out = parse_settings_form(
+            {
+                "custom_colour_themes_json": self._payload(
+                    {"bg": "#010203", "no_such": "#ffffff"}
+                )
+            },
+            self._cfg(),
+        )
+        colours = out["custom_colour_themes"][CUSTOM_THEME_ID]["colours"]
+        assert colours["bg"] == "#010203"
+        assert "no_such" not in colours
+
+    def test_invalid_hex_keeps_previously_stored_colour(self):
+        from setup.themes import CUSTOM_THEME_ID
+        from web.app import parse_settings_form
+
+        cfg = self._cfg()
+        cfg.custom_colour_themes[CUSTOM_THEME_ID]["colours"]["bg"] = "#112233"
+        out = parse_settings_form(
+            {
+                "custom_colour_themes_json": self._payload(
+                    {"bg": "junk", "text": "not-a-colour"}
+                )
+            },
+            cfg,
+        )
+        colours = out["custom_colour_themes"][CUSTOM_THEME_ID]["colours"]
+        assert colours["bg"] == "#112233"
+
+    def test_title_and_sibling_theme_entries_preserved(self):
+        from setup.themes import CUSTOM_THEME_ID
+        from web.app import parse_settings_form
+
+        cfg = self._cfg()
+        cfg.custom_colour_themes[CUSTOM_THEME_ID]["title"] = "Night Ops"
+        cfg.custom_colour_themes["sunset"] = {
+            "title": "Sunset",
+            "colours": {"bg": "#ff0000"},
+        }
+        out = parse_settings_form(
+            {"custom_colour_themes_json": self._payload({"bg": "#112233"})},
+            cfg,
+        )
+        subtree = out["custom_colour_themes"]
+        assert subtree[CUSTOM_THEME_ID]["title"] == "Night Ops"
+        assert subtree["sunset"]["colours"]["bg"] == "#ff0000"
+
+    def test_missing_payload_leaves_subtree_alone(self):
+        from web.app import parse_settings_form
+
+        out = parse_settings_form({}, self._cfg())
+        assert "custom_colour_themes" not in out
+
+    def test_malformed_payload_ignored(self):
+        from web.app import parse_settings_form
+
+        out = parse_settings_form(
+            {"custom_colour_themes_json": "{not json"}, self._cfg()
+        )
+        assert "custom_colour_themes" not in out
+
+    def test_wrong_payload_shape_ignored(self):
+        from web.app import parse_settings_form
+
+        for payload in ["[]", "3", '"text"', '{"custom": "junk"}']:
+            out = parse_settings_form(
+                {"custom_colour_themes_json": payload}, self._cfg()
+            )
+            assert "custom_colour_themes" not in out, payload
+
+    def test_result_subtree_is_complete(self):
+        """The parsed subtree must be self-contained for Config.update()."""
+        import json
+
+        from setup.themes import CUSTOM_THEME_ID, THEME_DEFAULT
+        from web.app import parse_settings_form
+
+        submitted = {}
+        for key in THEME_DEFAULT:
+            submitted[key.lower()] = "#1a2b3c"
+        out = parse_settings_form(
+            {
+                "colour_theme": "custom",
+                "custom_colour_themes_json": json.dumps(
+                    {"custom": {"colours": submitted}}
+                ),
+            },
+            self._cfg(),
+        )
+        assert out["colour_theme"] == "custom"
+        colours = out["custom_colour_themes"][CUSTOM_THEME_ID]["colours"]
+        assert len(colours) == len(THEME_DEFAULT)
+        assert colours["bg"] == "#1a2b3c"
+
+    def test_unknown_colour_theme_value_keeps_current(self):
+        from web.app import parse_settings_form
+
+        out = parse_settings_form({"colour_theme": "bogus"}, self._cfg())
+        assert out["colour_theme"] == "default"
+
+    def test_colour_theme_id_accepted(self):
+        from web.app import parse_settings_form
+
+        out = parse_settings_form({"colour_theme": "CUSTOM"}, self._cfg())
+        assert out["colour_theme"] == "custom"
 
 
 # ---------------------------------------------------------------------------

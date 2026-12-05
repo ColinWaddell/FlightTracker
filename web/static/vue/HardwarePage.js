@@ -3,9 +3,11 @@
  */
 
 import { defineComponent } from "./vendor.js";
+import CustomThemeEditor from "./CustomThemeEditor.js";
 
 export default defineComponent({
   name: "HardwarePage",
+  components: { CustomThemeEditor },
   props: {
     store: { type: Object, required: true },
   },
@@ -31,12 +33,17 @@ export default defineComponent({
       <div class="mb-3">
         <h5>Colour Theme</h5>
         <select class="form-select form-select-sm" name="colour_theme" style="max-width:200px"
-                v-model.number="store.config.colour_theme">
-          <option :value="0">Default</option>
-          <option :value="1">Monochrome</option>
-          <option :value="2">Pastel</option>
-          <option :value="3">Classic (v1)</option>
+                v-model="store.config.colour_theme">
+          <option value="default">Default</option>
+          <option value="monochrome">Monochrome</option>
+          <option value="pastel">Pastel</option>
+          <option value="classic">Classic (v1)</option>
+          <option value="custom">Custom</option>
         </select>
+
+        <div v-show="store.config.colour_theme === 'custom'" class="mt-2">
+          <custom-theme-editor :store="store" />
+        </div>
       </div>
 
       <div class="mb-3">

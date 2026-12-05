@@ -6,8 +6,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.13.2]
 
+- Custom colour theme: a "Custom" entry has been added to the colour theme
+  dropdown, with an editor table listing one row per themed colour
+  (config key, what it colours and a colour picker + hex entry); the
+  long table starts trimmed to its first rows with a "show all" button
+  underneath. Temperature rows show their °C graph anchors in the
+  configured temperature unit as well (e.g. "1 °C (274 K)"). The
+  colour scheme setting is now stored as a stable theme id string
+  ("default", "monochrome", ...) and the custom theme is saved in
+  config.json under "custom_colour_themes"; existing integer scheme
+  settings migrate on load
 - Updated look-up tables
 - Better flight type resolving
+- Distances now round after converting to the chosen unit, so a plane
+  1.5 km away reads "0.95" miles instead of "0". Anything closer than 2
+  of the chosen unit keeps two decimals for a better idea of how far
+  to look; larger distances round to whole numbers as before
 - Minor spacing tweaks to the forecast-theme
 - Quota figures on the status page and all the counts on the API usage
   page now follow the configured "number separator" setting
