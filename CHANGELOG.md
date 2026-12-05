@@ -30,6 +30,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New Airline Info option to show a short space between the callsign's
   letters and numbers (e.g. "BAW 123" instead of "BAW123", or
   "AS 12 RF 34" for mixed shapes)
+- New "Help spread the word" section on the attributions page, under
+  "About this software", inviting FlightTracker users to point people
+  eyeing the commercial clones back at the original project. The page
+  body sits beside a side column holding the project photo (which links
+  to the original build write-up) above the suggested reply comment in
+  a copy-to-clipboard card (comment in the body, Copy button in the
+  footer).
 
 ## [2.13.1]
 
