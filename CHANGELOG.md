@@ -33,10 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New "Help spread the word" section on the attributions page, under
   "About this software", inviting FlightTracker users to point people
   eyeing the commercial clones back at the original project. The page
-  body sits beside a side column holding the project photo (which links
-  to the original build write-up) above the suggested reply comment in
-  a copy-to-clipboard card (comment in the body, Copy button in the
-  footer).
+  body sits beside a side column with a copy-to-clipboard card listing
+  the project photo (which links to the original build write-up) and
+  the suggested reply comment, with the Copy button in the footer.
 - The custom colour theme editor no longer offers a background row:
   custom themes always render the panel background black, whatever a
   stored colour map says
