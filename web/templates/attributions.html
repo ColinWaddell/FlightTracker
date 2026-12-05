@@ -29,6 +29,136 @@
   </div>
 
   <div class="card mb-3 p-4">
+    <h2 class="fs-5 fw-semibold mb-2"><i class="bi bi-megaphone me-2"></i>Help spread the word</h2>
+    <p class="mb-2">
+      I'd love a little help getting FlightTracker in front of everyone who might enjoy building
+      one.
+    </p>
+    <p class="mb-2">
+      There are now heaps of commercial versions out there being sold at a fairly ridiculous
+      markup. Personally, and I'm obviously a little biased, I think this is the best version
+      available.
+    </p>
+    <p class="mb-2">
+      Many of these developers claim to have built their solutions entirely in isolation, though
+      the abundance of AI-isms on their websites suggests they've had a little help from the likes
+      of Claude. The fingernail-shaped cards, arbitrarily numbered sections and obligatory navy and
+      neon colour schemes are all rather familiar!
+    </p>
+    <p class="mb-2">
+      These coding agents benefit enormously from the years of hard work that communities like ours
+      have put into open-source software and I've no doubt they've been trained on this code. It's
+      now almost too easy to ask Claude to put together the ESP32/MQTT solution that seems to be
+      doing the rounds.
+    </p>
+    <p class="mb-2">
+      I've no issue with people making a business out of these things, but I'd kindly ask that they
+      acknowledge the open-source projects that have helped them, directly or indirectly, get their
+      products to market.
+    </p>
+    <p class="mb-2">
+      If you're a FlightTracker user and would like to help promote the project, next time you see
+      an advert for one of these commercial versions, consider leaving a friendly comment along the
+      lines of:
+    </p>
+
+    <div class="border rounded bg-body-tertiary position-relative mb-2">
+      <div class="position-absolute top-0 end-0 mt-2 me-2">
+        <a href="#" id="promoCommentCopy" title="Copy to clipboard"><i class="bi bi-clipboard me-1"></i>Copy</a>
+      </div>
+      <div class="p-3" id="promoCommentBox"
+           data-copy-text="Fancy building your own? Have a look at the original open-source FlightTracker project. The software is completely free, it's packed with features and you can build one for a fraction of the price!&#10;&#10;https://flight-tracker.dev">
+        <p class="mb-2 pe-5">
+          Fancy building your own? Have a look at the original open-source FlightTracker project.
+          The software is completely free, it's packed with features and you can build one for a
+          fraction of the price!
+        </p>
+        <p class="mb-0">
+          <a href="https://flight-tracker.dev" target="_blank" rel="noopener">https://flight-tracker.dev</a>
+        </p>
+      </div>
+    </div>
+
+    <p class="mb-0">
+      A little word of mouth goes a long way, and I'd really appreciate the help!
+    </p>
+
+    <p class="text-center mb-0 mt-4">
+      <a href="https://colinwaddell.com/articles/flight-tracker/" target="_blank" rel="noopener"
+         title="Read the original Flight Tracker build write-up">
+        <img src="https://colinwaddell.com/articles/flight-tracker/colin-flight-tracker.jpg"
+             alt="Colin Waddell with his Flight Tracker build"
+             class="rounded" width="350" loading="lazy" style="max-width:100%">
+      </a>
+    </p>
+  </div>
+
+  <script>
+    (function () {
+      var button = document.getElementById("promoCommentCopy");
+      var comment = document.getElementById("promoCommentBox");
+      if (!button || !comment) return;
+      var label = button.innerHTML;
+      var resetTimer = null;
+
+      var flash = function (markup, holdMs) {
+        button.innerHTML = markup;
+        if (resetTimer) clearTimeout(resetTimer);
+        resetTimer = setTimeout(function () {
+          button.innerHTML = label;
+        }, holdMs);
+      };
+      var copied = function () {
+        flash('<i class="bi bi-check2 me-1"></i>Copied', 2000);
+      };
+      // Copy unavailable: the comment text stays selected in the visible
+      // box so the user can simply press Ctrl/Cmd+C.
+      var manual = function () {
+        flash('<i class="bi bi-keyboard me-1"></i>Ctrl+C', 4000);
+      };
+
+      var copyFromBox = function () {
+        var selection = window.getSelection();
+        var range = document.createRange();
+        range.selectNodeContents(comment);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        var ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (err) {
+          ok = false;
+        }
+        if (!ok) {
+          // Leave the selected text in place for a manual Ctrl/Cmd+C.
+          manual();
+          return;
+        }
+        selection.removeAllRanges();
+        copied();
+      };
+
+      button.addEventListener("click", function (event) {
+        event.preventDefault();
+        // The interface is served over plain HTTP on the LAN, where the
+        // async Clipboard API does not exist - only use it on secure
+        // contexts and fall back to the execCommand path (deprecated but
+        // still honoured on user gestures), copying from the *visible*
+        // box: hidden/opacity-zero scratch elements are ignored by
+        // several browsers' copy sanitizers. On the secure path the
+        // exact suggested text travels via data-copy-text above.
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard
+            .writeText(comment.getAttribute("data-copy-text"))
+            .then(copied, copyFromBox);
+          return;
+        }
+        copyFromBox();
+      });
+    })();
+  </script>
+
+  <div class="card mb-3 p-4">
     <h2 class="fs-5 fw-semibold mb-2"><i class="bi bi-broadcast me-2"></i>Flight &amp; weather data sources</h2>
     <p class="text-muted small mb-3">
       The sources below are the services Flight Tracker can be configured to use, enabled and

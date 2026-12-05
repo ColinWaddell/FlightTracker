@@ -4,6 +4,14 @@ All notable changes to FlightTracker are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- New "Help spread the word" section on the attributions page, under
+  "About this software", inviting FlightTracker users to point people
+  eyeing the commercial clones back at the original project. The
+  suggested reply comment sits in a copy-to-clipboard box and the
+  section links to the original build write-up.
+
 ## [2.13.2]
 
 - Custom colour theme: a "Custom" entry has been added to the colour theme
