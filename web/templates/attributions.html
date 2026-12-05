@@ -73,14 +73,8 @@
                  class="rounded" width="350" loading="lazy" style="max-width:100%">
           </a>
         </p>
-        <div class="border rounded bg-body-tertiary">
-          <div class="d-flex justify-content-end border-bottom p-2">
-            <button type="button" class="btn btn-sm btn-outline-secondary" id="promoCommentCopy"
-                    title="Copy to clipboard">
-              <i class="bi bi-clipboard me-1"></i>Copy
-            </button>
-          </div>
-          <div class="p-3" id="promoCommentBox"
+        <div class="card">
+          <div class="card-body" id="promoCommentBox"
                data-copy-text="Fancy building your own? Have a look at the original open-source FlightTracker project. The software is completely free, it's packed with features and you can build one for a fraction of the price!&#10;&#10;https://flight-tracker.dev">
             <p class="mb-2">
               Fancy building your own? Have a look at the original open-source FlightTracker project.
@@ -90,6 +84,12 @@
             <p class="mb-0">
               <a href="https://flight-tracker.dev" target="_blank" rel="noopener">https://flight-tracker.dev</a>
             </p>
+          </div>
+          <div class="card-footer text-end">
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="promoCommentCopy"
+                    title="Copy to clipboard">
+              <i class="bi bi-clipboard me-1"></i>Copy
+            </button>
           </div>
         </div>
         <p class="mb-0 mt-3">
