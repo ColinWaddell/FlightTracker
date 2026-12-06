@@ -393,12 +393,6 @@ export default defineComponent({
                         <i class="bi bi-arrow-counterclockwise me-1"></i>Default ({{ field.default }}s)
                       </button>
                     </div>
-                    <div class="form-text text-muted small mt-1">
-                      Seconds between polls. The default for this provider is
-                      {{ field.default }}s - recommended unless your source updates
-                      faster (a local receiver like tar1090 can poll every second;
-                      keep public feeds at 15s or more).
-                    </div>
                   </template>
                   <template v-else>
                   <label v-if="field.type !== 'bool'" class="form-label small mb-1" :for="'providers-' + meta.id + '-' + field.key">
