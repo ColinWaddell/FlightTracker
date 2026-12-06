@@ -46,9 +46,17 @@ DATA_INDEX_FONT = fonts.extrasmall
 
 # Short space inserted at every letter/number boundary inside the callsign
 # when cfg.callsign_space is enabled: BAW123 -> "BAW 123", AS12RF34 ->
-# "AS 12 RF 34".  Codepoint 159 has a blank, narrow-advance glyph in the
-# bundled fonts; fonts missing the glyph collapse it until it is drawn in.
-CHAR_SHORT_SPACE = 159
+# "AS 12 RF 34".  Codepoints 158/159 are blank, narrow-advance glyphs in
+# the bundled fonts; fonts missing the glyphs collapse them until they are
+# drawn in.
+#
+# Most glyphs end one blank column short of their advance width, so the
+# 2px blank reads as a three-column gap.  Upper-case "Y" is the exception:
+# its ink fills the whole advance (issue #165 - Sun Country's SY3028 read
+# as "SY3028" glued together), so a boundary after a "Y" takes the 3px
+# blank instead and every letters/numbers gap looks the same width.
+CHAR_SHORT_SPACE_2PX = 158
+CHAR_SHORT_SPACE_3PX = 159
 CALLSIGN_ALNUM_BOUNDARY = re.compile(r"(?<=[A-Za-z])(?=[0-9])|(?<=[0-9])(?=[A-Za-z])")
 
 
@@ -80,13 +88,22 @@ def spaced_callsign(callsign: str, enabled: bool) -> str:
 
     Both directions qualify - letters into digits and digits into letters -
     so ``BAW123`` gains one gap and mixed shapes like ``AS12RF34`` or
-    ``N24PA`` gain one at every change.  Text without any boundary (all
-    letters, all digits, punctuation-separated codes) is returned
-    unchanged.
+    ``N24PA`` gain one at every change.  The blank after an upper-case
+    ``Y`` comes from the wider glyph because the Y leaves no trailing
+    blank column of its own.  Text without any boundary (all letters, all
+    digits, punctuation-separated codes) is returned unchanged.
     """
     if not enabled or not callsign:
         return callsign
-    return CALLSIGN_ALNUM_BOUNDARY.sub(chr(CHAR_SHORT_SPACE), callsign)
+
+    def _space(match: re.Match) -> str:
+        # A boundary with a "Y" immediately before it takes the wider
+        # blank; every other letter keeps the 2px one, and so does every
+        # digit-to-letter boundary (the preceding character is a digit).
+        wide = match.string[match.start() - 1] == "Y"
+        return chr(CHAR_SHORT_SPACE_3PX if wide else CHAR_SHORT_SPACE_2PX)
+
+    return CALLSIGN_ALNUM_BOUNDARY.sub(_space, callsign)
 
 
 def build_info_spans(callsign: str = "", airline: str = "") -> Spans:

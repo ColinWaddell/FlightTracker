@@ -14,7 +14,9 @@ from scenes.flight.airline_logo import (
     airline_icao_from_flight,
 )
 from scenes.flight.callsign_bar import (
-    CHAR_SHORT_SPACE,
+    CALLSIGN_ALNUM_BOUNDARY,
+    CHAR_SHORT_SPACE_2PX,
+    CHAR_SHORT_SPACE_3PX,
     AirlineNameBar,
     CallsignBar,
     airline_name_from_flight,
@@ -634,9 +636,9 @@ class TestShortCodeFontSelection:
             ("98KY", "0I8"): [fonts.regular, fonts.regular],
         }
         for (origin, destination), expected in cases.items():
-            assert (
-                self._draw(origin, destination) == expected
-            ), f"{origin}->{destination}"
+            assert self._draw(origin, destination) == expected, (
+                f"{origin}->{destination}"
+            )
 
     def test_draw_font_matrix_with_logo(self):
         from setup import fonts
@@ -899,7 +901,7 @@ class TestAirlineNameBar:
 class TestSpacedCallsign:
     """Optional short space at every letter/number boundary in a callsign."""
 
-    SHORT_SPACE = chr(CHAR_SHORT_SPACE)
+    SHORT_SPACE = chr(CHAR_SHORT_SPACE_2PX)
 
     def test_spaces_every_letter_digit_boundary(self):
         assert spaced_callsign("AS12RF34", True) == (
@@ -968,6 +970,153 @@ class TestSpacedCallsign:
         assert "".join(s.text for s in bar.spans) == (
             f"AS{self.SHORT_SPACE}12{self.SHORT_SPACE}RF{self.SHORT_SPACE}34"
         )
+
+
+class TestWideSpaceAfterY:
+    """Boundaries after an upper-case "Y" take the 3px blank.
+
+    The Y glyph fills its whole advance with no trailing blank column, so
+    without the wider blank the letters/numbers gap after a "Y" is one
+    column narrower than after any other letter (issue #165).  Every code
+    below is invented - the point is every position a "Y" can sit in, not
+    any real airline.
+    """
+
+    SHORT_SPACE = chr(CHAR_SHORT_SPACE_2PX)
+    WIDE_SPACE = chr(CHAR_SHORT_SPACE_3PX)
+
+    def test_boundary_after_other_letters_keeps_the_narrow_space(self):
+        assert spaced_callsign("QX123", True) == f"QX{self.SHORT_SPACE}123"
+        assert spaced_callsign("XQ123", True) == f"XQ{self.SHORT_SPACE}123"
+
+    def test_boundary_after_uppercase_y_takes_the_wide_space(self):
+        assert spaced_callsign("QY123", True) == f"QY{self.WIDE_SPACE}123"
+        assert spaced_callsign("XY3028", True) == f"XY{self.WIDE_SPACE}3028"
+
+    def test_position_matrix(self):
+        """Every Y position: start, middle, end, repeated, and absent."""
+        cases = [
+            # Y flush against digits: the wide blank carries the whole gap.
+            ("Y123", f"Y{self.WIDE_SPACE}123"),
+            # Digits flowing into a Y keep the narrow blank, and nothing is
+            # appended after the trailing Y - the string just ends there.
+            ("123Y", f"123{self.SHORT_SPACE}Y"),
+            ("ABC123Y", f"ABC{self.SHORT_SPACE}123{self.SHORT_SPACE}Y"),
+            # Y between two digit runs: narrow inbound, wide outbound.
+            ("12Y34", f"12{self.SHORT_SPACE}Y{self.WIDE_SPACE}34"),
+            # Ys at every other position: wide out of each one, narrow
+            # back in between the digits and the next Y.
+            (
+                "Y1Y2Y3",
+                (
+                    f"Y{self.WIDE_SPACE}1{self.SHORT_SPACE}"
+                    f"Y{self.WIDE_SPACE}2{self.SHORT_SPACE}"
+                    f"Y{self.WIDE_SPACE}3"
+                ),
+            ),
+            # Repeated Ys are one letter run: the Ys sit unspaced against
+            # each other and only the boundary out of the last one widens.
+            ("YY123", f"YY{self.WIDE_SPACE}123"),
+            (
+                "YYY12YY34",
+                (f"YYY{self.WIDE_SPACE}12{self.SHORT_SPACE}YY{self.WIDE_SPACE}34"),
+            ),
+            # A Y followed by letters is not a boundary at all.
+            ("YABC", "YABC"),
+            ("123YABC456", f"123{self.SHORT_SPACE}YABC{self.SHORT_SPACE}456"),
+            # Punctuation blocks boundary detection on both sides.
+            ("Y-123", "Y-123"),
+            # One of everything: narrow each way except out of the Y.
+            (
+                "A1Y2B3",
+                (
+                    f"A{self.SHORT_SPACE}1{self.SHORT_SPACE}Y"
+                    f"{self.WIDE_SPACE}2{self.SHORT_SPACE}B{self.SHORT_SPACE}3"
+                ),
+            ),
+            # The reported shape in invented letters: wide out of every Y,
+            # narrow everywhere else.
+            (
+                "Y12Y34Y56Y78",
+                (
+                    f"Y{self.WIDE_SPACE}12{self.SHORT_SPACE}Y"
+                    f"{self.WIDE_SPACE}34{self.SHORT_SPACE}Y"
+                    f"{self.WIDE_SPACE}56{self.SHORT_SPACE}Y{self.WIDE_SPACE}78"
+                ),
+            ),
+        ]
+        for callsign, expected in cases:
+            assert spaced_callsign(callsign, True) == expected, callsign
+
+    def test_lowercase_y_keeps_the_narrow_space(self):
+        # Only the upper-case Y glyph fills its advance width, and the
+        # callsign bar draws upper-case text, so lower-case keeps 2px.
+        assert spaced_callsign("qy123", True) == f"qy{self.SHORT_SPACE}123"
+        assert spaced_callsign("Qy123", True) == f"Qy{self.SHORT_SPACE}123"
+
+    def test_blank_count_matches_boundary_count(self):
+        """Exactly one blank per letter/number edge, never two or zero."""
+        for code in (
+            "Y1",
+            "YY12",
+            "9Y8Y7Y6",
+            "1Y2Y3YY456",
+            "XY12Z3Y4",
+            "QY1RY2S3Y4",
+        ):
+            blanks = [
+                c
+                for c in spaced_callsign(code, True)
+                if c in (self.SHORT_SPACE, self.WIDE_SPACE)
+            ]
+            expected = len(CALLSIGN_ALNUM_BOUNDARY.findall(code))
+            assert len(blanks) == expected, (code, blanks)
+
+    def test_wide_blank_only_ever_follows_a_y(self):
+        for code in (
+            "Y1",
+            "YY12",
+            "9Y8Y7Y6",
+            "1Y2Y3YY456",
+            "XY12Z3Y4",
+            "QY1RY2S3Y4",
+            "Y12Y34Y56Y78",
+        ):
+            result = spaced_callsign(code, True)
+            for i, ch in enumerate(result):
+                if ch == self.WIDE_SPACE:
+                    assert result[i - 1] == "Y", (code, result)
+
+    def test_disabled_leaves_y_codes_untouched(self):
+        for code in ("Y1", "YY12", "Y1Y2Y3", "123Y456"):
+            assert spaced_callsign(code, False) == code
+
+    def test_no_blank_after_a_trailing_y(self):
+        result = spaced_callsign("AB12Y", True)
+        assert result == f"AB{self.SHORT_SPACE}12{self.SHORT_SPACE}Y"
+        assert result[-1] == "Y"
+
+    def test_callsign_bar_draws_the_wide_blank_after_y(self):
+        panel, canvas = _make_panel_and_canvas()
+        panel.draw_text.side_effect = lambda *a, **k: 5
+        cfg = MagicMock()
+        cfg.callsign_space = True
+        bar = CallsignBar(panel, cfg)
+        bar.draw(canvas, [Flight(callsign="QY123")], 0)
+        drawn = "".join(str(call.args[5]) for call in panel.draw_text.call_args_list)
+        assert self.WIDE_SPACE in drawn
+        assert self.SHORT_SPACE not in drawn
+
+    def test_callsign_bar_draws_the_narrow_blank_without_y(self):
+        panel, canvas = _make_panel_and_canvas()
+        panel.draw_text.side_effect = lambda *a, **k: 5
+        cfg = MagicMock()
+        cfg.callsign_space = True
+        bar = CallsignBar(panel, cfg)
+        bar.draw(canvas, [Flight(callsign="QX123")], 0)
+        drawn = "".join(str(call.args[5]) for call in panel.draw_text.call_args_list)
+        assert self.SHORT_SPACE in drawn
+        assert self.WIDE_SPACE not in drawn
 
 
 # ---------------------------------------------------------------------------

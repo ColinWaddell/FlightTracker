@@ -13,7 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ADSB.lol accepts an optional free API key that raises its request
   limits
 - Updated look-up tables
-
+- The callsign space option now draws the same gap width after an
+  upper-case "Y" as after every other letter - the Y glyph leaves no
+  trailing blank column of its own, so Sun Country-style flight numbers
+  used to read as glued together
 
 ## [2.13.2]
 
