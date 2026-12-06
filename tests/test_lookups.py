@@ -321,6 +321,77 @@ class TestRoutePipeline:
         assert result.airline_icao == "BAW"
         assert result.plane == "Airbus A320"
 
+    def test_complete_pair_from_lower_priority_replaces_single_end(self):
+        import utilities.lookups.routes as rs
+
+        # A half answer from the top of the chain: the newest observed
+        # leg for this callsign gave up only its origin (issue #161's
+        # AAL3082 - flyitalyadsb answered SJU with no destination).
+        first = MagicMock()
+        first.lookup_route.return_value = LookupResult.found(RouteInfo(origin="SJU"))
+        # A lower provider knows the whole pair (adsb.im: DFW->SJU).
+        second = MagicMock()
+        second.lookup_route.return_value = LookupResult.found(
+            RouteInfo(origin="DFW", destination="SJU", airline_icao="AAL")
+        )
+
+        result, _answered, hit = rs.run_route_pipeline(
+            self._ctx(), [("a", first), ("b", second)]
+        )
+
+        # The coherent pair replaced the half answer wholesale: the old
+        # rule would have grafted SJU onto DFW-SJU and drawn SJU->SJU.
+        assert result.origin == "DFW"
+        assert result.destination == "SJU"
+        assert result.airline_icao == "AAL"
+        assert hit == "b"
+
+    def test_pair_replacement_moves_the_names_with_the_pair(self):
+        import utilities.lookups.routes as rs
+
+        first = MagicMock()
+        first.lookup_route.return_value = LookupResult.found(
+            RouteInfo(origin="SJU", origin_name="Luis Munoz Marin International")
+        )
+        second = MagicMock()
+        second.lookup_route.return_value = LookupResult.found(
+            RouteInfo(
+                origin="DFW",
+                destination="SJU",
+                origin_name="Dallas Fort Worth International",
+                destination_name="Luis Munoz Marin International",
+            )
+        )
+
+        result, _answered, _hit = rs.run_route_pipeline(
+            self._ctx(), [("a", first), ("b", second)]
+        )
+
+        # Names belong to their endpoint codes - they move wholesale,
+        # never stay behind describing the wrong airport.
+        assert result.origin_name == "Dallas Fort Worth International"
+        assert result.destination_name == "Luis Munoz Marin International"
+
+    def test_single_end_still_fills_blanks_in_priority_order(self):
+        import utilities.lookups.routes as rs
+
+        first = MagicMock()
+        first.lookup_route.return_value = LookupResult.found(RouteInfo(origin="LHR"))
+        second = MagicMock()
+        second.lookup_route.return_value = LookupResult.found(
+            RouteInfo(destination="GLA")
+        )
+
+        result, _answered, hit = rs.run_route_pipeline(
+            self._ctx(), [("a", first), ("b", second)]
+        )
+
+        # No complete pair on offer: strict priority order applies - the
+        # first provider keeps its endpoint, the other fills the blank.
+        assert result.origin == "LHR"
+        assert result.destination == "GLA"
+        assert hit == "a"
+
     def test_not_found_continues_to_next_provider(self):
         import utilities.lookups.routes as rs
 
@@ -719,6 +790,33 @@ class TestGapFillBackoff:
         result = self._lookup("BAW123")
         assert result.destination == "GLA"
         adapter.lookup_route.assert_called_once()
+
+    def test_gapfill_complete_pair_replaces_cached_half_route(self, monkeypatch):
+        """A cached half-route yields to a provider's complete pair.
+
+        The cache row may hold half of a different leg of the same
+        callsign - keeping it would graft the new provider's endpoints
+        onto it (issue #161 drew SJU->SJU from exactly such a row).
+        """
+        import utilities.lookups.cache as rc
+        import utilities.lookups.routes as rs
+
+        monkeypatch.setattr(rs, "_gapfill_last_attempt", {})
+        adapter = MagicMock()
+        adapter.lookup_route.return_value = LookupResult.found(
+            RouteInfo(origin="DFW", destination="SJU", airline_icao="AAL")
+        )
+        monkeypatch.setattr(
+            rs, "resolve_chain", lambda cfg, chains: [("hexdb", adapter)]
+        )
+        self._seed()  # {"origin": "LHR"} - half of an older answer
+
+        result = self._lookup()
+
+        assert result.origin == "DFW"
+        assert result.destination == "SJU"
+        # The improved entry was re-cached.
+        assert rc.get("BAW123", rc.KIND_ROUTE)["origin"] == "DFW"
 
     def test_gapfill_gate_is_atomic_decision_and_record(self, monkeypatch):
         import utilities.lookups.routes as rs

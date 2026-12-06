@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   page now follow the configured "number separator" setting
 - The timestamps on the status, live-data, cached-data and logs pages
   now follow the "24 hour clock" setting
+- Route merging now prefers a provider that knows the whole journey
+  over a higher ranked provider that only knows half of it
 
 
 ## [2.13.1]

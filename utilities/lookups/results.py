@@ -214,6 +214,53 @@ class RouteInfo:
                 if value:
                     setattr(self, f.name, value)
 
+    # The fields that describe one airport pair.  When a pair moves
+    # between providers it must move as a whole - names describing the
+    # wrong endpoint are worse than blank names.  (Bare assignment: a
+    # dataclass treats this as a plain class attribute, not a field.)
+    _PAIR_FIELDS = (
+        "origin",
+        "destination",
+        "origin_name",
+        "destination_name",
+        "origin_municipality",
+        "destination_municipality",
+        "origin_country",
+        "destination_country",
+    )
+
+    def merge_preferring_complete_pair(self, update: RouteInfo) -> bool:
+        """Merge *update*; a complete airport pair outranks a single end.
+
+        A provider answer that identifies BOTH endpoints is a coherent
+        statement about one flight, and it may replace a half-answered
+        pair gathered from higher-priority providers: endpoints taken one
+        at a time can describe different legs of the same callsign, so
+        the pipeline grafts one leg's origin onto another leg's
+        destination and draws e.g. SJU->SJU (issue #161).  When *update*
+        carries both endpoints and self does not, the pair moves
+        wholesale - codes, names, municipalities, countries - so nothing
+        keyed to the old endpoint codes survives.  Every other field,
+        and every field when *update* offers at most one endpoint, keeps
+        ``merge_missing`` priority: higher-priority values are never
+        overwritten, blanks fill only.
+
+        Returns True when *update*'s complete pair replaced a
+        single-end pair, so callers crediting whoever supplied the route
+        can re-credit the pair's provider.
+        """
+        replaced = False
+        if (
+            update.origin
+            and update.destination
+            and not (self.origin and self.destination)
+        ):
+            for f in self._PAIR_FIELDS:
+                setattr(self, f, getattr(update, f))
+            replaced = True
+        self.merge_missing(update)
+        return replaced
+
     # -- Cache serialisation ------------------------------------------------
 
     def to_dict(self) -> dict:
