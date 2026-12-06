@@ -8,10 +8,15 @@ backed by the persistent callsign cache:
 1.  Persistent cache (``routes_cache.json``): miss entries (1 h) skip the
     provider chain entirely; positive entries seed the pipeline result.
 2.  Provider pipeline: each *enabled, configured, non-quarantined* provider
-    fills what it can.  Higher-priority results are never overwritten -
-    lower-priority providers only fill blanks (``RouteInfo.merge_missing``)
-    - and the pipeline stops as soon as the *flight-level* result is
-    complete (origin, destination, airline).  Airframe identity (type,
+    fills what it can.  A provider that answered with *both* endpoints
+    of the airport pair outranks a higher-priority provider's single end
+    - the whole pair is merged in at once, because endpoints gathered
+    one at a time can describe different legs of the same callsign.
+    Every other field keeps strict priority order: higher-priority
+    results are never overwritten, lower-priority providers only fill
+    blanks (``RouteInfo.merge_missing``) - and the pipeline stops as soon
+    as the *flight-level* result is complete (origin, destination,
+    airline).  Airframe identity (type,
     registration, operator) is deliberately not chased here: the mode-s
     aircraft pipeline owns it and caches it per airframe, so route
     providers are never re-queried just to fill airframe fields.  An
@@ -168,10 +173,18 @@ def run_route_pipeline(
 ) -> tuple[RouteInfo, bool, str]:
     """Walk *providers* in priority order, merging answers into one result.
 
+    A provider answer covering both airport endpoints is merged ahead of
+    priority - it replaces a single-end answer already gathered, and the
+    route's provenance moves with the pair.  Everything else is
+    fill-blanks only.
+
     Returns ``(result, all_answered, first_hit_pid)``.  ``all_answered`` is
     False when any provider was quarantined-skipped or answered
     UNAVAILABLE, or when a provider crashed - in those cases the pipeline's
     silence is not ground truth and must not be cached as a miss.
+    ``first_hit_pid`` is the provider credited with the route data: the
+    first to contribute, or - when a complete pair replaced an earlier
+    single end - the provider that supplied the pair.
     """
     result = RouteInfo()
     all_answered = True
@@ -201,8 +214,11 @@ def run_route_pipeline(
 
         if lookup.is_found:
             QUARANTINE.record_success(pid)
-            result.merge_missing(lookup.value)
-            if not first_hit and (result.origin or result.destination):
+            # A complete coherent pair from a lower-priority provider
+            # replaces a single-end answer - and the route's provenance
+            # moves with the pair.
+            replaced = result.merge_preferring_complete_pair(lookup.value)
+            if replaced or (not first_hit and (result.origin or result.destination)):
                 first_hit = pid
             if result.is_complete():
                 break
@@ -295,9 +311,11 @@ def _fill_cached_gaps(
     Back-off: the chain is re-walked at most once per
     ``GAPFILL_RETRY_SECONDS`` per callsign, so a route whose remaining gap
     can never be filled (no airline for a GA flight) costs one attempt an
-    hour rather than one per poll.  The result is only re-cached when the
-    merge actually improved the entry, so a poll that fills nothing costs
-    no cache write.
+    hour rather than one per poll.  A pipeline answer covering both
+    endpoints replaces the cached half-route wholesale - the same
+    pair-over-single-end rule the live pipeline applies.  The result is
+    only re-cached when the merge actually improved the entry, so a poll
+    that fills nothing costs no cache write.
     """
     if not _gapfill_gate(callsign):
         return result
@@ -306,7 +324,7 @@ def _fill_cached_gaps(
     pipeline_result, _answered, _hit = run_route_pipeline(
         ctx, resolve_chain(load_config(), ROUTES)
     )
-    result.merge_missing(pipeline_result)
+    result.merge_preferring_complete_pair(pipeline_result)
     if result.to_dict() != before:
         cache.put(callsign, _cacheable(result), kind=cache.KIND_ROUTE)
     return result
@@ -349,6 +367,9 @@ def lookup_route(
     if cached is None:
         # 2a. No cached entry - run the pipeline with full cache
         #     bookkeeping (positive write / stale fallback / miss write).
+        #     Feed prefill still outranks the pipeline: this boundary
+        #     stays merge_missing, so a provider's complete pair can
+        #     fill the feed's blanks but never displace its endpoints.
         result.merge_missing(
             _run_pipeline_with_cache(
                 ctx, callsign, resolve_route_providers(cfg or load_config())
