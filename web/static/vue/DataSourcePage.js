@@ -371,21 +371,21 @@ export default defineComponent({
 
               <template v-if="visibleFields(meta).length">
                 <li v-for="field in visibleFields(meta)" :key="field.key" class="list-group-item">
-                  <!-- Polling-rate row: number input flanked by a
-                       "Default (Ns)" restore button driven by the
-                       descriptor default.  type="button" keeps the
-                       settings form from submitting on click. -->
+                  <!-- Polling-rate row: label, input and the "Default
+                       (Ns)" restore button share one line; the button
+                       is type="button" so the settings form never
+                       submits on click. -->
                   <template v-if="field.key === 'polling_interval'">
-                    <label class="form-label small mb-1" :for="'providers-' + meta.id + '-' + field.key">
-                      {{ field.label }}
-                      <span v-if="field.required" class="text-danger">*</span>
-                    </label>
-                    <div class="d-flex gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                      <label class="form-label small mb-0 text-nowrap" :for="'providers-' + meta.id + '-' + field.key">
+                        {{ field.label }}
+                        <span v-if="field.required" class="text-danger">*</span>
+                      </label>
                       <input type="number" class="form-control form-control-sm"
                              :id="'providers-' + meta.id + '-' + field.key"
                              :name="'providers.' + meta.id + '.' + field.key"
                              v-model="settingsFor(meta.id)[field.key]"
-                             min="1" max="300" step="1" style="max-width:7rem" />
+                             min="1" max="300" step="1" style="width:5rem" />
                       <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0"
                               :disabled="isDefault(meta.id, field)"
                               :title="'Restore the default ' + field.default + ' second rate'"

@@ -220,7 +220,7 @@ def polling_fields(default_seconds: int) -> tuple[ConfigField, ...]:
     return (
         ConfigField(
             key=POLLING_INTERVAL_KEY,
-            label="Polling rate",
+            label="Polling (Seconds)",
             type="int",
             default=default_seconds,
             description=(f"Seconds between polls (default {default_seconds}s; 1-300)"),

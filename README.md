@@ -110,9 +110,9 @@ Once you have the URL, open the web UI and go to **Providers** → **Provider Se
 - Origin and destination airport codes are looked up via [adsbdb.com](https://api.adsbdb.com)
 - All position and altitude data comes from your receiver in real time
 - No rate limiting or API key required
-- Polling defaults to every 10 seconds; the provider card's **Polling rate**
-  setting (1-300s, with a button to restore the default) can drop that to
-  1s for near real-time updates on the display
+- Polling defaults to every 10 seconds; the provider card's
+  **Polling (Seconds)** setting (1-300s, with a button to restore the
+  default) can drop that to 1s for near real-time updates on the display
 
 ### Using OpenSky Network as your data source
 
