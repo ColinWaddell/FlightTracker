@@ -43,6 +43,7 @@ from flask import (
     url_for,
 )
 
+from assets.airlines.convert import icao_flight_to_iata
 from display import pulse_probe
 from display.rgbpanel import HARDWARE_MAPPINGS, PANEL_COLOUR_ORDERS
 from setup.configuration import CONFIG_PATH, PLATFORM_DATA_DIR, ROOT_PATH, Config
@@ -1845,6 +1846,9 @@ def cached_data():
             route_entries.append(
                 {
                     "callsign": row["key"],
+                    # The cache key is the ICAO callsign and the payload stores
+                    # no IATA flight number, so the IATA form is derived here.
+                    "iata_flight": icao_flight_to_iata(row["key"]) or "",
                     "plane": row["entry"].get("plane", ""),
                     "origin": row["entry"].get("origin", ""),
                     "destination": row["entry"].get("destination", ""),

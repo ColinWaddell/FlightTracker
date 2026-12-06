@@ -39,7 +39,8 @@
             <thead class="table-light">
               <tr>
                 <th scope="col" style="width:28px"><input type="checkbox" class="form-check-input form-check-sm" id="route-select-all" onclick="toggleAll('route-select-all','route-entry-cb')" /></th>
-                <th scope="col">Callsign</th>
+                <th scope="col">ICAO</th>
+                <th scope="col">IATA</th>
                 <th scope="col">Aircraft</th>
                 <th scope="col">Origin</th>
                 <th scope="col">Destination</th>
@@ -51,6 +52,7 @@
               <tr>
                 <td><input type="checkbox" class="form-check-input form-check-sm route-entry-cb" name="keys" value="{{ entry.callsign }}" /></td>
                 <td class="fw-semibold">{{ entry.callsign }}</td>
+                <td>{% if entry.iata_flight %}{{ entry.iata_flight }}{% else %}<span class="text-muted">&#8212;</span>{% endif %}</td>
                 <td>{{ entry.plane }}</td>
                 <td>{{ entry.origin }}{% if entry.origin_name %} <span class="text-muted small">{{ entry.origin_name }}</span>{% endif %}</td>
                 <td>{{ entry.destination }}{% if entry.destination_name %} <span class="text-muted small">{{ entry.destination_name }}</span>{% endif %}</td>

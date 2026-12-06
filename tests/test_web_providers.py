@@ -761,7 +761,11 @@ class TestCachedDataPage:
         html = client.get("/cached-data").get_data(as_text=True)
         assert "BAW123" in html
         assert "A320" in html
+        assert "BA123" in html  # IATA column is derived (BAW123 -> BA123)
         assert "ZZZ999" in html  # miss entries are listed too
+        # ZZZ999 has no airline mapping, so it renders as a dash rather
+        # than the ICAO callsign in the IATA column.
+        assert "&#8212;" in html
 
     def test_cached_at_honours_clock_setting(self, isolated_cache, fresh_config):
         """12-hour clock setting reaches the cached-data timestamps (#153)."""

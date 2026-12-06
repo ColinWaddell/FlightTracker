@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Route merging now prefers a provider that knows the whole journey
   over a higher ranked provider that only knows half of it
+- The cached data page now shows flights' ICAO callsigns alongside
+  their IATA flight numbers
 - Updated look-up tables
 
 
