@@ -69829,6 +69829,11 @@
     "municipality": "Grand Manan",
     "name": "Grand Manan Airport"
   },
+  "CCN3": {
+    "country_name": "Canada",
+    "municipality": "Combermere",
+    "name": "Negeek Lake Water Aerodrome"
+  },
   "CCN4": {
     "country_name": "Canada",
     "municipality": "Southgate",
@@ -131906,8 +131911,8 @@
   },
   "LFIL": {
     "country_name": "France",
-    "municipality": "",
-    "name": "Rion Des Landes Airfield"
+    "municipality": "Rion-des-Landes, Landes",
+    "name": "Rion des Landes Airfield"
   },
   "LFIM": {
     "country_name": "France",
@@ -131931,8 +131936,8 @@
   },
   "LFIT": {
     "country_name": "France",
-    "municipality": "",
-    "name": "Aérodrome de Toulouse Bourg-Saint-Bernard"
+    "municipality": "Bourg-Saint-Bernard, Haute-Garonne",
+    "name": "Toulouse - Bourg-Saint-Bernard Aerodrome"
   },
   "LFIV": {
     "country_name": "France",
@@ -198403,6 +198408,11 @@
     "country_name": "Brazil",
     "municipality": "Três Marias",
     "name": "Fazenda Simoneti Airstrip"
+  },
+  "SN1T": {
+    "country_name": "Brazil",
+    "municipality": "Igarapé-Miri",
+    "name": "Açaí Tapajós Heliport"
   },
   "SN1X": {
     "country_name": "Brazil",

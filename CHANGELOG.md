@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Route merging now prefers a provider that knows the whole journey
   over a higher ranked provider that only knows half of it
+- Updated look-up tables
 
 
 ## [2.13.2]

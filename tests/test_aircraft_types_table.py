@@ -28,8 +28,8 @@ SPOT_CHECKS = {
     "E190": "r",
     "AT76": "t",  # turboprops
     "DH8D": "t",
-    "C208": "t",  # Caravan: TP not bizjet
-    "TBM9": "t",  # TBM is a private turboprop, not a business jet
+    "C208": "g",  # Caravan: single-engine wake-L turboprop -> light bucket
+    "TBM9": "g",  # TBM: private single-engine wake-L TP -> light, not bizjet
     "B350": "t",  # King Air likewise
     "GLF5": "b",  # bizjets beat their wake category
     "GLEX": "b",
