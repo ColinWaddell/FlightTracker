@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   upper-case "Y" as after every other letter - the Y glyph leaves no
   trailing blank column of its own, so Sun Country-style flight numbers
   used to read as glued together
+- Each aircraft-monitoring provider's polling rate is now settable on its
+  card in the Data Source page (1-300s, defaulting to the shipped rate,
+  with a button to restore it) - a local tar1090 can poll every second
+  for near real-time updates
 
 ## [2.13.2]
 

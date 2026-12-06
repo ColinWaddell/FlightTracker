@@ -15,6 +15,7 @@ import logging
 from dataclasses import dataclass, field
 
 from utilities.lookups import ratelimit, usage
+from utilities.lookups.config import resolve_polling_interval
 from utilities.lookups.quarantine import QUARANTINE
 from utilities.lookups.registry import (
     FLIGHTS,
@@ -25,25 +26,11 @@ from utilities.lookups.registry import (
 
 logger = logging.getLogger(__name__)
 
-
-# Polling interval (seconds) associated with each flight provider.  Local
-# receivers refresh fastest; free public APIs are polled slowly as they
-# rate-limit.
-# Polling interval (seconds) associated with each flight provider.  Local
-# receivers refresh fastest; free public APIs are polled slowly as they
-# rate-limit (the community aggregators share a 1 request/second cap -
-# our 15s poll is trivially inside it).
-REFRESH_INTERVALS = {
-    "tar1090": 10,
-    "adsbfi": 15,
-    "adsblol": 15,
-    "airplaneslive": 15,
-    "flyitalyadsb": 15,  # keyed aggregator; free plan allows 30 calls/minute
-    "opensky": 22,
-    "fr24": 30,
-    "fr24api": 30,
-}
-
+# Fallback poll interval (seconds) when no flight provider is configured
+# or reads cleanly.  Each provider's own shipped rate - a local receiver
+# like tar1090 polls fast, public APIs slowly - lives in its descriptor
+# as the shared ``polling_interval`` field default (see
+# :mod:`utilities.lookups.config`), user-configurable in the settings UI.
 DEFAULT_REFRESH_INTERVAL = 30
 
 
@@ -152,11 +139,29 @@ def top_flight_provider() -> tuple[str | None, str | None]:
 
 
 def refresh_interval() -> int:
-    """Poll interval for the top enabled flight provider (seconds)."""
+    """Poll interval for the top enabled flight provider (seconds).
+
+    The provider's ``polling_interval`` setting wins - a user-configured
+    rate (1-300s, see :func:`utilities.lookups.config.resolve_polling_interval`)
+    that defaults to the shipped per-provider value.  Falls back to
+    :data:`DEFAULT_REFRESH_INTERVAL` when nothing is configured or the
+    config cannot be read; never raises.
+    """
     chain = _chain()
     if not chain:
         return DEFAULT_REFRESH_INTERVAL
-    return REFRESH_INTERVALS.get(chain[0][0], DEFAULT_REFRESH_INTERVAL)
+    pid, spec = chain[0][0], provider_spec(chain[0][0])
+    try:
+        from setup.configuration import Config
+
+        settings = Config.instance().provider_settings(pid)
+    except Exception:  # a config hiccup must not break the display loop
+        settings = None
+    return resolve_polling_interval(
+        spec.config if spec is not None else None,
+        settings,
+        DEFAULT_REFRESH_INTERVAL,
+    )
 
 
 def startup_check() -> bool:

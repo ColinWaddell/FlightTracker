@@ -453,7 +453,11 @@ def _parse_provider_settings(form, cfg) -> dict[str, dict]:
     providers actually present in the form are returned, so unrelated
     providers' settings are never touched by this form submission.
     """
-    from utilities.lookups.config import apply_submitted_settings
+    from utilities.lookups.config import (
+        POLLING_INTERVAL_KEY,
+        apply_submitted_settings,
+        resolve_polling_interval,
+    )
     from utilities.lookups.registry import PROVIDERS
 
     collected: dict[str, dict[str, str]] = {}
@@ -481,6 +485,14 @@ def _parse_provider_settings(form, cfg) -> dict[str, dict]:
         spec = PROVIDERS[pid]
         stored = cfg.provider_settings(pid)
         clean, _changed = apply_submitted_settings(spec.config, stored, fields)
+        # Polling rates self-heal at the door: 0/negative resolve to the
+        # shipped default and >300 clamps, so nothing outside the 1-300s
+        # band (see utilities.lookups.config.resolve_polling_interval)
+        # ever reaches the polling loop or the next settings render.
+        if spec.config.field(POLLING_INTERVAL_KEY) is not None:
+            clean[POLLING_INTERVAL_KEY] = resolve_polling_interval(
+                spec.config, clean, 0
+            )
         subtree[pid] = clean
     return subtree
 

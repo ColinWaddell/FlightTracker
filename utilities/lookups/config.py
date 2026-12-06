@@ -17,6 +17,7 @@ persistence; provider modules never read or write config files themselves.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from dataclasses import dataclass
 from typing import Any
@@ -79,11 +80,17 @@ class ConfigField:
         return cls(key=key, label=label, **kwargs)
 
     def as_dict_view(self) -> dict:
-        """JSON-safe descriptor for the web UI (values are added by the caller)."""
+        """JSON-safe descriptor for the web UI (values are added by the caller).
+
+        The default rides along so the renderer can offer a
+        restore-default affordance for editable numeric fields
+        (sensitive-field defaults are always "" - nothing is exposed).
+        """
         return {
             "key": self.key,
             "label": self.label,
             "type": self.type,
+            "default": self.default,
             "description": self.description,
             "required": self.required,
             "sensitive": self.sensitive,
@@ -181,6 +188,82 @@ def rate_limit_fields() -> tuple[ConfigField, ...]:
             description="0 = Unlimited calls",
         ),
     )
+
+
+# ---------------------------------------------------------------------------
+# Shared per-provider polling-rate field
+# ---------------------------------------------------------------------------
+
+# Settings key carrying a flight provider's poll interval (seconds).
+POLLING_INTERVAL_KEY = "polling_interval"
+
+# Allowed band for a user-chosen rate: 1s enables the "real time (ish)"
+# updates a local receiver (tar1090) refreshes its aircraft.json with,
+# while the ceiling keeps a typo from hammering a public feed.
+DEFAULT_POLLING_FLOOR = 1  # seconds; fastest allowed poll
+DEFAULT_POLLING_CEILING = 300  # seconds; slowest allowed poll
+
+
+def polling_fields(default_seconds: int) -> tuple[ConfigField, ...]:
+    """The shared polling-rate field appended to flight provider descriptors.
+
+    Declared once here and splatted into each flight-capable
+    ``providers/*/config.py`` descriptor with its shipped rate (the
+    interval ``lookups/flights.py`` used to hardcode), so defaults,
+    persistence, validation and the settings page rendering come for
+    free.  Routing-only providers never declare it.
+
+    * ``polling_interval`` - int, seconds between flight polls, default
+      *default_seconds* (the provider's shipped rate; 1-300 enforced by
+      :func:`resolve_polling_interval`).
+    """
+    return (
+        ConfigField(
+            key=POLLING_INTERVAL_KEY,
+            label="Polling (Seconds)",
+            type="int",
+            default=default_seconds,
+            description=(f"Seconds between polls (default {default_seconds}s; 1-300)"),
+        ),
+    )
+
+
+def resolve_polling_interval(
+    provider: ProviderConfig | None,
+    settings: Any,
+    fallback: int,
+) -> int:
+    """Resolve a provider's effective polling interval in seconds.
+
+    One rule for every stored/posted value:
+
+    * within ``1``-``300`` the user's value wins (above ``300`` clamps
+      to ``300``),
+    * missing, blank, non-numeric, zero or negative values fall back to
+      the provider's shipped descriptor default,
+    * a shipped default outside the band (should never happen) or a
+      config hiccup degrades to *fallback*.
+
+    Never raises - callers never arm the polling loop with garbage.
+    """
+    default = None
+    if provider is not None:
+        field = provider.field(POLLING_INTERVAL_KEY)
+        if field is not None:
+            with contextlib.suppress(TypeError, ValueError):
+                default = int(field.default)
+    raw = None
+    if isinstance(settings, dict):
+        raw = settings.get(POLLING_INTERVAL_KEY)
+    value = None
+    if raw is not None and not isinstance(raw, bool):
+        with contextlib.suppress(TypeError, ValueError):
+            value = int(raw)
+    if value is not None and value >= DEFAULT_POLLING_FLOOR:
+        return min(value, DEFAULT_POLLING_CEILING)
+    if default is not None and default >= DEFAULT_POLLING_FLOOR:
+        return min(default, DEFAULT_POLLING_CEILING)
+    return fallback
 
 
 # ---------------------------------------------------------------------------
