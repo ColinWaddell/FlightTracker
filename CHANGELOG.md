@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.13.3]
 
+- The settings sidebar only sticks to the top of the page when the
+  browser window is tall enough to show all of it, so entries like
+  Version stay reachable on short screens
 - Route merging now prefers a provider that knows the whole journey
   over a higher ranked provider that only knows half of it
 - The cached data page now shows flights' ICAO callsigns alongside
