@@ -102,12 +102,13 @@ class TestParseProviderSettings:
         subtree = _parse_provider_settings(form, cfg)
 
         # Cleaned settings include the descriptor defaults (the shared
-        # rate-limit fields ride every provider descriptor now).
+        # rate-limit and polling fields ride the flight descriptors now).
         assert subtree["opensky"] == {
             "client_id": "my-id",
             "client_secret": "S3CR3T",
             "api_limiting_enabled": False,
             "api_limit": 500,
+            "polling_interval": 22,
         }
 
     def test_sensitive_empty_string_clears_value(self):
@@ -144,7 +145,11 @@ class TestParseProviderSettings:
         # "nothing" is not a fr24 field, so it is dropped and the cleaned
         # subtree is just the descriptor defaults.
         subtree = _parse_provider_settings(form, cfg)
-        assert subtree["fr24"] == {"api_limiting_enabled": False, "api_limit": 500}
+        assert subtree["fr24"] == {
+            "api_limiting_enabled": False,
+            "api_limit": 500,
+            "polling_interval": 30,
+        }
 
     # Bool fields ride the hidden-false + checkbox pair the Vue page
     # submits (DOM order: hidden first, checkbox second) - the last
@@ -196,6 +201,46 @@ class TestParseProviderSettings:
         form = {"providers.adsbdb.api_limit": "1200"}
         subtree = _parse_provider_settings(form, cfg)
         assert subtree["adsbdb"]["api_limit"] == 1200
+
+    # Polling rates self-heal at the door (1-300s band; 0/negative/typed
+    # rubbish resolve to the shipped default) before anything is stored.
+
+    def test_polling_rate_within_band_round_trips(self):
+        from web.app import _parse_provider_settings
+
+        cfg = MagicMock()
+        cfg.provider_settings.return_value = {}
+        form = {"providers.tar1090.polling_interval": "2"}
+        subtree = _parse_provider_settings(form, cfg)
+        assert subtree["tar1090"]["polling_interval"] == 2
+
+    def test_polling_rate_clamps_to_ceiling(self):
+        from web.app import _parse_provider_settings
+
+        cfg = MagicMock()
+        cfg.provider_settings.return_value = {}
+        form = {"providers.tar1090.polling_interval": "900"}
+        subtree = _parse_provider_settings(form, cfg)
+        assert subtree["tar1090"]["polling_interval"] == 300
+
+    def test_polling_rate_zero_or_garbled_resolves_to_shipped_default(self):
+        from web.app import _parse_provider_settings
+
+        cfg = MagicMock()
+        cfg.provider_settings.return_value = {}
+        for value in ("-5", "0", "abc"):
+            form = {"providers.tar1090.polling_interval": value}
+            subtree = _parse_provider_settings(form, cfg)
+            assert subtree["tar1090"]["polling_interval"] == 10, value
+
+    def test_polling_rate_absent_keeps_stored_value(self):
+        from web.app import _parse_provider_settings
+
+        cfg = MagicMock()
+        cfg.provider_settings.return_value = {"polling_interval": 4}
+        form = {"providers.tar1090.url": "http://receiver/tar1090"}
+        subtree = _parse_provider_settings(form, cfg)
+        assert subtree["tar1090"]["polling_interval"] == 4
 
 
 # ---------------------------------------------------------------------------

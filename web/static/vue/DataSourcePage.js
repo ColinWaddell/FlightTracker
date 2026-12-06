@@ -119,7 +119,10 @@ export default defineComponent({
     // provider's descriptor.  They only matter while the global mode is
     // daily/monthly: with "none" both controls are hidden, and the
     // max-calls input is additionally gated on the provider's own
-    // checkbox.  (The keys are named here; the renderer below stays
+    // checkbox.  Flight providers also carry a polling_rate field
+    // (generated rows below), whose descriptor default is the provider's
+    // shipped rate and backs its "Default (Ns)" restore button.
+    // (The keys are named here; the renderer below stays
     // descriptor-driven for everything else.)
     function rateLimitActive() {
       return props.store.config.api_limit_mode !== "none";
@@ -127,6 +130,17 @@ export default defineComponent({
 
     function providerRateLimitOn(pid) {
       return !!settingsFor(pid).api_limiting_enabled;
+    }
+
+    // Polling-rate row: "Default (Ns)" restores the provider's shipped
+    // rate from its descriptor; the value only persists when the form is
+    // saved, like every other field.
+    function isDefault(pid, field) {
+      return Number(settingsFor(pid)[field.key]) === Number(field.default);
+    }
+
+    function restoreDefault(pid, field) {
+      settingsFor(pid)[field.key] = field.default;
     }
 
     // The max-calls label mirrors the global mode ("Max daily API calls"
@@ -190,6 +204,8 @@ export default defineComponent({
       moveList,
       providerName,
       settingsFor,
+      isDefault,
+      restoreDefault,
       visibleFields,
       fieldLabel,
       rateLimitActive,
@@ -355,6 +371,36 @@ export default defineComponent({
 
               <template v-if="visibleFields(meta).length">
                 <li v-for="field in visibleFields(meta)" :key="field.key" class="list-group-item">
+                  <!-- Polling-rate row: number input flanked by a
+                       "Default (Ns)" restore button driven by the
+                       descriptor default.  type="button" keeps the
+                       settings form from submitting on click. -->
+                  <template v-if="field.key === 'polling_interval'">
+                    <label class="form-label small mb-1" :for="'providers-' + meta.id + '-' + field.key">
+                      {{ field.label }}
+                      <span v-if="field.required" class="text-danger">*</span>
+                    </label>
+                    <div class="d-flex gap-2">
+                      <input type="number" class="form-control form-control-sm"
+                             :id="'providers-' + meta.id + '-' + field.key"
+                             :name="'providers.' + meta.id + '.' + field.key"
+                             v-model="settingsFor(meta.id)[field.key]"
+                             min="1" max="300" step="1" style="max-width:7rem" />
+                      <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0"
+                              :disabled="isDefault(meta.id, field)"
+                              :title="'Restore the default ' + field.default + ' second rate'"
+                              @click="restoreDefault(meta.id, field)">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>Default ({{ field.default }}s)
+                      </button>
+                    </div>
+                    <div class="form-text text-muted small mt-1">
+                      Seconds between polls. The default for this provider is
+                      {{ field.default }}s - recommended unless your source updates
+                      faster (a local receiver like tar1090 can poll every second;
+                      keep public feeds at 15s or more).
+                    </div>
+                  </template>
+                  <template v-else>
                   <label v-if="field.type !== 'bool'" class="form-label small mb-1" :for="'providers-' + meta.id + '-' + field.key">
                     {{ fieldLabel(meta, field) }}
                     <span v-if="field.required" class="text-danger">*</span>
@@ -404,6 +450,7 @@ export default defineComponent({
                        v-if="field.description && field.type !== 'password' && field.type !== 'int' && field.type !== 'bool'">
                     {{ field.description }}
                   </div>
+                  </template>
                 </li>
               </template>
               <li v-else-if="!meta.fields.length" class="list-group-item small fst-italic text-muted">

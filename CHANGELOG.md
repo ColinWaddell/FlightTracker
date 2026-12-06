@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   page now follow the configured "number separator" setting
 - The timestamps on the status, live-data, cached-data and logs pages
   now follow the "24 hour clock" setting
+- Each aircraft-monitoring provider's polling rate is now settable on its
+  card in the Data Source page (1-300s, defaulting to the shipped rate,
+  with a button to restore it) - a local tar1090 can poll every second
+  for near real-time updates
 
 
 ## [2.13.1]

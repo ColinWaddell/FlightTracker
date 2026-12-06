@@ -2169,3 +2169,240 @@ class TestRateLimitGating:
         adapter.ping.assert_called_once()
         # The probe did not count against the provider's limit.
         assert rr._conn is None
+
+
+# ---------------------------------------------------------------------------
+# Per-provider polling rate
+# ---------------------------------------------------------------------------
+
+
+class TestPollingDescriptors:
+    """The shared polling_interval field on flight provider descriptors."""
+
+    # The shipped rates (formerly flights.REFRESH_INTERVALS), now the
+    # descriptor defaults.  Pinned here so a silent drift shows up red.
+    SHIPPED_RATES = {
+        "tar1090": 10,
+        "adsbfi": 15,
+        "adsblol": 15,
+        "airplaneslive": 15,
+        "flyitalyadsb": 15,
+        "opensky": 22,
+        "fr24": 30,
+        "fr24api": 30,
+    }
+
+    def test_every_flight_provider_declares_polling_rate(self):
+        from utilities.lookups.registry import PROVIDERS
+
+        assert len(PROVIDERS) == 14
+        for pid, spec in PROVIDERS.items():
+            field = spec.config.field("polling_interval")
+            if "flights" in spec.capabilities:
+                assert field is not None, pid
+                assert field.type == "int", pid
+                assert field.default == self.SHIPPED_RATES[pid], pid
+            else:
+                assert field is None, pid
+
+    def test_polling_defaults_fill_on_validation(self):
+        from utilities.lookups.config import validate_provider_settings
+        from utilities.lookups.registry import PROVIDERS
+
+        for pid, rate in self.SHIPPED_RATES.items():
+            clean, warnings = validate_provider_settings(PROVIDERS[pid].config, {})
+            assert clean["polling_interval"] == rate, pid
+            assert not warnings, pid
+
+    def test_existing_subtree_gains_polling_rate_without_migration(self):
+        from utilities.lookups.config import validate_provider_settings
+        from utilities.lookups.registry import provider_spec
+
+        clean, warnings = validate_provider_settings(
+            provider_spec("tar1090").config, {"url": "http://receiver/tar1090"}
+        )
+        assert not warnings
+        assert clean["url"] == "http://receiver/tar1090"
+        assert clean["polling_interval"] == 10
+        assert clean["api_limiting_enabled"] is False
+
+    def test_descriptor_view_carries_default_for_the_ui(self):
+        from utilities.lookups.registry import provider_spec
+
+        field = provider_spec("tar1090").config.field("polling_interval")
+        view = field.as_dict_view()
+        assert view["default"] == 10
+
+
+class _PollingConfig:
+    """Config stand-in: provider_settings() over a plain subtree."""
+
+    def __init__(self, settings=None):
+        self._settings = settings or {}
+
+    def provider_settings(self, pid):
+        return dict(self._settings.get(pid, {}))
+
+
+class TestResolvePollingInterval:
+    """The one band rule every stored / posted rate passes through."""
+
+    def _tar1090(self):
+        from utilities.lookups.registry import provider_spec
+
+        return provider_spec("tar1090").config
+
+    def test_user_value_wins_within_the_band(self):
+        from utilities.lookups.config import resolve_polling_interval
+
+        assert (
+            resolve_polling_interval(self._tar1090(), {"polling_interval": 3}, 30) == 3
+        )
+        assert (
+            resolve_polling_interval(
+                self._tar1090(), {"polling_interval": "7"}, 30
+            )  # post-validation leftovers arrive as strings too
+            == 7
+        )
+        assert (
+            resolve_polling_interval(self._tar1090(), {"polling_interval": 300}, 30)
+            == 300
+        )
+
+    def test_above_ceiling_clamps_down(self):
+        from utilities.lookups.config import resolve_polling_interval
+
+        assert (
+            resolve_polling_interval(self._tar1090(), {"polling_interval": 301}, 30)
+            == 300
+        )
+        assert (
+            resolve_polling_interval(self._tar1090(), {"polling_interval": 900}, 30)
+            == 300
+        )
+
+    def test_missing_zero_negative_and_garbled_use_the_shipped_default(self):
+        from utilities.lookups.config import resolve_polling_interval
+
+        tar1090 = self._tar1090()
+        cases = (
+            {},
+            {"polling_interval": None},
+            {"polling_interval": ""},
+            {"polling_interval": 0},
+            {"polling_interval": -5},
+            {"polling_interval": "abc"},
+        )
+        for settings in cases:
+            assert resolve_polling_interval(tar1090, settings, 30) == 10, settings
+
+    def test_booleans_never_arm_a_one_second_poll(self):
+        from utilities.lookups.config import resolve_polling_interval
+
+        assert (
+            resolve_polling_interval(self._tar1090(), {"polling_interval": True}, 30)
+            == 10
+        )
+
+    def test_no_descriptor_field_falls_back(self):
+        from utilities.lookups.config import resolve_polling_interval
+        from utilities.lookups.registry import provider_spec
+
+        assert resolve_polling_interval(provider_spec("hexdb").config, {}, 30) == 30
+        assert resolve_polling_interval(None, {}, 30) == 30
+
+
+class TestRefreshInterval:
+    """utilities.lookups.flights.refresh_interval - the effective rate."""
+
+    def _patch(self, monkeypatch, providers, settings=None, broken=False):
+        import setup.configuration as sc
+        import utilities.lookups.flights as fs
+
+        if broken:
+
+            def _raise(*args, **kwargs):
+                raise RuntimeError("config unavailable")
+
+            monkeypatch.setattr(sc.Config, "instance", classmethod(_raise))
+        else:
+            cfg = _PollingConfig(settings)
+            monkeypatch.setattr(sc.Config, "instance", classmethod(lambda cls: cfg))
+        monkeypatch.setattr(fs, "_chain", lambda: providers)
+
+    def test_shipped_default_when_untouched(self, monkeypatch):
+        import utilities.lookups.flights as fs
+
+        self._patch(monkeypatch, [("tar1090", MagicMock())])
+        assert fs.refresh_interval() == 10
+
+    def test_aggregator_shipped_default(self, monkeypatch):
+        import utilities.lookups.flights as fs
+
+        self._patch(monkeypatch, [("adsbfi", MagicMock())])
+        assert fs.refresh_interval() == 15
+
+    def test_user_override_wins(self, monkeypatch):
+        import utilities.lookups.flights as fs
+
+        self._patch(
+            monkeypatch,
+            [("tar1090", MagicMock())],
+            settings={"tar1090": {"polling_interval": 2}},
+        )
+        assert fs.refresh_interval() == 2
+
+    def test_one_second_is_allowed_for_local_receivers(self, monkeypatch):
+        import utilities.lookups.flights as fs
+
+        self._patch(
+            monkeypatch,
+            [("tar1090", MagicMock())],
+            settings={"tar1090": {"polling_interval": 1}},
+        )
+        assert fs.refresh_interval() == 1
+
+    def test_ceiling_clamps_slow_rates(self, monkeypatch):
+        import utilities.lookups.flights as fs
+
+        self._patch(
+            monkeypatch,
+            [("tar1090", MagicMock())],
+            settings={"tar1090": {"polling_interval": 900}},
+        )
+        assert fs.refresh_interval() == 300
+
+    def test_zero_and_garbled_values_fall_back_to_shipped(self, monkeypatch):
+        import utilities.lookups.flights as fs
+
+        self._patch(
+            monkeypatch,
+            [("tar1090", MagicMock())],
+            settings={"tar1090": {"polling_interval": "abc"}},
+        )
+        assert fs.refresh_interval() == 10
+
+        self._patch(
+            monkeypatch,
+            [("tar1090", MagicMock())],
+            settings={"tar1090": {"polling_interval": 0}},
+        )
+        assert fs.refresh_interval() == 10
+
+    def test_unreadable_config_falls_back(self, monkeypatch):
+        import utilities.lookups.flights as fs
+
+        self._patch(monkeypatch, [("tar1090", MagicMock())], broken=True)
+        assert fs.refresh_interval() == 10
+
+    def test_non_flight_provider_falls_back(self, monkeypatch):
+        import utilities.lookups.flights as fs
+
+        self._patch(monkeypatch, [("hexdb", MagicMock())])
+        assert fs.refresh_interval() == 30
+
+    def test_no_providers_falls_back(self, monkeypatch):
+        import utilities.lookups.flights as fs
+
+        self._patch(monkeypatch, [])
+        assert fs.refresh_interval() == 30

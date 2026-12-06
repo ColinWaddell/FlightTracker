@@ -97,3 +97,29 @@ The editor's key/description/starting-colour rows come from `THEME_COLOUR_INFO` 
 TestThemeColourInfo), `tests/test_configuration.py` (TestColourThemeMigration,
 TestCustomColourThemes), `tests/test_web_providers.py` (TestParseCustomColourThemes).
 
+
+### Verifying the settings-page Vue UI without a drivable browser
+
+**Context:** The Data Source / settings UI (`web/static/vue/*.js`) renders
+client-side from the Jinja-injected `window.FT_CONFIG` /
+`window.FT_PAGE_DATA` payload in `web/templates/settings.html`; UI changes
+normally get checked in the OpenChamber browser panel.
+
+**Finding:** When OpenChamber runs as a browser tab (desktop app absent) the
+panel is display-only - pages can be opened but not driven, so no click/save
+round-trip is possible. The settings payload is still fully checkable
+server-side: log in through `app.test_client()`, then read the rendered
+`providersMeta:` and `window.FT_CONFIG = {...}` lines (each Jinja `| tojson`
+value lands on its own single line) and parse the trailing comma off them.
+This confirmed #166's polling-rate descriptors (field present/absent per
+capability, shipped defaults, self-filled settings subtree) without a
+browser. `node --input-type=module --check` over the ESM Vue page catches
+template-literal/structure errors in the same pass.
+
+**Action:** Don't reach for browser automation for settings-UI verification by
+default - assert on the payload plus a module-parse check, keep interactive
+click-through for the desktop-app client. New per-provider fields need no UI
+change beyond special-case rows (the renderer is descriptor-driven).
+
+**Evidence:** #166 polling-rate work; `/tmp/opencode` render-check pattern
+(login -> payload assertions); `web/templates/settings.html` payload lines.

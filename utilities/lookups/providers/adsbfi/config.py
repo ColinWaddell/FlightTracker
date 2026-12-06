@@ -8,7 +8,7 @@ adapter wiring and startup probe from these.
 
 from __future__ import annotations
 
-from utilities.lookups.config import ProviderConfig, rate_limit_fields
+from utilities.lookups.config import ProviderConfig, polling_fields, rate_limit_fields
 
 PROVIDER = ProviderConfig(
     id="adsbfi",
@@ -18,5 +18,5 @@ PROVIDER = ProviderConfig(
     ),
     capabilities=("flights",),
     live_fields=("squawk",),
-    fields=rate_limit_fields(),
+    fields=(*rate_limit_fields(), *polling_fields(15)),
 )

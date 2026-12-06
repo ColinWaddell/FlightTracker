@@ -8,7 +8,7 @@ adapter wiring and startup probe from these.
 
 from __future__ import annotations
 
-from utilities.lookups.config import ProviderConfig, rate_limit_fields
+from utilities.lookups.config import ProviderConfig, polling_fields, rate_limit_fields
 
 PROVIDER = ProviderConfig(
     id="fr24",
@@ -20,5 +20,5 @@ PROVIDER = ProviderConfig(
     # against 1,200+ live aircraft across two FlightRadarAPI versions).
     # Squawk is only available from FR24's paid api (the "fr24api"
     # provider, which maps the response's "sqr" field).
-    fields=rate_limit_fields(),
+    fields=(*rate_limit_fields(), *polling_fields(30)),
 )
