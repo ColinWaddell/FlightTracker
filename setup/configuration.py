@@ -349,7 +349,7 @@ DEFAULTS: dict[str, Any] = {
         "opensky": {"client_id": "", "client_secret": ""},
         "tar1090": {"url": ""},
         "adsbfi": {},
-        "adsblol": {},
+        "adsblol": {"api_key": ""},
         "airplaneslive": {},
         "adsbim": {},
         "hexdb": {},

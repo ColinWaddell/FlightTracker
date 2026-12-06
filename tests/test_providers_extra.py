@@ -158,6 +158,40 @@ class TestFlightAggregators:
 
 
 # ---------------------------------------------------------------------------
+# ADSB.lol optional API key (#158) - keyed session requests, descriptor
+# contract (the key is optional, so the provider stays configured blank)
+# ---------------------------------------------------------------------------
+
+
+class TestAdsbLolApiKey:
+    def test_session_carries_key_when_set(self):
+        import utilities.lookups.providers.adsblol.flights as adsblol
+
+        provider = adsblol.FlightProvider({"api_key": " spaced_key "})
+
+        assert provider._session.headers["X-Api-Key"] == "spaced_key"
+
+    def test_no_key_header_when_unset(self):
+        import utilities.lookups.providers.adsblol.flights as adsblol
+
+        provider = adsblol.FlightProvider({})
+
+        assert "X-Api-Key" not in provider._session.headers
+
+
+class TestAdsbLolCatalogue:
+    def test_config_defaults(self):
+        from utilities.lookups.registry import provider_spec
+
+        descriptor = provider_spec("adsblol").config
+
+        assert descriptor.defaults()["api_key"] == ""
+        # The key is optional: blank keeps the provider fully configured.
+        assert descriptor.missing_required({}) == []
+        assert "api_key" in [f.key for f in descriptor.sensitive_fields()]
+
+
+# ---------------------------------------------------------------------------
 # ADSB.im routeset route provider
 # ---------------------------------------------------------------------------
 

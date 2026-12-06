@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   over a higher ranked provider that only knows half of it
 - The cached data page now shows flights' ICAO callsigns alongside
   their IATA flight numbers
+- ADSB.lol accepts an optional free API key that raises its request
+  limits
 - Updated look-up tables
 
 
