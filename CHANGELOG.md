@@ -4,6 +4,15 @@ All notable changes to FlightTracker are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Fixed
+
+- The callsign space option now draws the same gap width after an
+  upper-case "Y" as after every other letter - the Y glyph leaves no
+  trailing blank column of its own, so Sun Country-style flight numbers
+  used to read as glued together
+
 ## [2.13.2]
 
 - Custom colour themed
