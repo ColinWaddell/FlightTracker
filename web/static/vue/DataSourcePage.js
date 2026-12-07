@@ -385,7 +385,7 @@ export default defineComponent({
                              :id="'providers-' + meta.id + '-' + field.key"
                              :name="'providers.' + meta.id + '.' + field.key"
                              v-model="settingsFor(meta.id)[field.key]"
-                             min="1" max="300" step="1" style="width:5rem" />
+                             min="0.5" max="300" step="any" style="width:5rem" />
                       <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0"
                               :disabled="isDefault(meta.id, field)"
                               :title="'Restore the default ' + field.default + ' second rate'"

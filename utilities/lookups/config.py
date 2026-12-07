@@ -197,10 +197,10 @@ def rate_limit_fields() -> tuple[ConfigField, ...]:
 # Settings key carrying a flight provider's poll interval (seconds).
 POLLING_INTERVAL_KEY = "polling_interval"
 
-# Allowed band for a user-chosen rate: 1s enables the "real time (ish)"
-# updates a local receiver (tar1090) refreshes its aircraft.json with,
-# while the ceiling keeps a typo from hammering a public feed.
-DEFAULT_POLLING_FLOOR = 1  # seconds; fastest allowed poll
+# Allowed band for a user-chosen rate: fractional seconds are allowed so
+# a fast local feed can be polled twice a second (0.5), while the
+# ceiling keeps a typo from hammering a public feed.
+DEFAULT_POLLING_FLOOR = 0.5  # seconds; fastest allowed poll (two a second)
 DEFAULT_POLLING_CEILING = 300  # seconds; slowest allowed poll
 
 
@@ -213,17 +213,19 @@ def polling_fields(default_seconds: int) -> tuple[ConfigField, ...]:
     persistence, validation and the settings page rendering come for
     free.  Routing-only providers never declare it.
 
-    * ``polling_interval`` - int, seconds between flight polls, default
-      *default_seconds* (the provider's shipped rate; 1-300 enforced by
-      :func:`resolve_polling_interval`).
+    * ``polling_interval`` - float, seconds between flight polls,
+      default *default_seconds* (the provider's shipped rate;
+      0.5-300 enforced by :func:`resolve_polling_interval`).
     """
     return (
         ConfigField(
             key=POLLING_INTERVAL_KEY,
             label="Polling (Seconds)",
-            type="int",
+            type="float",
             default=default_seconds,
-            description=(f"Seconds between polls (default {default_seconds}s; 1-300)"),
+            description=(
+                f"Seconds between polls (default {default_seconds}s; 0.5-300)"
+            ),
         ),
     )
 
@@ -232,15 +234,16 @@ def resolve_polling_interval(
     provider: ProviderConfig | None,
     settings: Any,
     fallback: int,
-) -> int:
+) -> float:
     """Resolve a provider's effective polling interval in seconds.
 
     One rule for every stored/posted value:
 
-    * within ``1``-``300`` the user's value wins (above ``300`` clamps
-      to ``300``),
-    * missing, blank, non-numeric, zero or negative values fall back to
-      the provider's shipped descriptor default,
+    * within ``0.5``-``300`` the user's value wins (decimals allowed, so
+      ``0.5`` polls twice a second; above ``300`` clamps to ``300``),
+    * missing, blank, non-numeric, zero, negative or sub-floor values
+      (below ``0.5``) fall back to the provider's shipped descriptor
+      default,
     * a shipped default outside the band (should never happen) or a
       config hiccup degrades to *fallback*.
 
@@ -251,14 +254,14 @@ def resolve_polling_interval(
         field = provider.field(POLLING_INTERVAL_KEY)
         if field is not None:
             with contextlib.suppress(TypeError, ValueError):
-                default = int(field.default)
+                default = float(field.default)
     raw = None
     if isinstance(settings, dict):
         raw = settings.get(POLLING_INTERVAL_KEY)
     value = None
     if raw is not None and not isinstance(raw, bool):
         with contextlib.suppress(TypeError, ValueError):
-            value = int(raw)
+            value = float(raw)
     if value is not None and value >= DEFAULT_POLLING_FLOOR:
         return min(value, DEFAULT_POLLING_CEILING)
     if default is not None and default >= DEFAULT_POLLING_FLOOR:

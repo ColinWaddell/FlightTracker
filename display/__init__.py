@@ -60,9 +60,9 @@ def build_display_class():
     REFRESH_INTERVAL = refresh_interval()
     _pid, source_name = top_flight_provider()
     logger.info(
-        "Flight provider: %s, refresh every %ds",
+        "Flight provider: %s, refresh every %ss",
         source_name or "<none configured>",
-        REFRESH_INTERVAL,
+        f"{REFRESH_INTERVAL:g}",
     )
 
     if cfg.loading_indicator == "gpio":
