@@ -1009,7 +1009,8 @@ def _status_page_data() -> dict:
             "last_updated_fmt": _format_last_updated_value(overhead.last_updated),
             "error": overhead.error,
             "empty": overhead.data_is_empty,
-            "refresh_interval": refresh_interval(),
+            # :g drops the trailing .0 whole rates would otherwise show.
+            "refresh_interval": f"{refresh_interval():g}",
             "last_fetch": last_fetch,
         },
         "system": _system_telemetry(),

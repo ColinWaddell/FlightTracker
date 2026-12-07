@@ -202,7 +202,7 @@ class TestParseProviderSettings:
         subtree = _parse_provider_settings(form, cfg)
         assert subtree["adsbdb"]["api_limit"] == 1200
 
-    # Polling rates self-heal at the door (1-300s band; 0/negative/typed
+    # Polling rates self-heal at the door (0.5-300s band; 0/negative/typed
     # rubbish resolve to the shipped default) before anything is stored.
 
     def test_polling_rate_within_band_round_trips(self):
@@ -213,6 +213,16 @@ class TestParseProviderSettings:
         form = {"providers.tar1090.polling_interval": "2"}
         subtree = _parse_provider_settings(form, cfg)
         assert subtree["tar1090"]["polling_interval"] == 2
+
+    def test_polling_rate_accepts_decimals(self):
+        from web.app import _parse_provider_settings
+
+        cfg = MagicMock()
+        cfg.provider_settings.return_value = {}
+        for value, expected in (("0.5", 0.5), ("1.5", 1.5), ("2.25", 2.25)):
+            form = {"providers.tar1090.polling_interval": value}
+            subtree = _parse_provider_settings(form, cfg)
+            assert subtree["tar1090"]["polling_interval"] == expected, value
 
     def test_polling_rate_clamps_to_ceiling(self):
         from web.app import _parse_provider_settings

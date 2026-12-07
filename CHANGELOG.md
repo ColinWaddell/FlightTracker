@@ -21,9 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   trailing blank column of its own, so Sun Country-style flight numbers
   used to read as glued together
 - Each aircraft-monitoring provider's polling rate is now settable on its
-  card in the Data Source page (1-300s, defaulting to the shipped rate,
-  with a button to restore it) - a local tar1090 can poll every second
-  for near real-time updates
+  card in the Data Source page (0.5-300 seconds, decimals allowed, so
+  0.5 polls twice a second; defaulting to the shipped rate with a
+  button to restore it) - a local tar1090 can poll every second for
+  near real-time updates
 
 ## [2.13.2]
 

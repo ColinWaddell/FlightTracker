@@ -2298,7 +2298,7 @@ class TestPollingDescriptors:
             field = spec.config.field("polling_interval")
             if "flights" in spec.capabilities:
                 assert field is not None, pid
-                assert field.type == "int", pid
+                assert field.type == "float", pid
                 assert field.default == self.SHIPPED_RATES[pid], pid
             else:
                 assert field is None, pid
@@ -2357,6 +2357,14 @@ class TestResolvePollingInterval:
             resolve_polling_interval(self._tar1090(), {"polling_interval": 3}, 30) == 3
         )
         assert (
+            resolve_polling_interval(self._tar1090(), {"polling_interval": 0.5}, 30)
+            == 0.5
+        )
+        assert (
+            resolve_polling_interval(self._tar1090(), {"polling_interval": 1.5}, 30)
+            == 1.5
+        )
+        assert (
             resolve_polling_interval(
                 self._tar1090(), {"polling_interval": "7"}, 30
             )  # post-validation leftovers arrive as strings too
@@ -2389,6 +2397,7 @@ class TestResolvePollingInterval:
             {"polling_interval": ""},
             {"polling_interval": 0},
             {"polling_interval": -5},
+            {"polling_interval": 0.4},  # below the twice-a-second floor
             {"polling_interval": "abc"},
         )
         for settings in cases:
@@ -2439,6 +2448,16 @@ class TestRefreshInterval:
 
         self._patch(monkeypatch, [("adsbfi", MagicMock())])
         assert fs.refresh_interval() == 15
+
+    def test_half_second_override_polls_twice_a_second(self, monkeypatch):
+        import utilities.lookups.flights as fs
+
+        self._patch(
+            monkeypatch,
+            [("tar1090", MagicMock())],
+            settings={"tar1090": {"polling_interval": 0.5}},
+        )
+        assert fs.refresh_interval() == 0.5
 
     def test_user_override_wins(self, monkeypatch):
         import utilities.lookups.flights as fs
