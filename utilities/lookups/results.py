@@ -291,6 +291,12 @@ class FlightQuery:
     # chains.  Unclassified records always pass - the Unknown checkbox is
     # applied at the display layer.  None (default) = filter off.
     allowed_body_types: frozenset[str] | None = None
+    # Surface-range cap from the observer in km.  Simple location mode
+    # derives it from the search radius so the distance shown by
+    # {distance_to_home} never exceeds what the user configured (issue
+    # #167).  Advanced mode leaves it None - the hand-drawn box corners
+    # are authoritative.  None (default) = no range cap.
+    max_distance_km: float | None = None
 
 
 @dataclass

@@ -229,6 +229,10 @@ def _run_location(args: argparse.Namespace) -> int:
         min_altitude_m=cfg.flight_min_altitude,
         max_altitude_m=cfg.flight_max_altitude,
         max_results=cfg.max_flight_lookup,
+        # Mirrors Overhead.grab_data_impl - see #167.
+        max_distance_km=(
+            cfg.flight_radius if cfg.flight_location_mode == "simple" else None
+        ),
     )
     outcome = flights.fetch_flights(query)
     header = {

@@ -69,8 +69,13 @@ class Flight:
     # per-poll live data, not identity and not route info; the custom
     # scroller omits it when empty.
     squawk: str = ""
-    # km from the observer, computed at fetch time; 0 = unknown
+    # km from the observer, measured on the ground, computed at fetch
+    # time; 0 = unknown
     distance_to_home: float = 0
+    # Straight-line (slant-range) km from the observer, altitude included,
+    # computed at fetch time; 0 = unknown.  Companion to distance_to_home,
+    # which measures the map distance at the observer's altitude.
+    distance_to_home_slant: float = 0
     # Degrees clockwise from true north, measured at the observer and
     # pointing toward the aircraft, computed at fetch time.  None = unknown:
     # 0 is a real bearing (due north) so it cannot double as the "no data"

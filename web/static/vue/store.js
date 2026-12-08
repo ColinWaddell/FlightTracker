@@ -57,7 +57,12 @@ export const TEMPLATE_FIELDS = [
   { name: "vertical_speed", label: "Vertical speed", units: "fpm, ms" },
   {
     name: "distance_to_home",
-    label: "Distance from observer",
+    label: "Distance from observer, measured on the ground",
+    units: "km, m, ft, miles/mi, nautical miles: nm (aliases: knots, knts) - default: Height and Distance setting (m -> km, ft -> ft)",
+  },
+  {
+    name: "distance_to_home_slant",
+    label: "Straight-line distance from observer (altitude included)",
     units: "km, m, ft, miles/mi, nautical miles: nm (aliases: knots, knts) - default: Height and Distance setting (m -> km, ft -> ft)",
   },
   {

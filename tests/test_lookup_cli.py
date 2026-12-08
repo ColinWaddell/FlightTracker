@@ -368,6 +368,10 @@ class _FakeConfig:
         return self.data.get("flight_max_altitude", 12000.0)
 
     @property
+    def flight_location_mode(self):
+        return self.data.get("flight_location_mode", "simple")
+
+    @property
     def max_flight_lookup(self):
         return self.data.get("max_flight_lookup", 8)
 
