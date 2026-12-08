@@ -64,6 +64,46 @@ would send 12.5 to 12.
 **Evidence:** `tests/test_custom_details.py` distance tests; docs/agent note written
 on the same `fix/155-distance-display-rounding` commit.
 
+### The search radius is a surface-distance cap, not the zone box
+
+**Context:** Simple-mode flight zone (`setup/configuration.py` `zone_home`),
+flight-provider filtering (`utilities/lookups/providers/**/flights.py`), and the
+observer-distance fields (`utilities/overhead_utilities.py`, `Overhead._to_flight`).
+
+**Finding:** `flight_radius` derives a square bounding box whose half-side equals
+the radius on both axes, and `in_zone()` is only that box - so corner aircraft sat
+up to root-two times the radius away on the ground (3.7 mi at a "2.6 mi" radius,
+issue #167), while the settings map draws a circle. Since the #167 fix the radius
+is also enforced as a surface-distance cap: `in_radius()` runs after `in_zone()`
+in every provider fetch loop (tar1090, aggregator base, fr24api, opensky) using
+`FlightQuery.max_distance_km`, which `Overhead.grab_data_impl` sets for simple
+mode only - advanced (hand-drawn box) mode passes None and its corners stay
+authoritative.
+
+**Reason:** Two observer-distance metrics exist by design. The surface metric
+`ground_distance_from_home` drives the radius cap and `{distance_to_home}`, so
+the displayed number can never exceed the radius and agrees with the drawn
+circle; `distance_from_home` (slant range - haversine ground leg hypot'd with
+the altitude leg) is kept for `{distance_to_home_slant}` only. Altitude
+deliberately plays no part in the cap: a plane straight overhead is 0 away in
+surface terms even at cruise. Never fake the surface metric by calling the slant
+function with alt=0 - for observers above sea level (`home[2]` beyond
+`EARTH_RADIUS_KM`, legacy advanced homes) that inflates the answer by the
+observer altitude. Provider-level filtering also matters: the cap runs before
+enrichment, so out-of-radius aircraft never spend route/aircraft lookups.
+
+**Action:** When adding a flight provider, enforce `in_zone()` **and**
+`in_radius(...)` in the fetch loop, and sort by `ground_distance_from_home` so
+the carousel's nearest-first order agrees with the displayed distances. Also
+remember the receiver-side gap: providers never check `seen`/`seen_pos`, so a
+departed aircraft can linger at its last in-zone fix until readsb retires it -
+any "stale plane" report should start from the receiver's own aircraft.json,
+not the tracker's list handling.
+
+**Evidence:** commit 0547a44; `TestInRadius`, `TestGroundDistanceFromHome` and
+`TestToFlightDistance` in tests/test_overhead.py; provider cap tests in
+tests/test_providers_extra.py; issue #167.
+
 ### colour_theme is a stable id string, not a list index
 
 **Context:** Theme selection in `setup/themes.py` / `setup/configuration.py`; the
