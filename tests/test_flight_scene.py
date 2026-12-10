@@ -636,9 +636,9 @@ class TestShortCodeFontSelection:
             ("98KY", "0I8"): [fonts.regular, fonts.regular],
         }
         for (origin, destination), expected in cases.items():
-            assert self._draw(origin, destination) == expected, (
-                f"{origin}->{destination}"
-            )
+            assert (
+                self._draw(origin, destination) == expected
+            ), f"{origin}->{destination}"
 
     def test_draw_font_matrix_with_logo(self):
         from setup import fonts
