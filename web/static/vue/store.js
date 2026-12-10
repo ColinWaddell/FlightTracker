@@ -14,15 +14,19 @@ import { reactive, computed, ref, watch } from "./vendor.js";
 // ---------------------------------------------------------------------------
 
 export const FT_PER_M = 3.28084;
-export const MI_PER_KM = 0.621371;
+export const KM_PER_MI = 1.609344; // exact: a mile is 1.609344 km by definition
 
 export const mToFt = (m) => m * FT_PER_M;
 export const ftToM = (ft) => ft / FT_PER_M;
-export const kmToMi = (km) => km * MI_PER_KM;
-export const miToKm = (mi) => mi / MI_PER_KM;
+export const kmToMi = (km) => km / KM_PER_MI;
+export const miToKm = (mi) => mi * KM_PER_MI;
 
-// Slider / input bounds expressed in the *stored* (metric) unit.
+// Slider / input bounds.  Radius: the metric bounds are in the stored (km)
+// unit; the imperial bounds are native, clean miles so every slider position
+// sits on a tenth-of-a-mile grid and the label matches the stored value.
+// Altitude bounds stay in the stored (metric) unit.
 export const RADIUS_BOUNDS = { min: 1, max: 100, step: 0.5 }; // km
+export const RADIUS_BOUNDS_IMPERIAL = { min: 0.5, max: 60, step: 0.1 }; // mi
 export const MIN_ALT_BOUNDS = { min: 10, max: 20000, step: 10 }; // metres
 export const MAX_ALT_BOUNDS = { min: 100, max: 40000, step: 100 }; // metres
 
@@ -377,11 +381,18 @@ export function createStore(initialConfig, pageData) {
     if (imperial) {
       displayRadius.value = kmToMi(config.flight_radius);
     } else {
-      displayRadius.value = miToKm(displayRadius.value);
+      // config.flight_radius is already km, so it is the metric display.
+      // Taking it directly (instead of re-converting this display value)
+      // keeps the stored radius exactly what it was.
+      displayRadius.value = config.flight_radius;
     }
   });
 
-  watch([displayRadius, isImperial], () => {
+  watch([displayRadius, isImperial], (value, previous) => {
+    // A unit toggle alone must not rewrite the stored radius: the display
+    // value was just derived from it, so converting it back would churn
+    // the config with float dust.  Only user edits sync.
+    if (value[1] !== previous[1]) return;
     config.flight_radius = isImperial.value
       ? miToKm(displayRadius.value)
       : displayRadius.value;
@@ -469,16 +480,12 @@ export function createStore(initialConfig, pageData) {
       .join("");
   };
 
-  // Slider bounds in the *display* unit.  Steps are clean whole/half
-  // numbers in the display unit, not raw conversions of the metric step.
+  // Slider bounds in the *display* unit: clean, native bounds per unit.
+  // Never derive one unit's grid by converting the other's - the converted
+  // values don't sit on the displayed grid, so the label and the stored
+  // value drift apart.
   const radiusBoundsDisplay = computed(() =>
-    isImperial.value
-      ? {
-          min: RADIUS_BOUNDS.min * MI_PER_KM,
-          max: RADIUS_BOUNDS.max * MI_PER_KM,
-          step: 0.5,
-        }
-      : RADIUS_BOUNDS,
+    isImperial.value ? RADIUS_BOUNDS_IMPERIAL : RADIUS_BOUNDS,
   );
 
   const minAltBoundsDisplay = computed(() =>

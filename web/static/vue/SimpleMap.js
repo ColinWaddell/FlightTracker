@@ -2,8 +2,9 @@
  * Simple location map - draggable marker + search-radius circle.
  *
  * Reads from / writes to the store: flight_lat, flight_lng, flight_radius.
- * The circle is always sized in metres; the radius slider uses the
- * display unit (km or mi) via the store's computed helpers.
+ * The circle is always sized in metres.  The stored radius is always km -
+ * the store converts it for display - so never re-convert it here, or the
+ * circle draws the wrong size when imperial units are selected.
  */
 
 import { defineComponent, ref, onMounted, watch, nextTick } from "./vendor.js";
@@ -14,7 +15,6 @@ import {
   addCurrentLocationControl,
   setMapInteractions,
 } from "./leaflet-helpers.js";
-import { miToKm } from "./store.js";
 
 export default defineComponent({
   name: "SimpleMap",
@@ -87,13 +87,11 @@ export default defineComponent({
       });
 
       // -- Radius changes -> resize circle + refit --
+      // The stored radius is always km (the store converts for display).
       watch(
         () => props.store.config.flight_radius,
-        (newRadius) => {
-          const km = props.store.isImperial
-            ? miToKm(newRadius)
-            : newRadius;
-          circle.setRadius(km * 1000);
+        (radiusKm) => {
+          circle.setRadius(radiusKm * 1000);
           fitToCircle();
         },
       );
