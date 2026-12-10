@@ -133,6 +133,24 @@ class TestFlightAggregators:
         # out-of-band records never reach the display.
         assert [o.icao for o in result.value] == ["406df5", "444444"]
 
+    def test_radius_cap_drops_box_corner(self, module_name, envelope):
+        """#167: inside the box, but past the search-radius circle."""
+        query = _query()
+        query.max_distance_km = 25.0
+        payload = {
+            envelope: [
+                _record(hex="222222", lat=55.95, lon=-3.1),  # box corner
+                _record(hex="444444", lat=55.52, lon=-4.02),  # 2.6 km from home
+            ]
+        }
+        provider = _provider(module_name, _response(payload))
+
+        result = provider.fetch(query)
+
+        # The corner is ~76 km away on the ground - the box let it in, the
+        # radius cap (the metric {distance_to_home} shows) keeps it out.
+        assert [o.icao for o in result.value] == ["444444"]
+
     def test_empty_sky_is_found_empty(self, module_name, envelope):
         provider = _provider(module_name, _response({}))
 
@@ -908,6 +926,98 @@ class TestOpenSkySquawk:
         assert _sv_to_observation(sv).squawk == ""
 
 
+class TestOpenSkyStateFiltering:
+    """_get_states culls off-band, on-ground and past-radius vectors."""
+
+    @staticmethod
+    def _sv(icao, lat, lon, baro_alt_m=3657.6):
+        return [
+            icao,  # 0  icao24
+            "BAW1AB  ",  # 1  callsign
+            "United Kingdom",  # 2  origin_country
+            1700000000,  # 3  time_position
+            1700000010,  # 4  last_contact
+            lon,  # 5  longitude
+            lat,  # 6  latitude
+            baro_alt_m,  # 7  baro_altitude (m)
+            False,  # 8  on_ground
+            205.0,  # 9  velocity
+            90.0,  # 10 true_track
+            0.0,  # 11 vertical_rate
+            [],  # 12 sensors
+            3657.6,  # 13 geo_altitude
+            "7700",  # 14 squawk
+            False,  # 15 spi
+            0,  # 16 position_source
+        ]
+
+    def _provider(self):
+        from unittest.mock import MagicMock
+
+        import utilities.lookups.providers.opensky.flights as osn
+
+        provider = osn.FlightProvider({"client_id": "id", "client_secret": "sec"})
+        provider._session = MagicMock()
+        provider._auth_headers = MagicMock(return_value={})
+        return provider
+
+    def test_radius_cap_drops_box_corner(self):
+        """#167: inside the box, but past the search-radius circle."""
+        from unittest.mock import MagicMock
+
+        provider = self._provider()
+        payload = {
+            "states": [
+                self._sv("222222", 55.95, -3.1),  # box corner, ~76 km out
+                self._sv("444444", 55.52, -4.02),  # 2.6 km from home
+            ]
+        }
+        response = MagicMock()
+        response.raise_for_status = MagicMock()
+        response.json.return_value = payload
+        provider._session.get.return_value = response
+
+        query = FlightQuery(
+            zone={"tl_y": 56.0, "tl_x": -5.0, "br_y": 55.0, "br_x": -3.0},
+            home=[55.5, -4.0, 6371.0],
+            max_distance_km=25.0,
+        )
+
+        kept = provider._get_states(query)
+
+        # The corner is ~76 km away on the ground despite sitting in-box.
+        assert [sv[0] for sv in kept] == ["444444"]
+
+    def test_overhead_high_flight_kept(self):
+        """Altitude plays no part in the surface-radius cap (#167)."""
+        from unittest.mock import MagicMock
+
+        provider = self._provider()
+        payload = {
+            "states": [
+                self._sv(
+                    "555555",
+                    55.5,
+                    -4.0,
+                    baro_alt_m=10668.0,  # 35000 ft straight up
+                )
+            ]
+        }
+        response = MagicMock()
+        response.raise_for_status = MagicMock()
+        response.json.return_value = payload
+        provider._session.get.return_value = response
+
+        query = FlightQuery(
+            zone={"tl_y": 56.0, "tl_x": -5.0, "br_y": 55.0, "br_x": -3.0},
+            home=[55.5, -4.0, 6371.0],
+            max_altitude_m=12000.0,  # 35000 ft must pass the altitude band
+            max_distance_km=25.0,
+        )
+
+        assert [sv[0] for sv in provider._get_states(query)] == ["555555"]
+
+
 # ---------------------------------------------------------------------------
 # AirLabs + FlightAware (keyed route providers)
 # ---------------------------------------------------------------------------
@@ -1176,7 +1286,7 @@ def fresh_fr24api_cache():
 
 
 class TestFr24ApiFlights:
-    def _fetch(self, monkeypatch, data=None, status=200):
+    def _fetch(self, monkeypatch, data=None, status=200, **query_fields):
         import utilities.lookups.providers.fr24api.flights as fr24api
         from utilities.lookups.results import FlightQuery
 
@@ -1197,6 +1307,7 @@ class TestFr24ApiFlights:
         query = FlightQuery(
             zone={"tl_y": 56.0, "tl_x": -5.0, "br_y": 55.0, "br_x": -3.0},
             home=[55.5, -4.0, 100],
+            **query_fields,
         )
         result = fr24api.FlightProvider({"api_key": "TOK"}).fetch(query)
         return result, captured
@@ -1238,6 +1349,20 @@ class TestFr24ApiFlights:
         # Observer is at (55.5, -4.0): the overhead flight sorts first even
         # though the feed listed it second.
         assert [o.icao for o in result.value] == ["near", "far"]
+
+    def test_radius_cap_drops_box_corner(self, monkeypatch):
+        """#167: a corner aircraft past the search-radius circle never displays."""
+        result, _ = self._fetch(
+            monkeypatch,
+            data=[
+                _fr24_record(hex="far", lat=55.95, lon=-3.1),
+                _fr24_record(hex="near"),
+            ],
+            max_distance_km=25.0,
+        )
+        assert result.is_found
+        # The corner is ~76 km away on the ground despite sitting in-box.
+        assert [o.icao for o in result.value] == ["near"]
 
     def test_no_token_is_unavailable(self):
         import utilities.lookups.providers.fr24api.flights as fr24api

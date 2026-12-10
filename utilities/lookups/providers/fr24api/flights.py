@@ -22,7 +22,7 @@ from utilities.lookups.providers.fr24api.client import (
     is_transport_error,
 )
 from utilities.lookups.results import FlightObservation, FlightQuery, LookupResult
-from utilities.overhead_utilities import distance_from_home, in_zone
+from utilities.overhead_utilities import ground_distance_from_home, in_radius, in_zone
 
 logger = logging.getLogger(__name__)
 
@@ -122,16 +122,16 @@ class FlightProvider:
                 continue
             if not in_zone(obs.latitude, obs.longitude, query.zone):
                 continue
+            # Surface-radius cap (#167): same reason as the tar1090 loop.
+            if not in_radius(obs.latitude, obs.longitude, home, query.max_distance_km):
+                continue
             if not provider_allows(obs.icao_type, query.allowed_body_types):
                 continue
             candidates.append(obs)
 
         candidates.sort(
-            key=lambda obs: distance_from_home(
-                obs.latitude or 0.0,
-                obs.longitude or 0.0,
-                obs.altitude_ft or 0,
-                home,
+            key=lambda obs: ground_distance_from_home(
+                obs.latitude or 0.0, obs.longitude or 0.0, home
             )
         )
         selected = candidates[: query.max_results]

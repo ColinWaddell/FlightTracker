@@ -18,6 +18,8 @@ from utilities.overhead_utilities import (
     bearing_from_home,
     clean_field,
     distance_from_home,
+    ground_distance_from_home,
+    in_radius,
     in_zone,
 )
 
@@ -40,6 +42,33 @@ class TestInZone:
         # On the boundary should be included (<=, >=)
         assert in_zone(56.0, -5.0, zone) is True
         assert in_zone(55.0, -3.0, zone) is True
+
+
+class TestInRadius:
+    """The radius cap uses the surface metric {distance_to_home} shows (#167)."""
+
+    HOME = [55.5, -4.0, 6371.0]  # observer at sea level
+
+    def test_no_cap_always_passes(self):
+        # None = advanced box mode: the corners stay authoritative.
+        assert in_radius(50.0, 50.0, self.HOME, None) is True
+
+    def test_inside_radius_passes(self):
+        # ~2.6 km from home: 0.02 deg each way.
+        assert in_radius(55.52, -4.02, self.HOME, 25.0) is True
+
+    def test_box_corner_past_radius_fails(self):
+        # ~76 km from home: inside a one-degree box, far past a 25 km radius.
+        assert in_radius(55.95, -3.1, self.HOME, 25.0) is False
+
+    def test_overhead_counts_as_zero(self):
+        # An aircraft directly above sits at the observer in surface terms -
+        # altitude never inflates the map distance the scroller displays.
+        assert in_radius(55.5, -4.0, self.HOME, 0.0) is True
+
+    def test_near_but_not_overhead(self):
+        # ~4.5 km north of home: past a zero radius.
+        assert in_radius(55.54, -4.0, self.HOME, 0.0) is False
 
 
 class TestDistanceFromHome:
@@ -99,6 +128,48 @@ class TestDistanceFromHome:
         assert distance_from_home(55.0, float("inf"), 10000, home) == 1e6
         assert distance_from_home(True, -4.0, 10000, home) == 1e6
         assert distance_from_home(55.0, -4.0, float("nan"), home) == 1e6
+
+
+class TestGroundDistanceFromHome:
+    """The surface metric behind {distance_to_home} and the radius cap."""
+
+    def test_same_point_is_zero(self):
+        home = [55.0, -4.0, 6371.0]
+        assert ground_distance_from_home(55.0, -4.0, home) == pytest.approx(
+            0.0, abs=0.01
+        )
+
+    def test_one_degree_of_latitude(self):
+        home = [55.0, -4.0, 6371.0]
+        dist = ground_distance_from_home(56.0, -4.0, home)
+        assert dist == pytest.approx(111.2, abs=0.5)
+
+    def test_matches_the_slant_metric_at_zero_altitude(self):
+        # With the aircraft at ground level and the observer at sea level
+        # the two metrics must agree - the slant form is the surface leg
+        # hypot'd with a zero vertical leg.
+        home = [55.0, -4.0, 6371.0]
+        ground = ground_distance_from_home(60.0, 10.0, home)
+        slant = distance_from_home(60.0, 10.0, 0, home)
+        assert ground == pytest.approx(slant)
+
+    def test_observer_altitude_ignored(self):
+        # "As if on the same altitude as the user": an observer kilometre
+        # above sea level changes nothing about the surface distance.
+        home = [55.0, -4.0, 6371.0 + 1.0]
+        ground = ground_distance_from_home(56.0, -4.0, home)
+        assert ground == pytest.approx(111.2, abs=0.5)
+
+    def test_malformed_input_sorts_last(self, caplog):
+        with caplog.at_level(logging.WARNING):
+            assert ground_distance_from_home(55.0, -4.0, None) == 1e6
+            assert ground_distance_from_home(55.0, -4.0, [55.0]) == 1e6
+            assert (
+                ground_distance_from_home(float("nan"), -4.0, [55.0, -4.0, 6371.0])
+                == 1e6
+            )
+        assert "malformed home" in caplog.text
+        assert "non-numeric" in caplog.text
 
 
 class TestBearingFromHome:
@@ -440,6 +511,52 @@ class TestTar1090Fetch:
         result = provider.fetch(query)
         assert len(result.value) == 2
 
+    def test_radius_cap_drops_box_corner(self, provider, query):
+        """#167: the box lets corners sit past the search radius; the cap holds it."""
+        query.max_distance_km = 25.0
+        aircraft = [
+            {  # inside the box, but ~76 km from home at the NE corner
+                "hex": "222222",
+                "lat": 55.95,
+                "lon": -3.1,
+                "alt_baro": 20000,
+                "gs": 300,
+            },
+            {  # comfortably inside the radius
+                "hex": "444444",
+                "lat": 55.52,
+                "lon": -4.02,
+                "alt_baro": 2000,
+                "gs": 300,
+            },
+            {  # 35000 ft straight up: altitude is irrelevant to the surface
+                # cap - the aircraft sits ON the observer in map terms
+                "hex": "555555",
+                "lat": 55.5,
+                "lon": -4.0,
+                "alt_baro": 35000,
+                "gs": 300,
+            },
+        ]
+        provider._session.get = MagicMock(return_value=self._mock_response(aircraft))
+
+        result = provider.fetch(query)
+
+        assert result.is_found
+        # Nearest on the ground first: overhead, then 2.6 km out.
+        assert [o.icao for o in result.value] == ["555555", "444444"]
+
+    def test_no_cap_keeps_box_semantics(self, provider, query):
+        """max_distance_km=None (advanced mode) - a corner flight still passes."""
+        aircraft = [
+            {"hex": "222222", "lat": 55.95, "lon": -3.1, "alt_baro": 20000, "gs": 300},
+        ]
+        provider._session.get = MagicMock(return_value=self._mock_response(aircraft))
+
+        result = provider.fetch(query)
+
+        assert [o.icao for o in result.value] == ["222222"]
+
 
 # ---------------------------------------------------------------------------
 # Overhead._to_flight - distance_to_home computation
@@ -447,7 +564,12 @@ class TestTar1090Fetch:
 
 
 class TestToFlightDistance:
-    """The custom scroller's {distance_to_home} is computed at fetch time."""
+    """The custom scroller's distance fields are computed at fetch time.
+
+    ``{distance_to_home}`` measures the map distance at the observer's
+    altitude; ``{distance_to_home_3d}`` adds the aircraft's altitude as
+    the vertical leg (#167).
+    """
 
     HOME = [55.5, -4.0, 6371.0]
 
@@ -485,14 +607,27 @@ class TestToFlightDistance:
         enrichment.enrich.return_value = RouteInfo()
         return enrichment
 
-    def test_distance_computed(self):
+    def test_ground_and_3d_computed(self):
         from utilities.overhead import Overhead
 
         flight = Overhead()._to_flight(
             self._observation(), self._enrichment(), home=self.HOME
         )
-        # Directly overhead at 10000 ft -> ~3.048 km straight up
-        assert flight.distance_to_home == pytest.approx(3.048, abs=0.05)
+        # Directly overhead at 10000 ft: 0 km on the ground, ~3.048 km
+        # straight up as the 3-D companion field.
+        assert flight.distance_to_home == pytest.approx(0.0, abs=0.01)
+        assert flight.distance_to_home_3d == pytest.approx(3.048, abs=0.05)
+
+    def test_3d_geq_ground_away_from_home(self):
+        from utilities.overhead import Overhead
+
+        flight = Overhead()._to_flight(
+            self._observation(latitude=56.5, altitude_ft=10000),
+            self._enrichment(),
+            home=self.HOME,
+        )
+        assert flight.distance_to_home == pytest.approx(111.2, abs=0.5)
+        assert flight.distance_to_home_3d > flight.distance_to_home
 
     def test_distance_unknown_without_position(self):
         from utilities.overhead import Overhead
@@ -503,6 +638,7 @@ class TestToFlightDistance:
             home=self.HOME,
         )
         assert flight.distance_to_home == 0
+        assert flight.distance_to_home_3d == 0
 
     def test_distance_unknown_without_home(self):
         from utilities.overhead import Overhead
@@ -511,6 +647,7 @@ class TestToFlightDistance:
             self._observation(), self._enrichment(), home=None
         )
         assert flight.distance_to_home == 0
+        assert flight.distance_to_home_3d == 0
 
     def test_distance_sentinel_becomes_unknown(self):
         from utilities.overhead import Overhead
@@ -520,12 +657,14 @@ class TestToFlightDistance:
             self._observation(), self._enrichment(), home=[55.5]
         )
         assert flight.distance_to_home == 0
+        assert flight.distance_to_home_3d == 0
 
     def test_legacy_call_without_home_kwarg(self):
         from utilities.overhead import Overhead
 
         flight = Overhead()._to_flight(self._observation(), self._enrichment())
         assert flight.distance_to_home == 0
+        assert flight.distance_to_home_3d == 0
 
 
 # ---------------------------------------------------------------------------

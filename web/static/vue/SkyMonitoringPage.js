@@ -43,7 +43,7 @@ export default defineComponent({
         <div v-if="!store.isAdvancedLocation" class="form-text text-muted small">
           Set a centre point and search radius. The bounding box for flight data queries and your
           observer location (used for weather, satellite passes, and distance sorting) are both
-          derived from this point.
+          derived from this point. Flights are only shown when they're within the search radius.
         </div>
         <div v-else class="form-text text-muted small">
           Draw a search box for flight data queries and place your observer location separately.

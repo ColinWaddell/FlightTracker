@@ -33,6 +33,8 @@ def wired(monkeypatch):
         max_flight_track_minutes=0,
         flight_body_types="",
         callsign_format="icao",
+        flight_location_mode="simple",
+        flight_radius=20.0,
     )
     import setup.configuration as configuration
     from utilities.lookups.results import RouteInfo

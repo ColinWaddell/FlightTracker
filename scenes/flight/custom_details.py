@@ -195,6 +195,14 @@ TELEMETRY_FIELDS: dict[str, tuple[frozenset[str], Callable, str | None]] = {
         _convert_distance,
         "height_unit",
     ),
+    # Straight-line (slant-range) distance from the observer, altitude
+    # included.  Companion to {distance_to_home}, which measures the map
+    # distance at the observer's altitude - same units, same defaults.
+    "distance_to_home_3d": (
+        frozenset({"km", "m", "ft", "miles", "mi", "nm", "knots", "knts"}),
+        _convert_distance,
+        "height_unit",
+    ),
     # Initial bearing from the observer to the aircraft, computed at fetch
     # time (degrees clockwise from true north).  Like heading: no units and
     # no config default - add {symbol:degree} for the degree glyph.  The
@@ -493,7 +501,7 @@ def _resolve_unit(field: str, requested_unit: str | None, cfg: Config) -> str:
         return _HEIGHT_UNIT_MAP.get(config_val, "ft")
     if field == "ground_speed":
         return _SPEED_UNIT_MAP.get(config_val, "kmh")
-    if field == "distance_to_home":
+    if field in ("distance_to_home", "distance_to_home_3d"):
         return _DISTANCE_UNIT_MAP.get(config_val, "km")
     return config_val
 

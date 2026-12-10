@@ -11,7 +11,8 @@ from utilities.aircraft_types import provider_allows
 from utilities.lookups.providers.common.aggregator import observation_from_record
 from utilities.lookups.results import FlightObservation, FlightQuery, LookupResult
 from utilities.overhead_utilities import (
-    distance_from_home,
+    ground_distance_from_home,
+    in_radius,
     in_zone,
 )
 
@@ -74,14 +75,16 @@ class FlightProvider:
                 continue
             if not in_zone(lat, lon, zone):
                 continue
+            # Surface-radius cap (#167): the box lets corners sit farther
+            # out than the radius; the map distance holds the line.
+            if not in_radius(lat, lon, home, query.max_distance_km):
+                continue
             if not provider_allows(ac.get("t"), query.allowed_body_types):
                 continue
             candidates.append(ac)
 
         candidates.sort(
-            key=lambda ac: distance_from_home(
-                ac["lat"], ac["lon"], ac.get("alt_baro") or ac.get("altitude"), home
-            )
+            key=lambda ac: ground_distance_from_home(ac["lat"], ac["lon"], home)
         )
 
         observations = []

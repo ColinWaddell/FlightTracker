@@ -125,6 +125,12 @@ class Overhead:
                 max_altitude_m=cfg.flight_max_altitude,
                 max_results=cfg.max_flight_lookup,
                 allowed_body_types=frozenset(cfg.flight_body_types),
+                # Simple mode: the search radius caps what can display, and
+                # the metric is the same map distance the scroller shows
+                # (#167).  Advanced mode: the hand-drawn box is authoritative.
+                max_distance_km=(
+                    cfg.flight_radius if cfg.flight_location_mode == "simple" else None
+                ),
             )
 
             outcome = flights.fetch_flights(query)
@@ -180,13 +186,15 @@ class Overhead:
         *home* is the observer position ``[lat, lng, radius_km]`` from the
         fetch query; when supplied (and the feed reported a position) the
         observer distance and bearing are computed for the custom scroller's
-        ``{distance_to_home}`` and ``{bearing_from_home}`` fields.
+        ``{distance_to_home}``, ``{distance_to_home_3d}`` and
+        ``{bearing_from_home}`` fields.
         """
         from utilities.flight import Flight
         from utilities.overhead_utilities import (
             DISTANCE_SENTINEL_KM,
             bearing_from_home,
             distance_from_home,
+            ground_distance_from_home,
         )
 
         route = enrichment.enrich(observation)
@@ -196,22 +204,31 @@ class Overhead:
         plane = observation.plane or route.plane
 
         distance_to_home = 0.0
+        distance_to_home_3d = 0.0
         bearing_deg = None
         if (
             home is not None
             and observation.latitude is not None
             and observation.longitude is not None
         ):
-            distance_km = distance_from_home(
+            distance_km = ground_distance_from_home(
                 observation.latitude,
                 observation.longitude,
-                observation.altitude_ft or 0,
                 home,
             )
             # The sentinel marks invalid input - display that as unknown
             # (0) rather than a million-kilometre aircraft.
             if distance_km < DISTANCE_SENTINEL_KM:
                 distance_to_home = distance_km
+
+            slant_km = distance_from_home(
+                observation.latitude,
+                observation.longitude,
+                observation.altitude_ft or 0,
+                home,
+            )
+            if slant_km < DISTANCE_SENTINEL_KM:
+                distance_to_home_3d = slant_km
 
             bearing_deg = bearing_from_home(
                 observation.latitude,
@@ -236,6 +253,7 @@ class Overhead:
             vertical_speed=int(observation.vertical_speed_fpm or 0),
             squawk=observation.squawk,
             distance_to_home=distance_to_home,
+            distance_to_home_3d=distance_to_home_3d,
             bearing_from_home=bearing_deg,
         )
 

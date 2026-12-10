@@ -4,7 +4,8 @@ Shared helpers for the overhead data-source libraries (fr24, tar1090, osn).
 Consolidates:
   - Constants (EARTH_RADIUS_KM, BLANK_FIELDS)
   - Unit conversions (metres->feet, m/s->knots, m/s->fpm)
-  - Geometry (in_zone, distance_from_home)
+  - Geometry (in_zone, in_radius, ground_distance_from_home,
+    distance_from_home)
   - Field cleaning (clean_field)
   - Airport info lookup (bundled airports.json)
 """
@@ -68,6 +69,20 @@ def in_zone(lat, lon, zone) -> bool:
     return zone["br_y"] <= lat <= zone["tl_y"] and zone["tl_x"] <= lon <= zone["br_x"]
 
 
+def in_radius(lat, lon, home, max_distance_km) -> bool:
+    """Return True if (lat, lon) sits within *max_distance_km* of home.
+
+    Surface (map) distance, the same metric the display shows for
+    ``{distance_to_home}``, so an aircraft included by this check can
+    never render farther away than the radius the user configured
+    (issue #167).  ``max_distance_km=None`` means the query carries no
+    range cap (advanced box mode) and always passes.
+    """
+    if max_distance_km is None:
+        return True
+    return ground_distance_from_home(lat, lon, home) <= max_distance_km
+
+
 # Returned for invalid input so distance-based sorting still works: bad
 # entries sort last instead of the sort raising or the order going random.
 # Public: display-side callers (Overhead._to_flight) use it to recognise
@@ -91,11 +106,78 @@ def _is_finite_number(value) -> bool:
         return False
 
 
+def _surface_leg_m(lat, lon, home):
+    """Validated haversine surface leg in metres, or ``None`` on bad input.
+
+    Shared core for the surface and slant distance helpers: identical
+    validation and sentinel behaviour for both, so the two metrics can
+    never disagree about what counts as "unknown".  ``home`` is
+    ``[lat, lon, radius_from_earth_centre_km]``; the Earth-centre radius
+    only validates, the surface leg itself never uses it.
+    """
+    try:
+        home_lat, home_lon, home_radius_km = home
+    except (TypeError, ValueError):
+        logger.warning("distance from home: malformed home %r", home)
+        return None
+
+    values = (lat, lon, home_lat, home_lon, home_radius_km)
+    if not all(_is_finite_number(v) for v in values):
+        logger.warning(
+            "distance from home: non-numeric position (lat=%r, lon=%r, home=%r)",
+            lat,
+            lon,
+            home,
+        )
+        return None
+
+    lat1 = math.radians(lat)
+    lat2 = math.radians(home_lat)
+    dlat = lat2 - lat1
+    dlon = math.radians(home_lon - lon)
+
+    # Haversine central angle.  h is clamped to [0, 1] - floating-point
+    # rounding can nudge it just past 1 for near-antipodal points, which
+    # would turn sqrt(1 - h) into a domain error.
+    sin_dlat = math.sin(dlat / 2) ** 2
+    sin_dlon = math.sin(dlon / 2) ** 2
+    h = sin_dlat + math.cos(lat1) * math.cos(lat2) * sin_dlon
+    h = min(1.0, max(0.0, h))
+    horizontal_m = 2.0 * EARTH_RADIUS_M * math.atan2(math.sqrt(h), math.sqrt(1.0 - h))
+    return horizontal_m, home_radius_km
+
+
+def ground_distance_from_home(lat, lon, home) -> float:
+    """Distance from an aircraft to the observer along the surface, in km.
+
+    The map distance: the aircraft's lat/lon projected to the ground,
+    with both the observer's and the aircraft's altitude ignored (the
+    aircraft's height is the ``{altitude}`` field's job).  This is the
+    metric behind ``{distance_to_home}`` and the search-radius filter, so
+    what the scroller shows can never exceed the radius the user set
+    (issue #167).
+
+    Returns
+    -------
+    float
+        Distance in km, or ``DISTANCE_SENTINEL_KM`` on the same invalid
+        inputs as :func:`distance_from_home` so sorting and "unknown"
+        display behave identically for both metrics.
+    """
+    leg = _surface_leg_m(lat, lon, home)
+    if leg is None:
+        return DISTANCE_SENTINEL_KM
+    return leg[0] / 1000.0
+
+
 def distance_from_home(lat, lon, alt_ft, home) -> float:
     """Distance from an aircraft to the observer, in km.
 
     Haversine ground track plus the altitude difference as the vertical
-    leg - the slant-range approximation used by ADS-B tooling.
+    leg - the slant-range approximation used by ADS-B tooling.  It is the
+    straight-line "how far do I look" distance, exposed to templates as
+    ``{distance_to_home_3d}``; the filter and ``{distance_to_home}``
+    use the surface metric from :func:`ground_distance_from_home`.
 
     Parameters
     ----------
@@ -116,17 +198,15 @@ def distance_from_home(lat, lon, alt_ft, home) -> float:
         ``DISTANCE_SENTINEL_KM`` so sorting always works and bad entries
         sort last rather than failing silently.
     """
-    try:
-        home_lat, home_lon, home_radius_km = home
-    except (TypeError, ValueError):
-        logger.warning("distance_from_home: malformed home %r", home)
+    leg = _surface_leg_m(lat, lon, home)
+    if leg is None:
         return DISTANCE_SENTINEL_KM
+    horizontal_m, home_radius_km = leg
 
-    values = (lat, lon, alt_ft, home_lat, home_lon, home_radius_km)
-    if not all(_is_finite_number(v) for v in values):
+    if not _is_finite_number(alt_ft):
         logger.warning(
-            "distance_from_home: non-numeric position "
-            "(lat=%r, lon=%r, alt_ft=%r, home=%r)",
+            "distance_from_home: non-numeric altitude (lat=%r, lon=%r, "
+            "alt_ft=%r, home=%r)",
             lat,
             lon,
             alt_ft,
@@ -139,20 +219,6 @@ def distance_from_home(lat, lon, alt_ft, home) -> float:
     observer_alt_m = (home_radius_km - EARTH_RADIUS_KM) * 1000.0
     aircraft_alt_m = alt_ft * 0.3048
 
-    lat1 = math.radians(lat)
-    lat2 = math.radians(home_lat)
-    dlat = lat2 - lat1
-    dlon = math.radians(home_lon - lon)
-
-    # Haversine central angle.  h is clamped to [0, 1] - floating-point
-    # rounding can nudge it just past 1 for near-antipodal points, which
-    # would turn sqrt(1 - h) into a domain error.
-    sin_dlat = math.sin(dlat / 2) ** 2
-    sin_dlon = math.sin(dlon / 2) ** 2
-    h = sin_dlat + math.cos(lat1) * math.cos(lat2) * sin_dlon
-    h = min(1.0, max(0.0, h))
-    horizontal_m = 2.0 * EARTH_RADIUS_M * math.atan2(math.sqrt(h), math.sqrt(1.0 - h))
-
     vertical_m = aircraft_alt_m - observer_alt_m
     # hypot is the overflow-safe form of sqrt(horizontal**2 + vertical**2).
     return math.hypot(horizontal_m, vertical_m) / 1000.0
@@ -163,8 +229,8 @@ def bearing_from_home(lat, lon, home) -> float:
 
     Degrees clockwise from true north: 0 = north, 90 = east, 180 = south,
     270 = west.  This is the direction to look from the observer's position
-    toward the aircraft - the complement of ``distance_from_home`` for
-    spotting the aircraft outside.
+    toward the aircraft - the complement of
+    ``ground_distance_from_home`` for spotting the aircraft outside.
 
     Parameters
     ----------
@@ -172,8 +238,8 @@ def bearing_from_home(lat, lon, home) -> float:
         Position of the aircraft in decimal degrees.
     home : sequence of [lat, lon, radius_km]
         Observer location.  ``radius_km`` takes no part in the bearing but
-        is part of the shared ``home`` shape and is validated like
-        ``distance_from_home``.
+        is part of the shared ``home`` shape and is validated like the
+        distance helpers.
 
     Returns
     -------

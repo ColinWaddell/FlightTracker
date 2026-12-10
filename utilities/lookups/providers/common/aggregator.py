@@ -178,7 +178,11 @@ class AggregatorFlightProvider:
         return []
 
     def fetch(self, query):
-        from utilities.overhead_utilities import distance_from_home, in_zone
+        from utilities.overhead_utilities import (
+            ground_distance_from_home,
+            in_radius,
+            in_zone,
+        )
 
         radius_nm = zone_radius_nm(query.zone)
         if radius_nm is None:
@@ -213,16 +217,17 @@ class AggregatorFlightProvider:
                 continue
             if not in_zone(lat, lon, query.zone):
                 continue
+            # Surface-radius cap (#167): mirrors the tar1090 loop - the box
+            # alone lets corner aircraft exceed the configured radius.
+            if not in_radius(lat, lon, query.home, query.max_distance_km):
+                continue
             if not provider_allows(record.get("t"), query.allowed_body_types):
                 continue
             candidates.append(record)
 
         candidates.sort(
-            key=lambda record: distance_from_home(
-                record.get("lat"),
-                record.get("lon"),
-                record.get("alt_baro") or 0,
-                query.home,
+            key=lambda record: ground_distance_from_home(
+                record.get("lat"), record.get("lon"), query.home
             )
         )
         observations = [

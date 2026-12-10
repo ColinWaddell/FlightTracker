@@ -91,6 +91,8 @@ class TestGrabDataWiring:
             max_flight_track_minutes=0,
             flight_body_types="t",
             callsign_format="icao",
+            flight_location_mode="simple",
+            flight_radius=20.0,
         )
         import setup.configuration as configuration
 
@@ -153,3 +155,17 @@ class TestGrabDataWiring:
         _config, captured = _wired
         Overhead().grab_data_impl()
         assert captured["query"].allowed_body_types == frozenset("t")
+
+    def test_query_carried_radius_cap_in_simple_mode(self, _wired):
+        _config, captured = _wired
+        Overhead().grab_data_impl()
+        # Simple mode: the search radius caps the catchment at the surface
+        # distance the scroller shows (#167).
+        assert captured["query"].max_distance_km == _config.flight_radius
+
+    def test_query_radius_cap_off_in_advanced_mode(self, _wired):
+        _config, captured = _wired
+        _config.flight_location_mode = "advanced"
+        Overhead().grab_data_impl()
+        # Advanced mode: the hand-drawn box corners are authoritative.
+        assert captured["query"].max_distance_km is None

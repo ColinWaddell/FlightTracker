@@ -25,6 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   0.5 polls twice a second; defaulting to the shipped rate with a
   button to restore it) - a local tar1090 can poll every second for
   near real-time updates
+- Flights past the configured search radius can no longer reach the display -
+  the radius now acts as a circle around the centre point, matching the map
+  on the settings page (#167)
+- `{distance_to_home}` now measures the map distance to the aircraft (the
+  straight-line figure including altitude used to be shown); the old
+  slant-range reading stays available as the new `{distance_to_home_3d}`
+  field
 
 ## [2.13.2]
 

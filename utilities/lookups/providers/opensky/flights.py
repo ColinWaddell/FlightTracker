@@ -16,7 +16,8 @@ import requests
 from utilities.lookups.results import FlightObservation, FlightQuery, LookupResult
 from utilities.overhead_utilities import (
     clean_field,
-    distance_from_home,
+    ground_distance_from_home,
+    in_radius,
     in_zone,
     metres_to_feet,
     ms_to_fpm,
@@ -144,6 +145,10 @@ class FlightProvider:
             if not in_zone(lat, lon, zone):
                 continue
 
+            # Surface-radius cap (#167): same reason as the tar1090 loop.
+            if not in_radius(lat, lon, query.home, query.max_distance_km):
+                continue
+
             candidates.append(sv)
 
         return candidates
@@ -164,9 +169,7 @@ class FlightProvider:
             return LookupResult.unavailable(f"OpenSky unreachable: {e}")
 
         candidates.sort(
-            key=lambda sv: distance_from_home(
-                sv[6], sv[5], metres_to_feet(sv[7]), query.home
-            )
+            key=lambda sv: ground_distance_from_home(sv[6], sv[5], query.home)
         )
 
         observations = []
