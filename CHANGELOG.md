@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Internal tidy-up: configuration accessors that nothing read have
   been removed (no change in behaviour)
+- A left-empty or invalid "loading LED" GPIO pin no longer errors -
+  it now behaves like "not configured"
 
 ## [2.13.3]
 

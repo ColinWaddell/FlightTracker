@@ -1558,9 +1558,18 @@ class Config:
 
     @property
     def loading_led_gpio_pin(self) -> int:
-        return int(
-            self.data_store.get("loading_led_gpio_pin", DEFAULT_LOADING_LED_GPIO_PIN)
-        )
+        """BCM pin number of the external loading LED.
+
+        0 means "not configured": the shipped default is an empty
+        string, and any non-numeric hand-edited value must never crash
+        the loading LED setup - the scene skips its GPIO work until a
+        usable pin number is stored.
+        """
+        raw = self.data_store.get("loading_led_gpio_pin", DEFAULT_LOADING_LED_GPIO_PIN)
+        try:
+            return max(0, int(raw))
+        except (TypeError, ValueError):
+            return 0
 
     # ------------------------------------------------------------------
     # Lookup providers
