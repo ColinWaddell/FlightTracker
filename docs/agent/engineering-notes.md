@@ -84,7 +84,7 @@ authoritative.
 `ground_distance_from_home` drives the radius cap and `{distance_to_home}`, so
 the displayed number can never exceed the radius and agrees with the drawn
 circle; `distance_from_home` (slant range - haversine ground leg hypot'd with
-the altitude leg) is kept for `{distance_to_home_slant}` only. Altitude
+the altitude leg) is kept for `{distance_to_home_3d}` only. Altitude
 deliberately plays no part in the cap: a plane straight overhead is 0 away in
 surface terms even at cruise. Never fake the surface metric by calling the slant
 function with alt=0 - for observers above sea level (`home[2]` beyond

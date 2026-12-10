@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   on the settings page (#167)
 - `{distance_to_home}` now measures the map distance to the aircraft (the
   straight-line figure including altitude used to be shown); the old
-  slant-range reading stays available as the new `{distance_to_home_slant}`
+  slant-range reading stays available as the new `{distance_to_home_3d}`
   field
 
 ## [2.13.2]

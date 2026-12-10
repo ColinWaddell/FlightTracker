@@ -75,7 +75,7 @@ class Flight:
     # Straight-line (slant-range) km from the observer, altitude included,
     # computed at fetch time; 0 = unknown.  Companion to distance_to_home,
     # which measures the map distance at the observer's altitude.
-    distance_to_home_slant: float = 0
+    distance_to_home_3d: float = 0
     # Degrees clockwise from true north, measured at the observer and
     # pointing toward the aircraft, computed at fetch time.  None = unknown:
     # 0 is a real bearing (due north) so it cannot double as the "no data"

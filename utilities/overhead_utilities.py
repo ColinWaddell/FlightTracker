@@ -176,7 +176,7 @@ def distance_from_home(lat, lon, alt_ft, home) -> float:
     Haversine ground track plus the altitude difference as the vertical
     leg - the slant-range approximation used by ADS-B tooling.  It is the
     straight-line "how far do I look" distance, exposed to templates as
-    ``{distance_to_home_slant}``; the filter and ``{distance_to_home}``
+    ``{distance_to_home_3d}``; the filter and ``{distance_to_home}``
     use the surface metric from :func:`ground_distance_from_home`.
 
     Parameters

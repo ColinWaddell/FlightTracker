@@ -526,22 +526,22 @@ class TestBuildCustomSpans:
         assert "7" in texts
         assert "nm" in texts
 
-    def test_distance_slant_miles(self):
-        # The slant companion field rides the same conversion pipeline:
+    def test_distance_3d_miles(self):
+        # The 3-D companion field rides the same conversion pipeline:
         # 12.5 km * 0.621371 = 7.77 -> 8 mi
-        flight = make_flight(distance_to_home_slant=12.5)
+        flight = make_flight(distance_to_home_3d=12.5)
         cfg = make_cfg()
-        spans = build_custom_spans("{distance_to_home_slant:miles}", flight, cfg)
+        spans = build_custom_spans("{distance_to_home_3d:miles}", flight, cfg)
         texts = [s.text for s in spans]
         assert "8" in texts
         assert "mi" in texts
 
-    def test_distance_slant_follows_height_unit_m(self):
-        # Bare {distance_to_home_slant} follows the Height and Distance
+    def test_distance_3d_follows_height_unit_m(self):
+        # Bare {distance_to_home_3d} follows the Height and Distance
         # preference exactly like {distance_to_home}: metres keeps km.
-        flight = make_flight(distance_to_home_slant=12.5)
+        flight = make_flight(distance_to_home_3d=12.5)
         cfg = make_cfg(height_unit="m")
-        spans = build_custom_spans("{distance_to_home_slant}", flight, cfg)
+        spans = build_custom_spans("{distance_to_home_3d}", flight, cfg)
         texts = [s.text for s in spans]
         assert "13" in texts
         assert "km" in texts

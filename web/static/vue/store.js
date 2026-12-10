@@ -61,7 +61,7 @@ export const TEMPLATE_FIELDS = [
     units: "km, m, ft, miles/mi, nautical miles: nm (aliases: knots, knts) - default: Height and Distance setting (m -> km, ft -> ft)",
   },
   {
-    name: "distance_to_home_slant",
+    name: "distance_to_home_3d",
     label: "Straight-line distance from observer (altitude included)",
     units: "km, m, ft, miles/mi, nautical miles: nm (aliases: knots, knts) - default: Height and Distance setting (m -> km, ft -> ft)",
   },

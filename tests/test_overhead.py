@@ -567,7 +567,7 @@ class TestToFlightDistance:
     """The custom scroller's distance fields are computed at fetch time.
 
     ``{distance_to_home}`` measures the map distance at the observer's
-    altitude; ``{distance_to_home_slant}`` adds the aircraft's altitude as
+    altitude; ``{distance_to_home_3d}`` adds the aircraft's altitude as
     the vertical leg (#167).
     """
 
@@ -607,18 +607,18 @@ class TestToFlightDistance:
         enrichment.enrich.return_value = RouteInfo()
         return enrichment
 
-    def test_ground_and_slant_computed(self):
+    def test_ground_and_3d_computed(self):
         from utilities.overhead import Overhead
 
         flight = Overhead()._to_flight(
             self._observation(), self._enrichment(), home=self.HOME
         )
         # Directly overhead at 10000 ft: 0 km on the ground, ~3.048 km
-        # straight up as the slant companion field.
+        # straight up as the 3-D companion field.
         assert flight.distance_to_home == pytest.approx(0.0, abs=0.01)
-        assert flight.distance_to_home_slant == pytest.approx(3.048, abs=0.05)
+        assert flight.distance_to_home_3d == pytest.approx(3.048, abs=0.05)
 
-    def test_slant_geq_ground_away_from_home(self):
+    def test_3d_geq_ground_away_from_home(self):
         from utilities.overhead import Overhead
 
         flight = Overhead()._to_flight(
@@ -627,7 +627,7 @@ class TestToFlightDistance:
             home=self.HOME,
         )
         assert flight.distance_to_home == pytest.approx(111.2, abs=0.5)
-        assert flight.distance_to_home_slant > flight.distance_to_home
+        assert flight.distance_to_home_3d > flight.distance_to_home
 
     def test_distance_unknown_without_position(self):
         from utilities.overhead import Overhead
@@ -638,7 +638,7 @@ class TestToFlightDistance:
             home=self.HOME,
         )
         assert flight.distance_to_home == 0
-        assert flight.distance_to_home_slant == 0
+        assert flight.distance_to_home_3d == 0
 
     def test_distance_unknown_without_home(self):
         from utilities.overhead import Overhead
@@ -647,7 +647,7 @@ class TestToFlightDistance:
             self._observation(), self._enrichment(), home=None
         )
         assert flight.distance_to_home == 0
-        assert flight.distance_to_home_slant == 0
+        assert flight.distance_to_home_3d == 0
 
     def test_distance_sentinel_becomes_unknown(self):
         from utilities.overhead import Overhead
@@ -657,14 +657,14 @@ class TestToFlightDistance:
             self._observation(), self._enrichment(), home=[55.5]
         )
         assert flight.distance_to_home == 0
-        assert flight.distance_to_home_slant == 0
+        assert flight.distance_to_home_3d == 0
 
     def test_legacy_call_without_home_kwarg(self):
         from utilities.overhead import Overhead
 
         flight = Overhead()._to_flight(self._observation(), self._enrichment())
         assert flight.distance_to_home == 0
-        assert flight.distance_to_home_slant == 0
+        assert flight.distance_to_home_3d == 0
 
 
 # ---------------------------------------------------------------------------
