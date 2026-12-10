@@ -6,43 +6,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.13.3]
 
-- The settings sidebar only sticks to the top of the page when the
-  browser window is tall enough to show all of it, so entries like
-  Version stay reachable on short screens
+- Per-provider polling rates can be set
+- ADSB.lol accepts an optional free API key that raises its request limits
+- Updated callsign drawing routine
+- Change to how sidebar sticks to web-interface page
 - Route merging now prefers a provider that knows the whole journey
   over a higher ranked provider that only knows half of it
 - The cached data page now shows flights' ICAO callsigns alongside
   their IATA flight numbers
-- ADSB.lol accepts an optional free API key that raises its request
-  limits
 - Updated look-up tables
-- The callsign space option now draws the same gap width after an
-  upper-case "Y" as after every other letter - the Y glyph leaves no
-  trailing blank column of its own, so Sun Country-style flight numbers
-  used to read as glued together
-- Each aircraft-monitoring provider's polling rate is now settable on its
-  card in the Data Source page (0.5-300 seconds, decimals allowed, so
-  0.5 polls twice a second; defaulting to the shipped rate with a
-  button to restore it) - a local tar1090 can poll every second for
-  near real-time updates
-- Flights past the configured search radius can no longer reach the display -
-  the radius now acts as a circle around the centre point, matching the map
-  on the settings page (#167)
-- `{distance_to_home}` now measures the map distance to the aircraft (the
-  straight-line figure including altitude used to be shown); the old
-  slant-range reading stays available as the new `{distance_to_home_3d}`
-  field
-- Distances between 2 and 10 of the display unit now show one decimal
-  place, so a plane flying away climbs 2.0, 2.2, 2.4 ... instead of
-  plateauing at "2" and jumping to "3"
-- The search-radius slider now steps in tenth-mile increments from 0.5 to
-  60 miles when imperial units are selected, and each label now matches the
-  distance actually stored - the slider's positions used to come from
-  converted metric bounds, so a labelled 2.6 miles stored 2.62 miles
-  (#169, #170)
-- The settings map now draws the search circle at the correct size when
-  imperial units are selected - it was re-converting the already-metric
-  stored radius, drawing circles 61% too large (#170)
+- Filtering based on 2D projection rather than 3D
+- `{distance_to_home}` better measures the map distance to the aircraft;
+  the old slant-range reading stays available as the new
+  `{distance_to_home_3d}` field
+- Decimal values used for distance telemetry when flights are close
+- Search-radius slider is now aware of the units being used
 
 ## [2.13.2]
 
