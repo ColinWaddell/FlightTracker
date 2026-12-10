@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   straight-line figure including altitude used to be shown); the old
   slant-range reading stays available as the new `{distance_to_home_3d}`
   field
+- Distances between 2 and 10 of the display unit now show one decimal
+  place, so a plane flying away climbs 2.0, 2.2, 2.4 ... instead of
+  plateauing at "2" and jumping to "3"
 
 ## [2.13.2]
 
