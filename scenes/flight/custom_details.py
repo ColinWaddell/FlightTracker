@@ -127,13 +127,21 @@ def _convert_vertical_speed(vertical_speed_fpm: int, unit: str) -> tuple[str, st
 
 
 # Distance rendering policy.  Each unit branch always converts first and
-# rounds the converted value - never the other way round.  Below the limit
+# rounds the converted value - never the other way round.  Precision
+# coarsens with magnitude so a receding aircraft ticks up smoothly instead
+# of plateauing at a whole number and then jumping: below the fine limit
 # the value renders to the nearest 0.05 with two fixed decimals, so a
 # close aircraft still tells the observer how far away it is ("0.95"
-# instead of truncating to "0"); at or above it rounds to a whole number,
-# to which the caller adds the configured thousands separator.
+# instead of truncating to "0"); from the fine limit to the medium limit
+# it renders to the nearest 0.1 with one decimal ("2.4"); at or above the
+# medium limit it rounds to a whole number, to which the caller adds the
+# configured thousands separator.  Both limits are of the display unit,
+# so the one policy covers every unit (metres and feet sit past the fine
+# band and stay whole).
 _DISTANCE_FINE_LIMIT = 2.0
 _DISTANCE_FINE_STEP = 0.05
+_DISTANCE_MEDIUM_LIMIT = 10.0
+_DISTANCE_MEDIUM_STEP = 0.1
 
 
 def _format_distance(value: float) -> str:
@@ -141,11 +149,15 @@ def _format_distance(value: float) -> str:
 
     ``value`` is in the *target* unit - unit conversion always happens
     before this.  Rounding is half-up (Python's round() is banker's and
-    would send 12.5 to 12).
+    would send 12.5 to 12), and the step size broadens with magnitude -
+    0.05 below 2, 0.1 from 2 to 10, whole numbers at 10 and above.
     """
     if value < _DISTANCE_FINE_LIMIT:
         steps = math.floor(value / _DISTANCE_FINE_STEP + 0.5)
         return f"{steps * _DISTANCE_FINE_STEP:.2f}"
+    if value < _DISTANCE_MEDIUM_LIMIT:
+        steps = math.floor(value / _DISTANCE_MEDIUM_STEP + 0.5)
+        return f"{steps * _DISTANCE_MEDIUM_STEP:.1f}"
     return str(math.floor(value + 0.5))
 
 
@@ -603,8 +615,9 @@ def _build_field_spans(token: FieldToken, flight: Flight, cfg: Config) -> Spans:
         raw_num = raw_value if raw_value else 0
         value_str, unit_str = convert(raw_num, unit)
         # Whole-number values gain the configured thousands separator.
-        # Fractional distance values (the sub-2 band) arrive from the
-        # converter already formatted and pass through untouched.
+        # Fractional distance values (the bands below 10 of the display
+        # unit) arrive from the converter already formatted and pass
+        # through untouched.
         with contextlib.suppress(ValueError):
             value_str = format_number(int(value_str), cfg.number_separator)
 

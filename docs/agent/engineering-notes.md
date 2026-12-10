@@ -46,16 +46,23 @@ release diff of a handful of reviewed keys, never a local edit.
 
 **Finding:** Distances render with magnitude-dependent precision, decided **after** unit conversion
 and never before: below 2 of the display unit the value rounds to the nearest 0.05 and keeps two
-fixed decimals ("0.95" miles, "0.50" km - trailing zeros are not trimmed), above it rounds half-up
-to a whole number and the caller adds the configured thousands separator. Fractional value strings
+fixed decimals ("0.95" miles, "0.50" km - trailing zeros are not trimmed), between 2 and 10 it
+rounds to the nearest 0.1 with one decimal ("2.4"), and at 10 and above it rounds half-up to a
+whole number and the caller adds the configured thousands separator. Fractional value strings
 come from distance alone, so the telemetry renderer accepts non-integer strings: the
 `format_number(int(...))` step sits in `contextlib.suppress(ValueError)` and passes fractions
 through untouched.
 
 **Reason:** `int()` truncation made a plane 1.5 km away display as "0 mi" (and even "0 km" below
 1 km). The 0.05 granularity, fixed two decimals ("1.20" not "1.2") and "." as the decimal mark
-regardless of the thousands-separator setting are deliberate; the threshold is 2 **of the display
-unit**, not 2 km, so the one rule covers every unit (metres and feet sit above it and stay whole).
+regardless of the thousands-separator setting are deliberate; the thresholds are of the **display
+unit**, not km, so the one rule covers every unit (metres and feet sit above the fine band and
+stay whole). The 2-to-10 middle band was added for issue #168: with a live feed the finer steps
+climb the read-out smoothly (2.0, 2.1, 2.2 ...) instead of plateauing on "2" and leaping to "3".
+That issue's literal suggestion - a fine limit of `max(2, current_search_radius)` - was declined:
+`flight_radius` is stored in km while the limits are of the display unit, and tying a display
+rule to fetch settings would hand wide-radius users absurd precision (a wide radius in ft mode
+would render two decimals past 13,000 ft).
 
 **Action:** Any new distance unit in `TELEMETRY_FIELDS` routes through `_format_distance` - convert
 first, round after. Keep the half-up `math.floor(... + 0.5)` idiom; bare `round()` is banker's and
