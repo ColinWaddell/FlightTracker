@@ -166,7 +166,57 @@ template-literal/structure errors in the same pass.
 **Action:** Don't reach for browser automation for settings-UI verification by
 default - assert on the payload plus a module-parse check, keep interactive
 click-through for the desktop-app client. New per-provider fields need no UI
-change beyond special-case rows (the renderer is descriptor-driven).
+change beyond special-case rows (the renderer is descriptor-driven). Reactive
+store changes can be driven headless with real Vue as well - see the next
+section.
 
 **Evidence:** #166 polling-rate work; `/tmp/opencode` render-check pattern
 (login -> payload assertions); `web/templates/settings.html` payload lines.
+
+
+### Display-unit values: the store converts, consumers never do
+
+**Context:** Settings-page unit handling (`web/static/vue/store.js`: the
+radius/altitude display refs and unit bounds) and its consumers
+(`web/static/vue/*.js` pages and maps).
+
+**Finding:** Config values are always metric - radius km, altitudes metres
+(`isImperial` is a computed off `config.height_unit`). Each display field
+holds a unit-local ref while a watcher keeps the stored metric value in
+sync. Radius carries two extra rules: the imperial slider bounds are native
+clean miles (`RADIUS_BOUNDS_IMPERIAL {0.5, 60, 0.1}` - 60 rather than the
+metric-parity 62.1, picking the rounder bound), never derived by converting
+the metric bounds - converted bounds put slider positions off the labelled
+grid, so the label and stored value drifted
+(issues #169/#170); and the unit-toggle path only converts the display ref
+while the value-sync watcher skips toggles (`value[1] !== previous[1]`), so
+switching units never rewrites the stored radius with float dust. The
+conversions are exact inverses: `KM_PER_MI = 1.609344` (kmToMi divides,
+miToKm multiplies), unlike the old truncated `MI_PER_KM`. SimpleMap's circle
+watcher re-converted the stored km as miles when imperial was active,
+drawing the circle 61% too large after the first slider drag - the init
+path read km directly, which is why the bug only showed on updates.
+
+**Reason:** The grid belongs to what the user sees, not to the stored unit:
+labels are `toFixed(1)` over slider positions, so imperial positions must
+sit on labelled tenth-mile boundaries. Toggles writing config would churn
+saved radii - legacy values such as 4.218688995785127 now stay byte-identical
+until the user actually drags. And the store contract ("stored value is
+always metric; the display ref is the only converter") breaks silently the
+moment a consumer re-converts it.
+
+**Action:** New display-unit fields follow the store's pattern: bounds per
+display unit, toggles sync through config, only user edits write config,
+and consumers never re-convert `config.*`. The store is drivable headless:
+stub `window.Vue` with npm vue *before* importing `web/static/vue/vendor.js`
+(whose module body reads `window.Vue`), call `createStore()`, flip
+`config.height_unit` (never the readonly `store.isImperial`), and
+`await nextTick()` after every mutation since watchers are pre-flush. The
+pattern caught the SimpleMap regression shape and would fail on the old
+grid (label-vs-position delta was 0.0214 mi; the sweep's tolerance is 1e-9).
+
+**Evidence:** The radius contract run - 129 checks (bounds, 4 unit
+toggles with byte-stable config, full 0.1-grid sweep, #170 case, metric
+behaviour) against the real store.js + Vue 3; `node --input-type=module
+--check` parses of the edited modules; pytest 1739 passed (backend
+untouched).
