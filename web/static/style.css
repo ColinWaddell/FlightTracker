@@ -123,6 +123,24 @@ body { background: #f1f1f1; }
     top: 4.75rem;
   }
 }
+/* Cached-data page: the sidebar keeps a fixed width and the card column
+   takes the rest of the window.  A 12-column grid would widen the
+   sidebar with the page; grid-template-columns does exactly what the
+   page needs.  minmax(0, 1fr) lets the card column shrink inside the
+   row instead of being pushed wide by long table cells (the tables
+   overflow horizontally inside .table-responsive). */
+.cached-data-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+@media (min-width: 768px) {
+  .cached-data-layout {
+    grid-template-columns: 275px minmax(0, 1fr);
+    column-gap: 1.5rem;
+  }
+}
+
 .sidebar .nav-link {
   color: #495057;
   border-radius: .375rem;
