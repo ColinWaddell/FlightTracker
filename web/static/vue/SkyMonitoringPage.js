@@ -323,16 +323,19 @@ export default defineComponent({
         Shown in the scrolling bar at the bottom of the display while a flight is overhead.
       </div>
 
-      <h5 class="mt-3">Preserve Case</h5>
+      <h5 class="mt-3">Correct Casing</h5>
       <div class="form-check">
-        <input type="checkbox" class="form-check-input" id="details_preserve_case"
-               name="details_preserve_case" v-model="store.config.details_preserve_case" />
-        <label class="form-check-label" for="details_preserve_case">
-          Show the aircraft make &amp; model as supplied from the API.
+        <input type="checkbox" class="form-check-input" id="details_correct_casing"
+               name="details_correct_casing" v-model="store.config.details_correct_casing" />
+        <label class="form-check-label" for="details_correct_casing">
+          Show the aircraft make &amp; model in mixed case
+          - "Boeing 737-800", not "BOEING 737-800".
         </label>
       </div>
       <div class="form-text text-muted small">
-        When disabled the details scroller forces uppercase for a more uniform appearance.
+        Names are corrected against the bundled aircraft type table where the
+        type is known. When disabled the details scroller keeps uppercase for a
+        more uniform appearance.
       </div>
 
       <template-editor v-if="store.config.details === 2" :store="store" />

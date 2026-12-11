@@ -81,8 +81,9 @@ DEFAULT_DETAILS_CUSTOM_TEMPLATE = (
 DEFAULT_SHOW_EMERGENCY_SQUAWK = (
     False  # pin a 7500/7600/7700 squawk to the left of the details scroller
 )
-DEFAULT_DETAILS_PRESERVE_CASE = (
-    False  # show the plane make/model as supplied rather than in all caps
+DEFAULT_DETAILS_CORRECT_CASING = (
+    False  # show the plane make/model in mixed case, corrected against the
+    # bundled type table, rather than in all caps
 )
 
 # Weather
@@ -280,7 +281,7 @@ DEFAULTS: dict[str, Any] = {
     # Plane info row
     "details": DEFAULT_DETAILS,
     "details_custom_template": DEFAULT_DETAILS_CUSTOM_TEMPLATE,
-    "details_preserve_case": DEFAULT_DETAILS_PRESERVE_CASE,
+    "details_correct_casing": DEFAULT_DETAILS_CORRECT_CASING,
     "show_emergency_squawk": DEFAULT_SHOW_EMERGENCY_SQUAWK,
     # Weather
     "weatherapi_key": DEFAULT_WEATHERAPI_KEY,
@@ -1120,10 +1121,12 @@ class Config:
         )
 
     @property
-    def details_preserve_case(self) -> bool:
-        """Show the plane make/model as supplied, not upper-cased."""
+    def details_correct_casing(self) -> bool:
+        """Show the plane make/model in mixed case, from the type table."""
         return bool(
-            self.data_store.get("details_preserve_case", DEFAULT_DETAILS_PRESERVE_CASE)
+            self.data_store.get(
+                "details_correct_casing", DEFAULT_DETAILS_CORRECT_CASING
+            )
         )
 
     @property

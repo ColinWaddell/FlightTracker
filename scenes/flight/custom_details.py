@@ -37,6 +37,7 @@ from setup.themes import (
     THEME_PLANE_TLM,
     THEME_PLANE_TLM_UNITS,
 )
+from utilities.aircraft_names import normalise_case
 from utilities.display_format import format_number
 
 if TYPE_CHECKING:
@@ -89,10 +90,10 @@ def _text_font(cfg: Config):
     """Font for text-like tokens (literals, text fields, direction words).
 
     By default the wider fonts.regular - the original look.  When the
-    "preserve case" setting is on the whole template switches to the small
+    "correct casing" setting is on the whole template switches to the small
     symbol font, matching the telemetry spans.
     """
-    return fonts.small_symbols if cfg.details_preserve_case else fonts.regular
+    return fonts.small_symbols if cfg.details_correct_casing else fonts.regular
 
 
 def _convert_altitude(altitude_ft: float, unit: str) -> tuple[str, str]:
@@ -604,10 +605,14 @@ def _build_field_spans(token: FieldToken, flight: Flight, cfg: Config) -> Spans:
             return []
         colour = _resolve_colour(token.colour, THEME_PLANE)
         # Plane model and its ICAO type designator are uppercased to match
-        # the historical look, unless the "preserve case" setting keeps
-        # whatever the data source provided.
-        if token.field in ("plane", "icao_type") and not cfg.details_preserve_case:
+        # the historical look, unless the "correct casing" setting shows a
+        # mixed-case render.  The designator is itself a document spelling
+        # and passes through; the model name re-cases against the bundled
+        # type table where the type is known - the wording never changes.
+        if token.field in ("plane", "icao_type") and not cfg.details_correct_casing:
             text = text.upper()
+        elif token.field == "plane":
+            text = normalise_case(text, flight.icao_type)
         return [Span(colour, _text_font(cfg), text)]
 
     # Telemetry fields - value + optional unit suffix.

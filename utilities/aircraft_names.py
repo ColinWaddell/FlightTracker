@@ -57,3 +57,38 @@ def name_of(icao_type: str) -> str:
     if not icao_type:
         return ""
     return _load_table().get(icao_type.strip().upper(), "")
+
+
+def normalise_case(name: str, icao_type: str) -> str:
+    """Re-case *name* word-by-word against the table's *icao_type* title.
+
+    Feeds such as tar1090 publish their desc aircraft names in block
+    capitals ("BOEING 737-800") while the bundled table carries the
+    published spelling ("Boeing 737-800").  Where the two agree apart
+    from case, the display layer borrows the casing from the table so a
+    mixed-case render reads properly without trusting the source.
+
+    Word tokens that appear in both strings are swapped for the title's
+    spelling; every other token - model detail the table does not carry,
+    designators, suffixes - passes through untouched.  The answer is
+    always a case-only rewrite of *name*: the wording itself never
+    changes, so a desc the table cannot match (or a type with no table
+    entry) comes back exactly as supplied.
+
+    Tokens whose title casing conflicts between table rows keep the
+    source's spelling, leaving rare oddities inert.
+    """
+    title = name_of(icao_type)
+    if not name or not title:
+        return name
+
+    cased: dict[str, str | None] = {}
+    for word in title.split():
+        low = word.lower()
+        if low in cased:
+            if cased[low] != word:
+                cased[low] = None
+        else:
+            cased[low] = word
+
+    return " ".join(cased.get(word.lower()) or word for word in name.split())

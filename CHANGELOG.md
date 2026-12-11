@@ -17,6 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Option to abbreviate airline names in the info bar: a trailing
   "Airlines", "Air Lines" or "Air" is dropped, so "Sun Country Airlines"
   reads as "Sun Country"
+- The info bar's "Preserve Case" option is replaced by "Correct Casing"
+  (still off by default). When enabled the aircraft make & model is shown
+  in mixed case, corrected word-by-word against the bundled aircraft type
+  table where the type is known: tar1090's all-caps "BOEING 737-800" reads
+  "Boeing 737-800", and the table's wording never replaces the source's.
+  The old setting does not transfer, so an upgraded install reads it as
+  off until re-enabled
 
 ## [2.13.3]
 
