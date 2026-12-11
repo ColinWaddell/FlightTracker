@@ -405,6 +405,15 @@ class TestParseSettingsFormProviders:
         out = parse_settings_form({}, cfg)
         assert out["callsign_space"] is False
 
+    def test_airline_abbreviate_toggle_parse(self):
+        from web.app import parse_settings_form
+
+        cfg = self._cfg()
+        out = parse_settings_form({"abbreviate_airline_name": "on"}, cfg)
+        assert out["abbreviate_airline_name"] is True
+        out = parse_settings_form({}, cfg)
+        assert out["abbreviate_airline_name"] is False
+
     def test_image_gamma_clamped_and_defaulted(self):
         from web.app import parse_settings_form
 

@@ -1494,3 +1494,35 @@ class TestCallsignSpace:
     def test_coerced_to_bool(self):
         assert self._cfg({"callsign_space": "yes"}).callsign_space is True
         assert self._cfg({"callsign_space": ""}).callsign_space is False
+
+
+class TestAbbreviateAirlineName:
+    """Config.abbreviate_airline_name - colloquial info-bar airline names."""
+
+    @staticmethod
+    def _cfg(store=None):
+        from setup.configuration import Config
+
+        cfg = Config.__new__(Config)
+        cfg.data_store = store or {}
+        return cfg
+
+    def test_default_off(self):
+        from setup.configuration import DEFAULTS
+
+        assert self._cfg().abbreviate_airline_name is False
+        assert DEFAULTS["abbreviate_airline_name"] is False
+
+    def test_toggle_on(self):
+        assert (
+            self._cfg({"abbreviate_airline_name": True}).abbreviate_airline_name is True
+        )
+
+    def test_coerced_to_bool(self):
+        assert (
+            self._cfg({"abbreviate_airline_name": "yes"}).abbreviate_airline_name
+            is True
+        )
+        assert (
+            self._cfg({"abbreviate_airline_name": ""}).abbreviate_airline_name is False
+        )

@@ -194,6 +194,10 @@ DEFAULT_INFO_BAR_MODE = "callsign"  # 'callsign' = show callsign, 'airline' = sh
 # Short space between a callsign's letters and its number, e.g. "BAW 123"
 # - a display option for the info bar, off by default.
 DEFAULT_CALLSIGN_SPACE = False
+# Colloquial airline names in the info bar: drop a trailing
+# "Airlines"/"Air Lines"/"Air" ("Sun Country Airlines" -> "Sun Country"),
+# off by default.
+DEFAULT_ABBREVIATE_AIRLINE_NAME = False
 DEFAULT_OSN_CLIENT_ID = ""  # legacy OpenSky Network OAuth2 client ID
 DEFAULT_OSN_CLIENT_SECRET = ""  # legacy OpenSky Network OAuth2 client secret
 DEFAULT_AERODATABOX_API_KEY = (
@@ -369,6 +373,7 @@ DEFAULTS: dict[str, Any] = {
     "callsign_format": DEFAULT_CALLSIGN_FORMAT,
     "info_bar_mode": DEFAULT_INFO_BAR_MODE,
     "callsign_space": DEFAULT_CALLSIGN_SPACE,
+    "abbreviate_airline_name": DEFAULT_ABBREVIATE_AIRLINE_NAME,
     # Satellite tracking
     "satellite_tracking_enabled": DEFAULT_SATELLITE_TRACKING_ENABLED,
     "satellite_norad_ids": DEFAULT_SATELLITE_NORAD_IDS,
@@ -1732,6 +1737,15 @@ class Config:
     def callsign_space(self) -> bool:
         """Short space between a callsign's letters and its number."""
         return bool(self.data_store.get("callsign_space", DEFAULT_CALLSIGN_SPACE))
+
+    @property
+    def abbreviate_airline_name(self) -> bool:
+        """Info bar shows the colloquial airline name (trailing suffix dropped)."""
+        return bool(
+            self.data_store.get(
+                "abbreviate_airline_name", DEFAULT_ABBREVIATE_AIRLINE_NAME
+            )
+        )
 
     @property
     def satellite_tracking_enabled(self) -> bool:

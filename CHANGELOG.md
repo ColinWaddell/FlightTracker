@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The cached data page gains a sidebar to jump between its sections
 - The number of entries the log viewer keeps is now configurable in the
   Admin > Logging section (10-5,000, default still 200)
+- Option to abbreviate airline names in the info bar: a trailing
+  "Airlines", "Air Lines" or "Air" is dropped, so "Sun Country Airlines"
+  reads as "Sun Country"
 
 ## [2.13.3]
 

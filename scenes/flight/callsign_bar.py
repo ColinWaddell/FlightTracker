@@ -4,9 +4,11 @@ Two modes, selected at construction via ``cfg.info_bar_mode``:
 
 * :class:`CallsignBar` - draws the callsign with numeric/alpha colouring
   via :class:`Span` objects, plus the dividing bar and N/M index.
-* :class:`AirlineNameBar` - looks up the airline name from
-  ``assets/airlines.json`` via the resolved ICAO code and bounce-scrolls
-  it using the :class:`Scroller`, same font/position as the callsign bar.
+* :class:`AirlineNameBar` - looks up the airline name from the bundled
+  ``assets/lookups/airline_codes.json`` table via the resolved ICAO code
+  and bounce-scrolls it using the :class:`Scroller`, same font/position
+  as the callsign bar.  With ``cfg.abbreviate_airline_name`` enabled the
+  colloquial short name is shown instead (:func:`abbreviate_airline`).
 
 Both modes use :func:`build_info_spans` so that every text string -
 callsign, airline name, or fallback - gets the same numeric/alpha
@@ -59,8 +61,40 @@ CHAR_SHORT_SPACE_2PX = 158
 CHAR_SHORT_SPACE_3PX = 159
 CALLSIGN_ALNUM_BOUNDARY = re.compile(r"(?<=[A-Za-z])(?=[0-9])|(?<=[0-9])(?=[A-Za-z])")
 
+# Colloquial airline names: a trailing "Airlines", "Air Lines" or "Air" is
+# dropped ("Sun Country Airlines" -> "Sun Country") when
+# cfg.abbreviate_airline_name is enabled.  The match is end-anchored on the
+# whitespace before the word, so a leading "Air" is safe ("Air France") and
+# one-word brands are untouched ("Ryanair", "Icelandair" carry no space to
+# match).  "Airways" is deliberately left alone - the bar would read
+# "British" for "British Airways".
+_AIRLINE_SUFFIX = re.compile(r"\s+(Air\s+Lines|Airlines|Air)\s*$", re.IGNORECASE)
 
-def airline_name_from_flight(flight: Flight) -> str:
+# A trim that would leave a name shorter than this is skipped: the airline
+# table carries operators like "9 Air" or "F AIR" where the suffix is most
+# of the display name and the remainder alone is a cryptic figure.
+_AIRLINE_MIN_ABBREVIATED_CHARS = 3
+
+
+def abbreviate_airline(name: str) -> str:
+    """Return the colloquial short form of an airline display name.
+
+    Trims only a trailing "Airlines", "Air Lines" or "Air" - never leading
+    or brand-internal words.  A name the trim would shrink below
+    :data:`_AIRLINE_MIN_ABBREVIATED_CHARS` comes back unchanged, keeping
+    alphanumerically-named operators ("9 Air") readable.
+    """
+    shortened = " ".join(_AIRLINE_SUFFIX.sub("", name).split())
+    if (
+        not shortened
+        or shortened == " ".join(name.split())
+        or len(shortened) < _AIRLINE_MIN_ABBREVIATED_CHARS
+    ):
+        return name
+    return shortened
+
+
+def airline_name_from_flight(flight: Flight, abbreviate: bool = False) -> str:
     """Return a display name for whoever is operating this flight.
 
     Prefers the airline name for the resolved ICAO code.  When no airline
@@ -73,14 +107,18 @@ def airline_name_from_flight(flight: Flight) -> str:
     ICAO designator at all, so the registered owner ("Leading Edge Flight
     Training") is the only name there is.  Returns ``""`` when neither is
     known.
+
+    With *abbreviate* set the name is shown in its colloquial short form
+    (:func:`abbreviate_airline`): "Sun Country Airlines" reads as
+    "Sun Country" in the info bar.
     """
     icao = airline_icao_from_flight(flight)
-    if icao:
-        name = icao_to_airline(icao)
-        if name:
-            return name
-
-    return (getattr(flight, "owner", "") or "").strip()
+    name = icao_to_airline(icao) if icao else ""
+    if not name:
+        name = (getattr(flight, "owner", "") or "").strip()
+    if abbreviate and name:
+        name = abbreviate_airline(name)
+    return name
 
 
 def spaced_callsign(callsign: str, enabled: bool) -> str:
@@ -302,7 +340,7 @@ class AirlineNameBar:
         ):
             self.last_flight_id = flight_id
             self.last_flight_count_for_scroller = flight_count
-            name = airline_name_from_flight(flight)
+            name = airline_name_from_flight(flight, self.cfg.abbreviate_airline_name)
             callsign = spaced_callsign(
                 flight.callsign or (flight.registration or ""),
                 self.cfg.callsign_space,
