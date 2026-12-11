@@ -220,3 +220,45 @@ toggles with byte-stable config, full 0.1-grid sweep, #170 case, metric
 behaviour) against the real store.js + Vue 3; `node --input-type=module
 --check` parses of the edited modules; pytest 1739 passed (backend
 untouched).
+
+### Cached-lookup provenance: per-field credits move with their values
+
+**Context:** The lookups pipeline and SQLite cache (issue #174): which
+provider supplied each part of a cached `RouteInfo` / `AircraftInfo`,
+shown on the web cached-data page alongside the record.
+
+**Finding:** Provenance lives in a `sources` dict *sidecar* on the result
+classes, deliberately not a dataclass field: `dataclasses.asdict`,
+equality and repr see only the data, and `merge_missing` /
+`merge_preferring_complete_pair` move credits at the merge points. An
+embedded `update.sources` map (a cached record or a feed prefill) wins;
+otherwise the merge caller's `source=pid` fallback credits every field the
+pipeline's provider fills. Airport detail fields (`*_name` /
+municipality / country) filled from the bundled airports table inherit
+their endpoint's credit at fill time, and a blank pair value drops its
+old credit so a payload never credits a value it no longer carries.
+
+**Reason:** A real dataclass field would flow into `__eq__`, repr and
+every existing equality-asserting test; it would also push tagging into
+every provider adapter. With the fallback design the pipelines need one
+word (`source=pid`) and the web page reads the payload map directly. The
+callsign cache stores only the *pipeline* result - the feed prefill is
+live data, deliberately never cached - so feed credits appear on the
+display flight but not inside the cached payload; airframe-identity
+credits live in the mode-s cache rows instead.
+
+**Action:** When adding a field to `RouteInfo` / `AircraftInfo`, credit it
+wherever a merge copies it: `from_dict` restores `sources`, old rows
+degrade to none, and blanked values must drop theirs. Give the field a
+slot in `_SOURCE_FIELD_SLOTS` (web/app.py) even if it is never rendered -
+unknown fields are hidden, not errors. `routes._cacheable` keeps
+airframe-field credits in sync with the stripped `operator_icao`/`owner`
+values. A blank mode-s answer replaces only truthy answers
+(`_fill_from_aircraft`), so a flight-level operator survives a mode-s
+miss.
+
+**Evidence:** `utilities/lookups/results.py` (sidecar, merges,
+serialisation), `routes.py::_cacheable`, `web/app.py::_summarise_sources`;
+28 tests in `tests/test_lookup_provenance.py`, suite 1775 green. Live
+check: the running local server's own pipeline wrote `sources` into both
+cache kinds during simulated polls.
