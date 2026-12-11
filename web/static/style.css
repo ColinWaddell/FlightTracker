@@ -112,6 +112,17 @@ body { background: #f1f1f1; }
     top: 1rem;
   }
 }
+/* The cached-data sidebar is short (three links): stick it from the md
+   breakpoint up, below the sticky navbar rather than behind it (the
+   settings page's 920px height gate and 1rem offset would either leave
+   it scrolling under the topbar or park it hidden underneath).  The 4.75rem
+   offset matches the scroll-margin-top the section anchors use. */
+@media (min-width: 768px) {
+  #cached-data-sidebar {
+    position: sticky;
+    top: 4.75rem;
+  }
+}
 .sidebar .nav-link {
   color: #495057;
   border-radius: .375rem;
