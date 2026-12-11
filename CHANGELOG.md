@@ -4,6 +4,14 @@ All notable changes to FlightTracker are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- Cached look-ups record which data source supplied each part of the
+  answer, and the cached data page shows that for every entry in the
+  order the sources were asked
+- The cached data page now also lists the Mode-S aircraft the look-up
+  cache holds
+
 ## [2.13.3]
 
 - Per-provider polling rates can be set

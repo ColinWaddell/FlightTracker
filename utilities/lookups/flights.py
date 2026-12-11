@@ -98,6 +98,11 @@ def fetch_flights(query) -> FlightFetchOutcome:
             observations = list(result.value or [])
             if observations:
                 usage.record("flights", pid, "aircraft", n=len(observations))
+                # Stamp each observation with its feed, so lookup prefill
+                # (the highest-priority answers) carries provider
+                # provenance into the cache.
+                for observation in observations:
+                    observation.source = pid
             QUARANTINE.record_success(pid)
             return FlightFetchOutcome(
                 ok=True,

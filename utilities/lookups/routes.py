@@ -217,7 +217,7 @@ def run_route_pipeline(
             # A complete coherent pair from a lower-priority provider
             # replaces a single-end answer - and the route's provenance
             # moves with the pair.
-            replaced = result.merge_preferring_complete_pair(lookup.value)
+            replaced = result.merge_preferring_complete_pair(lookup.value, source=pid)
             if replaced or (not first_hit and (result.origin or result.destination)):
                 first_hit = pid
             if result.is_complete():
@@ -250,12 +250,19 @@ def _cacheable(route: RouteInfo) -> dict:
     """Serialise *route* for the callsign cache key.
 
     ``operator_icao`` and ``owner`` are stripped: they describe the
-    airframe (mode-s key), not the flight; caching them per-callsign would
-    let one day's airframe decide tomorrow's logo.
+    airframe (mode-s key), not the flight; caching them per-callsign
+    would let one day's airframe decide tomorrow's logo.  Their
+    provenance goes too, so the cached entry never credits a source for
+    a value it does not carry.
     """
     entry = route.to_dict()
     entry.pop("operator_icao", None)
     entry.pop("owner", None)
+    sources = entry.get("sources")
+    if isinstance(sources, dict):
+        entry["sources"] = {
+            f: pid for f, pid in sources.items() if f not in ("operator_icao", "owner")
+        }
     return entry
 
 

@@ -1841,6 +1841,61 @@ def live_data():
     )
 
 
+# Slot labels for the Cache page's provenance summary: which piece of a
+# cached record a field belongs to.  Airport detail fields collapse into
+# their endpoint, so the summary reads per data contribution, not per
+# storage field.
+_SOURCE_FIELD_SLOTS = {
+    "plane": "model",
+    "icao_type": "type",
+    "registration": "registration",
+    "airline_icao": "airline",
+    "origin": "origin",
+    "origin_name": "origin",
+    "origin_municipality": "origin",
+    "origin_country": "origin",
+    "destination": "destination",
+    "destination_name": "destination",
+    "destination_municipality": "destination",
+    "destination_country": "destination",
+    "operator_icao": "operator",
+    "owner": "owner",
+}
+
+
+def _provider_display_name(provider_id: str) -> str:
+    """User-facing name for a provider id (falls back to the id itself)."""
+    try:
+        from utilities.lookups.registry import provider_spec
+
+        spec = provider_spec(provider_id)
+        return spec.name if spec else provider_id
+    except Exception:
+        return provider_id
+
+
+def _summarise_sources(sources) -> list:
+    """Group a cached record's provenance map for the Cache page.
+
+    *sources* is the payload's ``field -> provider id`` map; dict order is
+    fill order, so the returned groups come out in the order the lookups
+    contributed to the record: ``[{"provider": ..., "fields": [...]}, ...]``
+    """
+    groups: dict = {}
+    for field_name, provenance in (sources or {}).items():
+        slot = _SOURCE_FIELD_SLOTS.get(str(field_name))
+        provider_id = str(provenance or "")
+        if not slot or not provider_id:
+            continue
+        slots = groups.setdefault(provider_id, [])
+        if slot not in slots:
+            slots.append(slot)
+    return [
+        {"provider": _provider_display_name(provider_id), "fields": slots}
+        for provider_id, slots in groups.items()
+    ]
+
+
 @app.route("/cached-data")
 @login_required
 def cached_data():
@@ -1869,11 +1924,37 @@ def cached_data():
                     "destination_name": row["entry"].get("destination_name", ""),
                     "cached_at": cached_at,
                     "expired": ts > 0 and (now - ts) > row["ttl"],
+                    "sources": _summarise_sources(row["entry"].get("sources")),
                 }
             )
         route_entries.sort(key=lambda e: e["callsign"])
     except Exception as exc:
         logger.warning("Failed to read route cache: %s", exc)
+
+    # --- Aircraft cache ---
+    aircraft_entries = []
+    try:
+        now = time.time()
+        for row in routes_cache.debug_entries(routes_cache.KIND_AIRCRAFT):
+            ts = row["ts"]
+            entry = row["entry"]
+            cached_at = format_timestamp(ts, clock_24hr, seconds=False) if ts else ""
+            aircraft_entries.append(
+                {
+                    "mode_s": row["key"],
+                    "plane": entry.get("plane", ""),
+                    "icao_type": entry.get("icao_type", ""),
+                    "registration": entry.get("registration", ""),
+                    "operator_icao": entry.get("operator_icao", ""),
+                    "owner": entry.get("owner", ""),
+                    "cached_at": cached_at,
+                    "expired": ts > 0 and (now - ts) > row["ttl"],
+                    "sources": _summarise_sources(entry.get("sources")),
+                }
+            )
+        aircraft_entries.sort(key=lambda e: e["mode_s"])
+    except Exception as exc:
+        logger.warning("Failed to read aircraft cache: %s", exc)
 
     # --- TLE cache ---
     tle_entries = []
@@ -1904,12 +1985,42 @@ def cached_data():
     return render_template(
         "cached_data.html",
         route_entries=route_entries,
+        aircraft_entries=aircraft_entries,
         tle_entries=tle_entries,
         tle_fetched_at=tle_fetched_at,
         tle_expired=tle_expired,
         csrf_token=csrf_token(),
         active_page="cached_data",
     )
+
+
+@app.route("/cached-data/aircraft/delete", methods=["POST"])
+@login_required
+def cached_data_aircraft_delete():
+    """Delete selected entries from the mode-s aircraft cache."""
+    if not validate_csrf(request.form):
+        return (
+            render_template(
+                "cached_data.html",
+                route_entries=[],
+                aircraft_entries=[],
+                tle_entries=[],
+                tle_fetched_at="",
+                tle_expired=False,
+                csrf_token=csrf_token(),
+                error="Invalid CSRF token.",
+                active_page="cached_data",
+            ),
+            403,
+        )
+
+    keys = request.form.getlist("keys")
+    if not keys:
+        return redirect(url_for("cached_data"))
+
+    removed = routes_cache.delete(keys, routes_cache.KIND_AIRCRAFT)
+    logger.info("Deleted %d aircraft cache entries (requested %d)", removed, len(keys))
+    return redirect(url_for("cached_data"))
 
 
 @app.route("/cached-data/routes/delete", methods=["POST"])
@@ -1921,6 +2032,7 @@ def cached_data_routes_delete():
             render_template(
                 "cached_data.html",
                 route_entries=[],
+                aircraft_entries=[],
                 tle_entries=[],
                 tle_fetched_at="",
                 tle_expired=False,
@@ -1950,6 +2062,7 @@ def cached_data_tles_delete():
             render_template(
                 "cached_data.html",
                 route_entries=[],
+                aircraft_entries=[],
                 tle_entries=[],
                 tle_fetched_at="",
                 tle_expired=False,

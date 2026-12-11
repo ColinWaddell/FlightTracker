@@ -138,6 +138,14 @@ class AircraftInfo:
     operator_icao: str = ""  # registered operator ICAO code (from Mode S hex)
     owner: str = ""  # registered owner's name (GA aircraft have no airline)
 
+    def __post_init__(self) -> None:
+        # Provenance sidecar, deliberately not a dataclass field: maps each
+        # field name to the provider id that supplied its value, in fill
+        # order.  Kept out of the field set so equality, repr and
+        # ``dataclasses.asdict`` see only the data; it travels explicitly
+        # through ``to_dict()`` / ``from_dict()`` to and from the cache.
+        self.sources: dict[str, str] = {}
+
     def __bool__(self) -> bool:
         """True when any field was resolved."""
         return bool(self.plane or self.registration or self.operator_icao or self.owner)
@@ -146,23 +154,38 @@ class AircraftInfo:
         """True when every enrichable field has been filled."""
         return bool(self.plane and self.registration and self.operator_icao)
 
-    def merge_missing(self, update: AircraftInfo) -> None:
-        """Fill blank fields from *update* without overwriting existing values."""
+    def merge_missing(self, update: AircraftInfo, source: str = "") -> None:
+        """Fill blank fields from *update* without overwriting existing values.
+
+        ``source`` credits the data provider for fields this merge fills;
+        embedded ``sources`` on *update* (a cached record or a prefill)
+        take precedence, so provenance moves with the values it describes.
+        """
         for f in fields(self):
             if not getattr(self, f.name):
                 value = getattr(update, f.name, "")
                 if value:
                     setattr(self, f.name, value)
+                    provenance = getattr(update, "sources", {}).get(f.name) or source
+                    if provenance:
+                        self.sources[f.name] = provenance
 
     # -- Cache serialisation ------------------------------------------------
 
     def to_dict(self) -> dict:
-        return {f.name: getattr(self, f.name) for f in fields(self)}
+        data = {f.name: getattr(self, f.name) for f in fields(self)}
+        if self.sources:
+            data["sources"] = dict(self.sources)
+        return data
 
     @classmethod
     def from_dict(cls, d: dict) -> AircraftInfo:
         known = {f.name for f in fields(cls)}
-        return cls(**{k: v for k, v in d.items() if k in known})
+        info = cls(**{k: v for k, v in d.items() if k in known})
+        raw = d.get("sources")
+        if isinstance(raw, dict):
+            info.sources = {k: v for k, v in raw.items() if isinstance(v, str) and v}
+        return info
 
 
 @dataclass
@@ -191,6 +214,11 @@ class RouteInfo:
     origin_country: str = ""
     destination_country: str = ""
 
+    def __post_init__(self) -> None:
+        # Provenance sidecar, not a dataclass field - see AircraftInfo.
+        # Field -> provider id that supplied the value, in fill order.
+        self.sources: dict[str, str] = {}
+
     def is_complete(self) -> bool:
         """True when the flight-level route data is fully known.
 
@@ -206,13 +234,24 @@ class RouteInfo:
         """
         return bool(self.origin and self.destination and self.airline_icao)
 
-    def merge_missing(self, update: RouteInfo) -> None:
-        """Fill blank fields from *update* without overwriting existing values."""
+    def merge_missing(self, update: RouteInfo, source: str = "") -> None:
+        """Fill blank fields from *update* without overwriting existing values.
+
+        ``source`` credits the data provider for fields this merge fills -
+        the route/aircraft pipelines pass the provider id currently being
+        consulted.  Embedded ``sources`` on *update* (a cached record or a
+        feed prefill) take precedence, so provenance moves with the values
+        it describes: a value re-served from the cache keeps the provider
+        that supplied it when the entry was written.
+        """
         for f in fields(self):
             if not getattr(self, f.name):
                 value = getattr(update, f.name, "")
                 if value:
                     setattr(self, f.name, value)
+                    provenance = getattr(update, "sources", {}).get(f.name) or source
+                    if provenance:
+                        self.sources[f.name] = provenance
 
     # The fields that describe one airport pair.  When a pair moves
     # between providers it must move as a whole - names describing the
@@ -229,7 +268,9 @@ class RouteInfo:
         "destination_country",
     )
 
-    def merge_preferring_complete_pair(self, update: RouteInfo) -> bool:
+    def merge_preferring_complete_pair(
+        self, update: RouteInfo, source: str = ""
+    ) -> bool:
         """Merge *update*; a complete airport pair outranks a single end.
 
         A provider answer that identifies BOTH endpoints is a coherent
@@ -245,6 +286,9 @@ class RouteInfo:
         ``merge_missing`` priority: higher-priority values are never
         overwritten, blanks fill only.
 
+        ``source`` credits the data provider, as with ``merge_missing``;
+        the pair replacement moves the pair's provenance with it.
+
         Returns True when *update*'s complete pair replaced a
         single-end pair, so callers crediting whoever supplied the route
         can re-credit the pair's provider.
@@ -257,19 +301,31 @@ class RouteInfo:
         ):
             for f in self._PAIR_FIELDS:
                 setattr(self, f, getattr(update, f))
+                provenance = getattr(update, "sources", {}).get(f) or source
+                if provenance:
+                    self.sources[f] = provenance
+                else:
+                    self.sources.pop(f, None)
             replaced = True
-        self.merge_missing(update)
+        self.merge_missing(update, source=source)
         return replaced
 
     # -- Cache serialisation ------------------------------------------------
 
     def to_dict(self) -> dict:
-        return {f.name: getattr(self, f.name) for f in fields(self)}
+        data = {f.name: getattr(self, f.name) for f in fields(self)}
+        if self.sources:
+            data["sources"] = dict(self.sources)
+        return data
 
     @classmethod
     def from_dict(cls, d: dict) -> RouteInfo:
         known = {f.name for f in fields(cls)}
-        return cls(**{k: v for k, v in d.items() if k in known})
+        info = cls(**{k: v for k, v in d.items() if k in known})
+        raw = d.get("sources")
+        if isinstance(raw, dict):
+            info.sources = {k: v for k, v in raw.items() if isinstance(v, str) and v}
+        return info
 
 
 # ---------------------------------------------------------------------------
@@ -317,6 +373,11 @@ class FlightObservation:
     # ATC-assigned, may change en route and are absent for non-
     # transponding traffic, so treat blanks like any other live field.
     squawk: str = ""
+    # Provider id of the feed that produced this observation, stamped
+    # centrally by ``fetch_flights`` (not by each adapter).  Carried into
+    # lookup prefill provenance so the Cache page can show which feed
+    # supplied the free, highest-priority fields.
+    source: str = ""
 
 
 @dataclass
