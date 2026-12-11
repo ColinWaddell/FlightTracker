@@ -28,8 +28,14 @@ pipelines then fill whatever remains:
 from __future__ import annotations
 
 import logging
+from dataclasses import fields
 
-from utilities.lookups.results import FlightObservation, LookupContext, RouteInfo
+from utilities.lookups.results import (
+    AircraftInfo,
+    FlightObservation,
+    LookupContext,
+    RouteInfo,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -50,8 +56,14 @@ def build_context(observation: FlightObservation) -> LookupContext:
 
 
 def build_prefill(observation: FlightObservation) -> RouteInfo:
-    """Route-seeded values from the observation's own prefill fields."""
-    return RouteInfo(
+    """Route-seeded values from the observation's own prefill fields.
+
+    Fields the feed supplied for free are credited to the feed's provider
+    (``observation.source``, stamped by ``fetch_flights``), so the Cache
+    page can distinguish "the receiver told us" from "a lookup provider
+    told us" for the highest-priority values.
+    """
+    route = RouteInfo(
         plane=observation.plane,
         icao_type=observation.icao_type,
         registration=observation.registration,
@@ -59,6 +71,38 @@ def build_prefill(observation: FlightObservation) -> RouteInfo:
         origin=observation.origin,
         destination=observation.destination,
     )
+    source = (observation.source or "").strip()
+    if source:
+        for f in fields(route):
+            if getattr(route, f.name):
+                route.sources[f.name] = source
+    return route
+
+
+def _fill_from_aircraft(result: RouteInfo, info: AircraftInfo) -> None:
+    """Airframe fields from *info* into *result*, provenance moving too.
+
+    ``plane``/``icao_type``/``registration`` fill blanks only (the mode-s
+    answer never displaces feed- or route-supplied values); the airframe's
+    registered ``operator_icao``/``owner`` replace any flight-level answer,
+    as the stronger identity signal.  Provenance follows each value;
+    replaces drop the previous credit so the cache never shows a stale
+    source beside a value it no longer describes.
+    """
+    for name in ("plane", "icao_type", "registration"):
+        if not getattr(result, name) and getattr(info, name):
+            setattr(result, name, getattr(info, name))
+            provenance = info.sources.get(name)
+            if provenance:
+                result.sources[name] = provenance
+    for name in ("operator_icao", "owner"):
+        if getattr(info, name):
+            setattr(result, name, getattr(info, name))
+            provenance = info.sources.get(name)
+            if provenance:
+                result.sources[name] = provenance
+            else:
+                result.sources.pop(name, None)
 
 
 def enrich(observation: FlightObservation) -> RouteInfo:
@@ -86,13 +130,6 @@ def enrich(observation: FlightObservation) -> RouteInfo:
         # cache (default 7 days) means it costs one provider chain per
         # airframe, not per poll.
         info = aircraft_service.lookup_aircraft(ctx)
-        if not result.plane:
-            result.plane = info.plane
-        if not result.icao_type:
-            result.icao_type = info.icao_type
-        if not result.registration:
-            result.registration = info.registration
-        result.operator_icao = info.operator_icao
-        result.owner = info.owner
+        _fill_from_aircraft(result, info)
 
     return result

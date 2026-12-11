@@ -44,6 +44,7 @@
                 <th scope="col">Aircraft</th>
                 <th scope="col">Origin</th>
                 <th scope="col">Destination</th>
+                <th scope="col">Sources</th>
                 <th scope="col">Cached</th>
               </tr>
             </thead>
@@ -56,6 +57,7 @@
                 <td>{{ entry.plane }}</td>
                 <td>{{ entry.origin }}{% if entry.origin_name %} <span class="text-muted small">{{ entry.origin_name }}</span>{% endif %}</td>
                 <td>{{ entry.destination }}{% if entry.destination_name %} <span class="text-muted small">{{ entry.destination_name }}</span>{% endif %}</td>
+                <td class="small">{% if entry.sources %}{% for group in entry.sources %}<span class="fw-semibold">{{ group.provider }}</span> <span class="text-muted">{{ group.fields|join(", ") }}</span>{% if not loop.last %} <span class="text-muted">&middot;</span>{% endif %}{% endfor %}{% else %}<span class="text-muted">&#8212;</span>{% endif %}</td>
                 <td class="text-muted small">
                   {{ entry.cached_at }}
                   {% if entry.expired %}
@@ -72,6 +74,67 @@
       <div class="text-center py-4 empty-state">
         <i class="bi bi-inbox fs-3 d-block mb-1"></i>
         <p class="mb-0 small">No cached routes.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ====== Aircraft Cache ====== -->
+  <div class="card mb-3">
+    <div class="card-header d-flex align-items-center justify-content-between">
+      <span class="fw-semibold"><i class="bi bi-aircraft-fill me-1"></i>Aircraft Cache</span>
+      {% if aircraft_entries %}
+      <button type="submit" form="aircraft-delete-form" class="btn btn-warning btn-sm" onclick="return confirmDelete('aircraft-delete-form')">
+        <i class="bi bi-trash3 me-1"></i>Delete selected cached items
+      </button>
+      {% endif %}
+    </div>
+    <div class="card-body p-0">
+      {% if aircraft_entries %}
+      <form id="aircraft-delete-form" action="{{ url_for('cached_data_aircraft_delete') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+              <tr>
+                <th scope="col" style="width:28px"><input type="checkbox" class="form-check-input form-check-sm" id="aircraft-select-all" onclick="toggleAll('aircraft-select-all','aircraft-entry-cb')" /></th>
+                <th scope="col">Mode-S</th>
+                <th scope="col">Model</th>
+                <th scope="col">Type</th>
+                <th scope="col">Reg</th>
+                <th scope="col">Operator</th>
+                <th scope="col">Owner</th>
+                <th scope="col">Sources</th>
+                <th scope="col">Cached</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for entry in aircraft_entries %}
+              <tr>
+                <td><input type="checkbox" class="form-check-input form-check-sm aircraft-entry-cb" name="keys" value="{{ entry.mode_s }}" /></td>
+                <td class="font-monospace small">{{ entry.mode_s }}</td>
+                <td>{{ entry.plane }}</td>
+                <td>{{ entry.icao_type }}</td>
+                <td>{{ entry.registration }}</td>
+                <td>{{ entry.operator_icao }}</td>
+                <td>{{ entry.owner }}</td>
+                <td class="small">{% if entry.sources %}{% for group in entry.sources %}<span class="fw-semibold">{{ group.provider }}</span> <span class="text-muted">{{ group.fields|join(", ") }}</span>{% if not loop.last %} <span class="text-muted">&middot;</span>{% endif %}{% endfor %}{% else %}<span class="text-muted">&#8212;</span>{% endif %}</td>
+                <td class="text-muted small">
+                  {{ entry.cached_at }}
+                  {% if entry.expired %}
+                  <span class="badge text-bg-warning ms-1">expired</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </form>
+      {% else %}
+      <div class="text-center py-4 empty-state">
+        <i class="bi bi-inbox fs-3 d-block mb-1"></i>
+        <p class="mb-0 small">No cached aircraft.</p>
       </div>
       {% endif %}
     </div>

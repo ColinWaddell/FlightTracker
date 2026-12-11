@@ -235,6 +235,7 @@ DEFAULT_SATELLITE_TIMEOUT_SECONDS = (
 
 # Logging
 DEFAULT_LOG_LEVEL = "INFO"  # DEBUG / INFO / WARNING / ERROR / CRITICAL
+DEFAULT_LOG_BUFFER_SIZE = 200  # records the in-memory /logs ring buffer keeps
 DEFAULT_PROVIDER_USAGE_LOGGING = True  # tally provider lookups into usage.sqlite3
 DEFAULT_API_LIMIT_MODE = (
     "none"  # per-provider API call limiting: none / daily / monthly
@@ -377,6 +378,7 @@ DEFAULTS: dict[str, Any] = {
     "satellite_timeout_seconds": DEFAULT_SATELLITE_TIMEOUT_SECONDS,
     # Logging
     "log_level": DEFAULT_LOG_LEVEL,
+    "log_buffer_size": DEFAULT_LOG_BUFFER_SIZE,
     # Provider usage tally (see utilities/lookups/usage.py + /api)
     "provider_usage_logging": DEFAULT_PROVIDER_USAGE_LOGGING,
     # Boot: sticky state of the --disable-tests command-line flag
@@ -1828,6 +1830,27 @@ class Config:
             logging.getLevelName(logging.CRITICAL),
         }
         return val if val in valid else DEFAULT_LOG_LEVEL
+
+    @property
+    def log_buffer_size(self) -> int:
+        """Number of records the in-memory /logs ring buffer keeps.
+
+        Clamped to a sane memory range; anything unreadable falls back to
+        the default.  Read once at startup by ``setup_logging`` - the
+        settings page restarts the service anyway.
+        """
+        try:
+            return max(
+                10,
+                min(
+                    5000,
+                    int(
+                        self.data_store.get("log_buffer_size", DEFAULT_LOG_BUFFER_SIZE)
+                    ),
+                ),
+            )
+        except (TypeError, ValueError):
+            return DEFAULT_LOG_BUFFER_SIZE
 
     @property
     def api_limit_mode(self) -> str:

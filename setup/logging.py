@@ -2,7 +2,8 @@
 In-memory log buffer for the FlightTracker web diagnostic panel.
 
 Uses Python's stdlib ``logging`` module with a single custom handler that
-keeps the most recent ``BUFFER_SIZE`` records in a ``collections.deque``.
+keeps the most recent records in a ``collections.deque`` (capacity from
+the user-configured ``log_buffer_size`` setting, default ``BUFFER_SIZE``).
 No disk persistence, no external dependencies.  Restart clears the buffer.
 
 Usage:
@@ -25,7 +26,9 @@ from setup.configuration import Config
 
 # Hard ceiling on the number of records kept in memory.  Old entries drop
 # off the front once the deque is full, so memory usage is bounded by
-# BUFFER_SIZE * ~record_size regardless of uptime.
+# buffer * record size regardless of uptime.  This is only the default
+# capacity: the buffer is built with the user-configured
+# ``log_buffer_size`` setting (see setup_logging).
 BUFFER_SIZE = 200
 
 # Levels exposed in the settings dropdown, in increasing severity.
@@ -78,9 +81,10 @@ _buffer: MemoryLogHandler | None = None
 def setup_logging() -> None:
     """Configure the root logger with the in-memory handler.
 
-    Reads the configured level from ``Config`` and applies it to both the
-    root logger and the handler.  Safe to call once at startup; subsequent
-    calls replace the existing buffer.
+    Reads the configured level and buffer size from ``Config``.  Safe to
+    call once at startup; subsequent calls replace the existing buffer -
+    which is also how a settings change to either takes effect, since the
+    settings page restarts the process.
     """
     global _buffer
 
@@ -95,7 +99,7 @@ def setup_logging() -> None:
         if isinstance(h, MemoryLogHandler):
             root.removeHandler(h)
 
-    _buffer = MemoryLogHandler(BUFFER_SIZE)
+    _buffer = MemoryLogHandler(Config.instance().log_buffer_size)
     _buffer.setLevel(level)
     root.addHandler(_buffer)
 

@@ -76,7 +76,7 @@ def run_aircraft_pipeline(
 
         if lookup.is_found:
             QUARANTINE.record_success(pid)
-            info.merge_missing(lookup.value)
+            info.merge_missing(lookup.value, source=pid)
             if not first_hit and (info.plane or info.registration):
                 first_hit = pid
             if info.is_complete():
@@ -109,13 +109,8 @@ def lookup_aircraft(ctx: LookupContext, cfg=None) -> AircraftInfo:
     cached = cache.get(mode_s, cache.KIND_AIRCRAFT)
     usage.record_cache("aircraft", "hit" if cached is not None else "miss")
     if cached is not None:
-        return AircraftInfo(
-            plane=cached.get("plane", ""),
-            icao_type=cached.get("icao_type", ""),
-            registration=cached.get("registration", ""),
-            operator_icao=cached.get("operator_icao", ""),
-            owner=cached.get("owner", ""),
-        )
+        # from_dict picks up the recorded provenance along with the fields.
+        return AircraftInfo.from_dict(cached)
 
     providers = resolve_aircraft_providers(cfg or load_config())
     info, all_answered, _hit = run_aircraft_pipeline(ctx, providers)
@@ -130,13 +125,21 @@ def lookup_aircraft(ctx: LookupContext, cfg=None) -> AircraftInfo:
     # type/registration are combined with any freshly-resolved identity.
     stale = cache.get_stale(mode_s, cache.KIND_AIRCRAFT)
     if stale is not None and (stale.get("plane") or stale.get("registration")):
-        stale_info = AircraftInfo(
-            plane=stale.get("plane", ""),
-            icao_type=stale.get("icao_type", ""),
-            registration=stale.get("registration", ""),
-            operator_icao=info.operator_icao or stale.get("operator_icao", ""),
-            owner=info.owner or stale.get("owner", ""),
-        )
+        # The stale record's type/registration combine with any
+        # freshly-resolved identity; provenance follows whoever supplied
+        # each field (stale provenance from the payload, fresh provenance
+        # from the pipeline that just ran).
+        stale_info = AircraftInfo.from_dict(stale)
+        for f in ("operator_icao", "owner"):
+            fresh = getattr(info, f)
+            if fresh:
+                # The just-answered pipeline outranks the stale record.
+                setattr(stale_info, f, fresh)
+                provenance = info.sources.get(f)
+                if provenance:
+                    stale_info.sources[f] = provenance
+                else:
+                    stale_info.sources.pop(f, None)
         cache.put(
             mode_s,
             _aircraft_cache_entry(stale_info),
@@ -160,10 +163,4 @@ def lookup_aircraft(ctx: LookupContext, cfg=None) -> AircraftInfo:
 
 def _aircraft_cache_entry(info: AircraftInfo) -> dict:
     """Serialise an :class:`AircraftInfo` for the mode-s cache key."""
-    return {
-        "plane": info.plane,
-        "icao_type": info.icao_type,
-        "registration": info.registration,
-        "operator_icao": info.operator_icao,
-        "owner": info.owner,
-    }
+    return info.to_dict()

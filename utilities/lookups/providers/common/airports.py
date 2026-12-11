@@ -120,4 +120,11 @@ def fill_airport_details(route, side: str) -> bool:
         if not getattr(route, field):
             setattr(route, field, value)
             changed = True
+            # The bundled airports table decorated the endpoint code, so
+            # the detail fields are credited to whoever supplied the
+            # code rather than to this local lookup.
+            sources = getattr(route, "sources", None)
+            provenance = (sources or {}).get(side)
+            if sources is not None and provenance:
+                sources[field] = provenance
     return changed
