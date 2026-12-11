@@ -12,7 +12,7 @@
 <body>
 {% include "navbar.html" %}
 {% include "quality_pwm_fix.html" %}
-<div class="container-fluid py-4" style="max-width:1100px">
+<div class="container-fluid py-4">
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h2 class="fs-4 fw-semibold mb-0"><i class="bi bi-database-check me-2"></i>Cached Data</h2>
     <a href="{{ url_for('cache_clear') }}" class="btn btn-danger btn-sm">
@@ -20,9 +20,8 @@
     </a>
   </div>
 
-  <div class="row">
-    <!-- Section nav (same pattern as the settings page sidebar) -->
-    <div class="col-md-3 mb-4">
+  <div class="cached-data-layout">
+    <div class="mb-4">
       <div class="sidebar" id="cached-data-sidebar">
         <button class="btn btn-outline-secondary btn-sm w-100 mb-2 d-md-none"
                 type="button" data-bs-toggle="collapse" data-bs-target="#cached-data-sidebar-menu"
@@ -39,7 +38,7 @@
       </div>
     </div>
 
-    <div class="col-md-9">
+    <div>
 
   <!-- ====== Route Cache ====== -->
   <div class="card mb-3" id="cached-routes" style="scroll-margin-top: 4.75rem">
