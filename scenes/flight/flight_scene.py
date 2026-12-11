@@ -39,6 +39,7 @@ from setup.themes import (
     THEME_PLANE_TLM_UNITS,
     THEME_SQUAWK_EMERGENCY,
 )
+from utilities.aircraft_names import normalise_case
 from utilities.display_format import format_number
 from utilities.flight import EMERGENCY_SQUAWKS, TELEMETRY_FIELDS
 
@@ -410,14 +411,17 @@ class FlightScene:
         return self.model_spans(cfg)
 
     def model_spans(self, cfg) -> Spans:
-        text = self.flights[self.flight_index].plane
-        # Upper-cased by default to match the historical look; the
-        # "preserve case" setting keeps the source's mixed case.  It also
-        # picks the smaller symbol font, matching what custom templates do
-        # with the same setting.
-        if not cfg.details_preserve_case:
+        flight = self.flights[self.flight_index]
+        # Lower-case glyphs come from the bundled type table where the type
+        # is known (tar1090's desc is published in block capitals); the
+        # wording always stays the source's.  Upper-cased by default to
+        # match the historical look; the "correct casing" setting keeps the
+        # mixed-case render.  It also picks the smaller symbol font,
+        # matching what custom templates do with the same setting.
+        text = normalise_case(flight.plane, flight.icao_type)
+        if not cfg.details_correct_casing:
             text = text.upper()
-        font = fonts.small_symbols if cfg.details_preserve_case else fonts.regular
+        font = fonts.small_symbols if cfg.details_correct_casing else fonts.regular
         return [Span(TC(THEME_PLANE), font, text)]
 
     def telemetry_spans(self, cfg) -> Spans:
@@ -467,9 +471,9 @@ class FlightScene:
 
         The font matches the details scroller: telemetry always uses the
         small symbol font; plane details and custom templates only do so
-        when "preserve case" is on.
+        when "correct casing" is on.
         """
-        small = cfg.details == 1 or cfg.details_preserve_case
+        small = cfg.details == 1 or cfg.details_correct_casing
         return Span(
             squawk_blink_colour(TC(THEME_SQUAWK_EMERGENCY), dark),
             fonts.small_symbols if small else fonts.regular,

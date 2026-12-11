@@ -1157,25 +1157,48 @@ class TestBuildSpans:
         scene = self._make_scene([Flight(plane="Boeing 787")])
         cfg = MagicMock()
         cfg.details = 0
-        cfg.details_preserve_case = False
+        cfg.details_correct_casing = False
         spans = scene.build_spans(cfg)
         assert len(spans) == 1
         assert spans[0].text == "BOEING 787"
         # Default look: the wider regular font.
         assert spans[0].font is fonts.regular
 
-    def test_mode_0_preserves_case_when_enabled(self):
+    def test_mode_0_mixed_case_when_enabled(self):
         from setup import fonts
 
         scene = self._make_scene([Flight(plane="Boeing 787")])
         cfg = MagicMock()
         cfg.details = 0
-        cfg.details_preserve_case = True
+        cfg.details_correct_casing = True
         spans = scene.build_spans(cfg)
         assert len(spans) == 1
+        # A name the table has no type for keeps the supplied spelling.
         assert spans[0].text == "Boeing 787"
-        # Preserve case also switches the row to the smaller symbol font.
+        # Correct casing also switches the row to the smaller symbol font.
         assert spans[0].font is fonts.small_symbols
+
+    def test_mode_0_corrects_case_from_type_table(self):
+        from setup import fonts
+
+        scene = self._make_scene([Flight(plane="BOEING 737-800", icao_type="B738")])
+        cfg = MagicMock()
+        cfg.details = 0
+        cfg.details_correct_casing = True
+        spans = scene.build_spans(cfg)
+        assert spans[0].text == "Boeing 737-800"
+        assert spans[0].font is fonts.small_symbols
+
+    def test_mode_0_mixed_case_leaves_unmatched_spelling_alone(self):
+        scene = self._make_scene(
+            [Flight(plane="BOEING 737-800 BCF", icao_type="B738")]
+        )
+        cfg = MagicMock()
+        cfg.details = 0
+        cfg.details_correct_casing = True
+        spans = scene.build_spans(cfg)
+        # Known words re-case; the cargo suffix stays exactly as supplied.
+        assert spans[0].text == "Boeing 737-800 BCF"
 
     def test_mode_1_returns_telemetry_spans(self):
         from setup import fonts
@@ -1185,7 +1208,7 @@ class TestBuildSpans:
         )
         cfg = MagicMock()
         cfg.details = 1
-        cfg.details_preserve_case = False
+        cfg.details_correct_casing = False
         cfg.height_unit = "ft"
         cfg.speed_unit = "kts"
         spans = scene.build_spans(cfg)
@@ -1200,7 +1223,7 @@ class TestBuildSpans:
         scene = self._make_scene([Flight(plane="Boeing 787", callsign="BAW123")])
         cfg = MagicMock()
         cfg.details = 2
-        cfg.details_preserve_case = False
+        cfg.details_correct_casing = False
         cfg.details_custom_template = "{callsign} | {plane}"
         cfg.height_unit = "ft"
         cfg.speed_unit = "kts"
@@ -1215,7 +1238,7 @@ class TestBuildSpans:
         scene = self._make_scene([Flight(plane="Boeing 787")])
         cfg = MagicMock()
         cfg.details = 2
-        cfg.details_preserve_case = False
+        cfg.details_correct_casing = False
         cfg.details_custom_template = ""
         cfg.height_unit = "ft"
         cfg.speed_unit = "kts"
@@ -1580,26 +1603,26 @@ class TestEmergencySquawkPrefix:
         assert scene.squawk_scroller.width == prefix
         assert scene.details_scroller.x == prefix
         assert scene.details_scroller.width == 64 - prefix
-        # Default look (preserve case off): the wider regular font.
+        # Default look (correct casing off): the wider regular font.
         assert scene.squawk_scroller._spans[0].font is fonts.regular
         assert scene.squawk_scroller._spans[0].text == squawk
 
-    def test_prefix_font_follows_preserve_case(self):
+    def test_prefix_font_follows_correct_casing(self):
         from setup import fonts
 
         # A settings change restarts the app, so each (mode, flag) pair is
         # drawn from a fresh scene - the font is fixed for a runtime.
         scene = self._make_scene([Flight(squawk="7700")])
-        self._draw(scene, self._cfg(details=0, details_preserve_case=True))
+        self._draw(scene, self._cfg(details=0, details_correct_casing=True))
         assert scene.squawk_scroller._spans[0].font is fonts.small_symbols
 
         scene = self._make_scene([Flight(squawk="7700")])
-        self._draw(scene, self._cfg(details=2, details_preserve_case=True))
+        self._draw(scene, self._cfg(details=2, details_correct_casing=True))
         assert scene.squawk_scroller._spans[0].font is fonts.small_symbols
 
-        # Mode 2 with preserve case off keeps the wider font.
+        # Mode 2 with correct casing off keeps the wider font.
         scene = self._make_scene([Flight(squawk="7700")])
-        self._draw(scene, self._cfg(details=2, details_preserve_case=False))
+        self._draw(scene, self._cfg(details=2, details_correct_casing=False))
         assert scene.squawk_scroller._spans[0].font is fonts.regular
 
     def test_prefix_uses_emergency_theme_colour(self):

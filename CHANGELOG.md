@@ -4,6 +4,16 @@ All notable changes to FlightTracker are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- The Plane Info Row option "Preserve Case" is replaced by "Correct Casing"
+  (still off by default). When enabled the aircraft make & model is shown
+  in mixed case, corrected word-by-word against the bundled aircraft type
+  table where the type is known: tar1090's all-caps "BOEING 737-800" reads
+  "Boeing 737-800", and the table's wording never replaces the source's.
+  The old setting does not transfer, so an upgraded install reads it as
+  off until re-enabled.
+
 ## [2.13.4]
 
 - Cached look-ups record which data source supplied each part of the

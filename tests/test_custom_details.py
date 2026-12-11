@@ -54,7 +54,7 @@ def make_cfg(**kwargs):
     cfg.height_unit = kwargs.get("height_unit", "ft")
     cfg.speed_unit = kwargs.get("speed_unit", "kts")
     cfg.number_separator = kwargs.get("number_separator", "none")
-    cfg.details_preserve_case = kwargs.get("details_preserve_case", False)
+    cfg.details_correct_casing = kwargs.get("details_correct_casing", False)
     return cfg
 
 
@@ -252,11 +252,12 @@ class TestBuildCustomSpans:
         assert len(spans) == 1
         assert spans[0].text == "BOEING 787-9"  # uppercased like model_spans
 
-    def test_text_field_span_preserve_case(self):
+    def test_text_field_span_mixed_case(self):
         flight = make_flight()
-        cfg = make_cfg(details_preserve_case=True)
+        cfg = make_cfg(details_correct_casing=True)
         spans = build_custom_spans("{plane}", flight, cfg)
         assert len(spans) == 1
+        # No type designator: the supplied spelling passes through.
         assert spans[0].text == "Boeing 787-9"
 
     def test_default_fonts_are_mixed(self):
@@ -275,27 +276,35 @@ class TestBuildCustomSpans:
         # The symbol glyph and the number carry the small font.
         assert small
 
-    def test_preserve_case_makes_every_span_small(self):
-        """Preserve case on: the whole template uses the small symbol font."""
+    def test_correct_casing_makes_every_span_small(self):
+        """Correct casing on: the whole template uses the small symbol font."""
         from setup import fonts
 
         flight = make_flight()
         spans = build_custom_spans(
             "{plane} {symbol:speed} {ground_speed}",
             flight,
-            make_cfg(details_preserve_case=True),
+            make_cfg(details_correct_casing=True),
         )
         assert spans
         assert all(s.font is fonts.small_symbols for s in spans)
         assert any(s.text == "Boeing 787-9" for s in spans)
 
-    def test_other_text_fields_ignore_preserve_case(self):
+    def test_correct_casing_recases_plane_from_the_type_table(self):
+        """The model name re-cases against the table; its wording stays."""
+        # Matches this module's fixture model, upper-cased like a tar1090 desc.
+        flight = make_flight(plane="BOEING 787-9 DREAMLINER", icao_type="B789")
+        cfg = make_cfg(details_correct_casing=True)
+        spans = build_custom_spans("{plane}", flight, cfg)
+        assert spans[0].text == "Boeing 787-9 Dreamliner"
+
+    def test_other_text_fields_ignore_correct_casing(self):
         """The setting only changes how the plane model renders."""
         flight = make_flight(origin_country="United Kingdom")
-        cfg_preserve = make_cfg(details_preserve_case=True)
-        spans = build_custom_spans("{origin_country}", flight, cfg_preserve)
+        cfg_mixed = make_cfg(details_correct_casing=True)
+        spans = build_custom_spans("{origin_country}", flight, cfg_mixed)
         assert spans[0].text == "United Kingdom"
-        cfg_upper = make_cfg(details_preserve_case=False)
+        cfg_upper = make_cfg(details_correct_casing=False)
         spans = build_custom_spans("{origin_country}", flight, cfg_upper)
         assert spans[0].text == "United Kingdom"
 

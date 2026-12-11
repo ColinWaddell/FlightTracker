@@ -66,6 +66,77 @@ def test_missing_asset_degrades_to_empty(monkeypatch, tmp_path):
     assert an.name_of("C700") == ""
 
 
+# ---------------------------------------------------------------------------
+# normalise_case - the display layer's case correction
+# ---------------------------------------------------------------------------
+
+
+def test_normalise_case_matches_the_reporter_flight():
+    """#176: tar1090's desc agrees with the table apart from case."""
+    assert an.normalise_case("BOEING 737-800", "B738") == "Boeing 737-800"
+
+
+def test_normalise_case_recases_only_shared_words():
+    """Model detail the table does not carry keeps its supplied casing."""
+    assert an.normalise_case("CESSNA 750 Citation 10", "C750") == (
+        "Cessna 750 Citation 10"
+    )
+    assert an.normalise_case("BOEING 737-800 BCF", "B738") == "Boeing 737-800 BCF"
+    assert an.normalise_case("BOEING 737 MAX 8", "B38M") == "Boeing 737 MAX 8"
+
+
+def test_normalise_case_never_rewrites_contents():
+    """The answer is a case-only rewrite: tokens, spacing and order stay."""
+    source = "BOMBARDIER BD-700 Global 6000/6500"
+    result = an.normalise_case(source, "GLEX")
+    assert result == "Bombardier BD-700 Global 6000/6500"
+    assert result.lower() == source.lower()
+    # ... and its casing still borrows the manufacturer word from the table.
+    assert an.normalise_case("BOMBARDIER BD-700", "GLEX") == "Bombardier BD-700"
+
+
+def test_normalise_case_unknown_type_returns_the_source():
+    """No table title to borrow from - the string passes through."""
+    assert an.normalise_case("CESSNA 172 SKYHAWK", "ZZZZ") == "CESSNA 172 SKYHAWK"
+    assert an.normalise_case("CESSNA 172 SKYHAWK", "") == "CESSNA 172 SKYHAWK"
+
+
+def test_normalise_case_blank_name_returns_blank():
+    assert an.normalise_case("", "B738") == ""
+
+
+def test_normalise_case_title_words_never_leak_into_the_source():
+    """The answer borrows casing, never wording: a token of the title that
+    has no counterpart in the source cannot appear in the answer."""
+    # GLEX's table name ("Bombardier Sentinel") shares nothing with this
+    # desc apart from the manufacturer word, so "Sentinel" must not leak.
+    result = an.normalise_case("BOMBARDIER BD-700", "GLEX")
+    assert result == "Bombardier BD-700"
+    assert "Sentinel" not in result
+
+
+def test_normalise_case_conflicting_casings_keep_the_source_spelling(monkeypatch):
+    """A title carrying one token in two casings borrows nothing: the
+    source's spelling survives for that token."""
+    monkeypatch.setattr(
+        an,
+        "_table",
+        {
+            "ZQ1": "Foo AIR Air Two",  # the token twice, cased differently
+            "ZQ2": "Foo AIR Two",  # the same token, unambiguous
+        },
+    )
+    # The conflicted token never re-cases...
+    assert an.normalise_case("BAR AIR Two", "ZQ1") == "BAR AIR Two"
+    # ...while its unambiguous twin still does, in an otherwise-equal name.
+    assert an.normalise_case("BAR AIR TWO", "ZQ2") == "BAR AIR Two"
+
+
+def test_normalise_case_tokens_with_punctuation():
+    """Compound tokens compare whole: '6000/6500' is one token."""
+    assert an.normalise_case("G650/G700 FLEET", "GLF6") == "G650/G700 FLEET"
+
+
 def test_corrupt_asset_degrades_to_empty(monkeypatch, tmp_path):
     bad = tmp_path / "aircraft_names.json"
     bad.write_text("not json", encoding="utf-8")
