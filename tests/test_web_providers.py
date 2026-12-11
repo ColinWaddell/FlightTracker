@@ -288,6 +288,7 @@ class TestParseSettingsFormProviders:
             details_custom_template="",
             display_speed="default",
             log_level="INFO",
+            log_buffer_size=200,
             weather_refresh_minutes=15,
             weatherapi_key="",
             web_port=8000,
@@ -304,6 +305,29 @@ class TestParseSettingsFormProviders:
 
         out = parse_settings_form({}, self._cfg())
         assert "flight_providers" not in out
+
+    def test_log_buffer_size_parse_clamp_and_fallback(self):
+        from web.app import parse_settings_form
+
+        cfg = self._cfg()
+
+        # A valid value is clamped into the Config property's range.
+        out = parse_settings_form({"log_buffer_size": "1500"}, cfg)
+        assert out["log_buffer_size"] == 1500
+        assert (
+            parse_settings_form({"log_buffer_size": "99999"}, cfg)["log_buffer_size"]
+            == 5000
+        )
+        assert (
+            parse_settings_form({"log_buffer_size": "0"}, cfg)["log_buffer_size"] == 10
+        )
+
+        # Garbage and absent keys keep the currently stored value.
+        assert (
+            parse_settings_form({"log_buffer_size": "junk"}, cfg)["log_buffer_size"]
+            == 200
+        )
+        assert parse_settings_form({}, cfg)["log_buffer_size"] == 200
 
     def test_body_types_parse_sanitise_and_fallback(self):
         from web.app import parse_settings_form

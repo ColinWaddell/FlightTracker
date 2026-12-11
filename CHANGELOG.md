@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   order the sources were asked
 - The cached data page now also lists the Mode-S aircraft the look-up
   cache holds
+- The number of entries the log viewer keeps is now configurable in the
+  Admin > Logging section (10-5,000, default still 200)
 
 ## [2.13.3]
 

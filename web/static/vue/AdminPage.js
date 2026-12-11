@@ -37,6 +37,20 @@ export default defineComponent({
           <a :href="store.ui.urls.logs">log viewer</a>. Change requires a restart.
         </div>
       </div>
+      <div class="mb-3">
+        <label class="form-label small mb-1" for="log_buffer_size">
+          Log entries retained
+        </label>
+        <input type="number" class="form-control form-control-sm" id="log_buffer_size"
+               name="log_buffer_size" min="10" max="5000" step="1"
+               v-model.number="store.config.log_buffer_size" style="width:8rem" />
+        <div class="form-text text-muted small">
+          How many entries the
+          <a :href="store.ui.urls.logs">log viewer</a> keeps in memory
+          (10-5,000). Older entries drop off once full, and the buffer
+          clears on restart. Change requires a restart.
+        </div>
+      </div>
       <div class="form-check">
         <input type="checkbox" class="form-check-input" id="provider_usage_logging"
                name="provider_usage_logging" :value="true"

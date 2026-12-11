@@ -750,6 +750,11 @@ def parse_settings_form(form, cfg) -> dict:
             in ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
             else cfg.log_level
         ),
+        # Number of records the in-memory log buffer keeps (clamped here
+        # and in Config; takes effect with the restart every save does)
+        "log_buffer_size": max(
+            10, min(5000, int_val(form.get("log_buffer_size"), cfg.log_buffer_size))
+        ),
         # Provider usage tally (see lookups/usage.py + /api)
         "provider_usage_logging": bool_val(form.get("provider_usage_logging")),
         # Per-provider API call limiting (see lookups/ratelimit.py)
@@ -1627,10 +1632,11 @@ def backup_restore_apply():
 def logs():
     """Show the most recent in-memory log entries (newest-first).
 
-    Refresh the page to see new entries.  The buffer is capped at
-    BUFFER_SIZE records and cleared on restart.
+    Refresh the page to see new entries.  The buffer is capped at the
+    configured ``log_buffer_size`` records and cleared on restart.
     """
     clock_24hr = Config.instance().clock_24hr
+    buffer_size = Config.instance().log_buffer_size
     records = get_buffer().records()
     # Format the epoch timestamp into something readable once, server-side.
     rows = [
@@ -1642,7 +1648,9 @@ def logs():
         }
         for r in records
     ]
-    return render_template("logs.html", rows=rows, active_page="logs")
+    return render_template(
+        "logs.html", rows=rows, active_page="logs", buffer_size=buffer_size
+    )
 
 
 @app.route("/logs/download")
