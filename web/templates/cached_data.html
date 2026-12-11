@@ -20,10 +20,34 @@
     </a>
   </div>
 
+  <div class="row">
+    <!-- Section nav (same pattern as the settings page sidebar) -->
+    <div class="col-md-3 mb-4">
+      <div class="sidebar" id="cached-data-sidebar">
+        <button class="btn btn-outline-secondary btn-sm w-100 mb-2 d-md-none"
+                type="button" data-bs-toggle="collapse" data-bs-target="#cached-data-sidebar-menu"
+                aria-expanded="false" aria-controls="cached-data-sidebar-menu">
+          <i class="bi bi-list me-1"></i>Jump to section
+        </button>
+        <div class="collapse d-md-block" id="cached-data-sidebar-menu">
+          <div class="menu-section">
+            <div class="group-header"><i class="bi bi-database-check me-2"></i>Cached Data</div>
+            <nav class="nav flex-column">
+              <a class="nav-link" href="#cached-routes"><i class="bi bi-signpost-2 me-2"></i>Route Cache</a>
+              <a class="nav-link" href="#cached-aircraft"><i class="bi bi-airplane me-2"></i>Aircraft Cache</a>
+              <a class="nav-link" href="#cached-tles"><i class="bi bi-rocket-takeoff me-2"></i>TLE Cache</a>
+            </nav>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-9">
+
   <!-- ====== Route Cache ====== -->
-  <div class="card mb-3">
+  <div class="card mb-3" id="cached-routes" style="scroll-margin-top: 4.75rem">
     <div class="card-header d-flex align-items-center justify-content-between">
-      <span class="fw-semibold"><i class="bi bi-airplane me-1"></i>Route Cache</span>
+      <span class="fw-semibold"><i class="bi bi-signpost-2 me-1"></i>Route Cache</span>
       {% if route_entries %}
       <button type="submit" form="route-delete-form" class="btn btn-warning btn-sm" onclick="return confirmDelete('route-delete-form')">
         <i class="bi bi-trash3 me-1"></i>Delete selected cached items
@@ -80,9 +104,9 @@
   </div>
 
   <!-- ====== Aircraft Cache ====== -->
-  <div class="card mb-3">
+  <div class="card mb-3" id="cached-aircraft" style="scroll-margin-top: 4.75rem">
     <div class="card-header d-flex align-items-center justify-content-between">
-      <span class="fw-semibold"><i class="bi bi-aircraft-fill me-1"></i>Aircraft Cache</span>
+      <span class="fw-semibold"><i class="bi bi-airplane me-1"></i>Aircraft Cache</span>
       {% if aircraft_entries %}
       <button type="submit" form="aircraft-delete-form" class="btn btn-warning btn-sm" onclick="return confirmDelete('aircraft-delete-form')">
         <i class="bi bi-trash3 me-1"></i>Delete selected cached items
@@ -98,7 +122,7 @@
             <thead class="table-light">
               <tr>
                 <th scope="col" style="width:28px"><input type="checkbox" class="form-check-input form-check-sm" id="aircraft-select-all" onclick="toggleAll('aircraft-select-all','aircraft-entry-cb')" /></th>
-                <th scope="col">Mode-S</th>
+                <th scope="col" class="text-nowrap">Mode-S</th>
                 <th scope="col">Model</th>
                 <th scope="col">Type</th>
                 <th scope="col">Reg</th>
@@ -141,7 +165,7 @@
   </div>
 
   <!-- ====== TLE Cache ====== -->
-  <div class="card mb-3">
+  <div class="card mb-3" id="cached-tles" style="scroll-margin-top: 4.75rem">
     <div class="card-header d-flex align-items-center justify-content-between">
       <span class="fw-semibold"><i class="bi bi-rocket-takeoff me-1"></i>TLE Cache</span>
       {% if tle_entries %}
@@ -201,6 +225,9 @@
     {% endif %}
   </p>
   {% endif %}
+
+    </div>
+  </div>
 
   {% include "footer.html" %}
 </div>
