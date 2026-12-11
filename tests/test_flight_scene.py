@@ -19,6 +19,7 @@ from scenes.flight.callsign_bar import (
     CHAR_SHORT_SPACE_3PX,
     AirlineNameBar,
     CallsignBar,
+    abbreviate_airline,
     airline_name_from_flight,
     make_callsign_bar,
     spaced_callsign,
@@ -764,6 +765,14 @@ class TestAirlineNameFromFlight:
         flight = Flight()
         assert airline_name_from_flight(flight) == ""
 
+    def test_abbreviation_default_off(self):
+        flight = Flight(airline_icao="SCX")
+        assert airline_name_from_flight(flight) == "Sun Country Airlines"
+
+    def test_abbreviation_shortens_table_name(self):
+        flight = Flight(airline_icao="SCX")
+        assert airline_name_from_flight(flight, True) == "Sun Country"
+
 
 class TestMakeCallsignBar:
     def test_callsign_mode_returns_callsign_bar(self):
@@ -1327,6 +1336,82 @@ class TestAirlineNameOwnerFallback:
 
     def test_empty_when_neither_known(self):
         assert airline_name_from_flight(Flight(icao_callsign="GBSFE")) == ""
+
+    def test_owner_fallback_abbreviated(self):
+        flight = Flight(icao_callsign="GBSFE", owner="Bering Air")
+        assert airline_name_from_flight(flight, True) == "Bering"
+
+    def test_owner_without_suffix_unchanged_when_abbreviating(self):
+        flight = Flight(icao_callsign="GBSFE", owner="Leading Edge Flight Training")
+        assert airline_name_from_flight(flight, True) == "Leading Edge Flight Training"
+
+
+class TestAbbreviateAirline:
+    """abbreviate_airline - colloquial short airline names (issue #173)."""
+
+    def test_drops_trailing_airlines(self):
+        assert abbreviate_airline("Sun Country Airlines") == "Sun Country"
+        assert abbreviate_airline("United Airlines") == "United"
+
+    def test_drops_trailing_air_lines(self):
+        assert abbreviate_airline("Delta Air Lines") == "Delta"
+
+    def test_drops_trailing_air(self):
+        assert abbreviate_airline("Atlas Air") == "Atlas"
+
+    def test_leading_air_unchanged(self):
+        # The trim matches a trailing word only, so a leading "Air" survives.
+        assert abbreviate_airline("Air France") == "Air France"
+        assert abbreviate_airline("Air Canada") == "Air Canada"
+
+    def test_one_word_brands_unchanged(self):
+        # No whitespace before the suffix, so the words are never matched.
+        assert abbreviate_airline("Ryanair") == "Ryanair"
+        assert abbreviate_airline("Icelandair") == "Icelandair"
+
+    def test_airways_unchanged(self):
+        assert abbreviate_airline("British Airways") == "British Airways"
+
+    def test_case_insensitive(self):
+        assert abbreviate_airline("ONE AIR") == "ONE"
+        assert abbreviate_airline("VietJet Air") == "VietJet"
+
+    def test_short_remainder_kept_whole(self):
+        # A trim leaving fewer than three characters stays untrimmed.
+        assert abbreviate_airline("9 Air") == "9 Air"
+        assert abbreviate_airline("F AIR") == "F AIR"
+        assert abbreviate_airline("MD Air") == "MD Air"
+        assert abbreviate_airline("EVA Air") == "EVA"  # three chars: allowed
+
+    def test_group_suffix_untouched(self):
+        # Beyond the reported trim, "Group"/"Holdings" stay: the suffix rule
+        # only covers Airlines / Air Lines / Air.
+        assert abbreviate_airline("Gemini Air Group") == "Gemini Air Group"
+
+    def test_empty_name(self):
+        assert abbreviate_airline("") == ""
+
+
+class TestAirlineNameBarAbbreviate:
+    """The cfg.abbreviate_airline_name flag reaches the drawn info bar."""
+
+    @staticmethod
+    def _bar(cfg_flag):
+        cfg = MagicMock()
+        cfg.info_bar_mode = "airline"
+        cfg.abbreviate_airline_name = cfg_flag
+        panel, canvas = _make_panel_and_canvas()
+        bar = make_callsign_bar(cfg, panel)
+        bar.draw(canvas, [Flight(airline_icao="SCX")], 0)
+        return bar
+
+    def test_spans_when_enabled(self):
+        bar = self._bar(True)
+        assert "".join(span.text for span in bar.spans) == "Sun Country"
+
+    def test_spans_when_disabled(self):
+        bar = self._bar(False)
+        assert "".join(span.text for span in bar.spans) == "Sun Country Airlines"
 
 
 # ---------------------------------------------------------------------------

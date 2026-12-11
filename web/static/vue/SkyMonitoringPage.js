@@ -267,6 +267,15 @@ export default defineComponent({
                  v-model="store.config.callsign_space" />
           <label class="form-check-label" for="callsign_space">Space between letters and flight number</label>
         </div>
+        <div class="form-check mt-2">
+          <input type="checkbox" class="form-check-input" name="abbreviate_airline_name" id="abbreviate_airline_name"
+                 v-model="store.config.abbreviate_airline_name" />
+          <label class="form-check-label" for="abbreviate_airline_name">Abbreviate airline names</label>
+          <div class="form-text text-muted small">
+            Drops a trailing "Airlines", "Air Lines" or "Air" - e.g. "Sun Country Airlines"
+            becomes "Sun Country".
+          </div>
+        </div>
       </div>
 
       <hr />

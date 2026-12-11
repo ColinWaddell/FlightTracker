@@ -826,6 +826,8 @@ def parse_settings_form(form, cfg) -> dict:
         ),
         # Short space between the callsign's letters and its number
         "callsign_space": bool_val(form.get("callsign_space")),
+        # Colloquial airline names ("Sun Country Airlines" -> "Sun Country")
+        "abbreviate_airline_name": bool_val(form.get("abbreviate_airline_name")),
         # Satellite tracking
         "satellite_tracking_enabled": bool_val(form.get("satellite_tracking_enabled")),
         "satellite_norad_ids": [
