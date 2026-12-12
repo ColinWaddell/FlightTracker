@@ -1009,6 +1009,35 @@ class TestLoadingIndicator:
         assert cfg.loading_indicator == "gpio"
 
 
+class TestLoadingLedGpioPin:
+    """The shipped default is "", so the getter must not crash on it."""
+
+    def _pin(self, stored) -> int:
+        from setup.configuration import Config
+
+        cfg = Config.__new__(Config)
+        cfg.data_store = stored
+        return cfg.loading_led_gpio_pin
+
+    def test_default_empty_string_is_zero(self):
+        assert self._pin({}) == 0
+
+    def test_empty_string_value_is_zero(self):
+        assert self._pin({"loading_led_gpio_pin": ""}) == 0
+
+    def test_integer_passes_through(self):
+        assert self._pin({"loading_led_gpio_pin": 25}) == 25
+
+    def test_numeric_string_coerced(self):
+        assert self._pin({"loading_led_gpio_pin": "17"}) == 17
+
+    def test_invalid_value_is_zero(self):
+        assert self._pin({"loading_led_gpio_pin": "bogus"}) == 0
+
+    def test_none_is_zero(self):
+        assert self._pin({"loading_led_gpio_pin": None}) == 0
+
+
 class TestWeatherRefreshMinutes:
     """Tests for the configurable weather refresh interval."""
 

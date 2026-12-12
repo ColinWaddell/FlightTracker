@@ -590,20 +590,6 @@ def _normalise_longitudes(data: dict[str, Any]) -> bool:
             pass
     return changed
 
-    changed = False
-    for key in lng_keys:
-        if key not in data:
-            continue
-        try:
-            original = float(data[key])
-            wrapped = _normalise_longitude(original)
-            if original != wrapped:
-                data[key] = wrapped
-                changed = True
-        except (TypeError, ValueError):
-            pass
-    return changed
-
 
 def _parse_schedule_time(value: Any) -> time | None:
     """Parse an ``HH:MM`` string, returning None when it is not valid.
@@ -956,11 +942,6 @@ class Config:
         except Exception as exc:
             print(f"[config] Failed to write config.json: {exc}", file=sys.stderr)
 
-    @property
-    def is_configured(self) -> bool:
-        """False when the device has never been set up (no config.json existed)."""
-        return CONFIG_PATH.exists()
-
     # ------------------------------------------------------------------
     # Raw access
     # ------------------------------------------------------------------
@@ -1139,11 +1120,6 @@ class Config:
     @property
     def weatherapi_key(self) -> str:
         return str(self.data_store.get("weatherapi_key", DEFAULT_WEATHERAPI_KEY))
-
-    @property
-    def image_api_key(self) -> str:
-        """Plaintext image upload API key ('' = image upload disabled)."""
-        return str(self.data_store.get("image_api_key", DEFAULT_IMAGE_API_KEY))
 
     @property
     def weather_mode(self) -> int:
@@ -1563,16 +1539,6 @@ class Config:
         return int(self.data_store.get("gpio_slowdown", DEFAULT_GPIO_SLOWDOWN))
 
     @property
-    def hat_pwm_enabled(self) -> bool:
-        """Legacy Adafruit PWM setting, kept so old config values survive.
-
-        Ignored at runtime once ``hardware_mapping`` is present; the web
-        interface still accepts the legacy form field so pre-upgrade
-        clients keep working.
-        """
-        return bool(self.data_store.get("hat_pwm_enabled", DEFAULT_HAT_PWM_ENABLED))
-
-    @property
     def hardware_mapping(self) -> str:
         """HUB75 gpio mapping hzeller's rgbmatrix drives the panel with.
 
@@ -1602,9 +1568,18 @@ class Config:
 
     @property
     def loading_led_gpio_pin(self) -> int:
-        return int(
-            self.data_store.get("loading_led_gpio_pin", DEFAULT_LOADING_LED_GPIO_PIN)
-        )
+        """BCM pin number of the external loading LED.
+
+        0 means "not configured": the shipped default is an empty
+        string, and any non-numeric hand-edited value must never crash
+        the loading LED setup - the scene skips its GPIO work until a
+        usable pin number is stored.
+        """
+        raw = self.data_store.get("loading_led_gpio_pin", DEFAULT_LOADING_LED_GPIO_PIN)
+        try:
+            return max(0, int(raw))
+        except (TypeError, ValueError):
+            return 0
 
     # ------------------------------------------------------------------
     # Lookup providers
@@ -1657,17 +1632,6 @@ class Config:
             for w in warnings:
                 print(f"[config] {w}", file=sys.stderr)
         self.data_store[key] = clean
-
-    def provider_settings_view(self) -> dict[str, Any]:
-        """Masked view of all provider settings (safe for the browser)."""
-        from utilities.lookups.config import provider_settings_view
-        from utilities.lookups.registry import PROVIDERS
-
-        masked: dict[str, dict[str, Any]] = {}
-        for pid, spec in PROVIDERS.items():
-            settings = self.provider_settings(pid)
-            masked[pid] = provider_settings_view(spec.config, settings)
-        return masked
 
     @property
     def max_flight_lookup(self) -> int:

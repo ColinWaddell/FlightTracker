@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "Boeing 737-800", and the table's wording never replaces the source's.
   The old setting does not transfer, so an upgraded install reads it as
   off until re-enabled
+- Internal tidy-up: configuration accessors that nothing read have
+  been removed (no change in behaviour)
+- A left-empty or invalid "loading LED" GPIO pin no longer errors -
+  it now behaves like "not configured"
 
 ## [2.13.3]
 
