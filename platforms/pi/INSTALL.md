@@ -1,4 +1,4 @@
-# Installation Guide - Raspberry Pi 3 / 4 / Zero
+# Installation Guide - Raspberry Pi 2 / 3 / 4 / Zero
 
 This guide covers both fresh installations and upgrades from previous versions of FlightTracker.
 
@@ -31,14 +31,14 @@ For most users, this is the recommended installation method.
 
 You will need:
 
-* A Raspberry Pi 3, Raspberry Pi 4, or Raspberry Pi Zero W
+* A Raspberry Pi 2, Raspberry Pi 3, Raspberry Pi 4, or Raspberry Pi Zero W
 * An [Adafruit RGB Matrix Bonnet](https://learn.adafruit.com/adafruit-rgb-matrix-bonnet-for-raspberry-pi/overview)
   or a [Seengreat RGB Matrix Adapter Board](https://www.seengreat.com/)
 * A 64x32 HUB75 RGB LED matrix
 * A suitable 5 V power supply for the matrix
 * A microSD card containing Raspberry Pi OS
 
-FlightTracker has been tested with the Raspberry Pi 3, Raspberry Pi 4, and Raspberry Pi Zero W.
+FlightTracker has been tested with the Raspberry Pi 2, Raspberry Pi 3, Raspberry Pi 4, and Raspberry Pi Zero W.
 
 ### Adapter configuration
 
