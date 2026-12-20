@@ -53,6 +53,7 @@ structured_data: |
       <p>FlightTracker has been tested on:</p>
         <ul>
             <li>RPi Zero W 2</li>
+            <li>RPi 2B</li>
             <li>RPi 3B</li>
             <li>RPi 4B</li>
             <li>RPi 5</li>
