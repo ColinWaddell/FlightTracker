@@ -288,35 +288,37 @@ class TestBuildCustomSpans:
         # No type designator: the supplied spelling passes through.
         assert spans[0].text == "Boeing 787-9"
 
-    def test_default_fonts_are_mixed(self):
-        """Original look: text in regular, telemetry/symbols in small."""
+    def test_text_and_symbols_use_the_small_fonts(self):
+        """Text draws in fonts.small; telemetry and symbols in small_symbols."""
         from setup import fonts
 
         flight = make_flight()
         spans = build_custom_spans(
             "{plane} {symbol:speed} {ground_speed}", flight, make_cfg()
         )
-        regular = [s for s in spans if s.font is fonts.regular]
-        small = [s for s in spans if s.font is fonts.small_symbols]
-        # The plane name and the literal separators carry the regular font.
-        assert any(s.text == "BOEING 787-9" for s in regular)
-        assert regular  # literals present between the tags
-        # The symbol glyph and the number carry the small font.
-        assert small
+        text = [s for s in spans if s.font is fonts.small]
+        symbols = [s for s in spans if s.font is fonts.small_symbols]
+        # The plane name and the literal separators carry the small font.
+        assert any(s.text == "BOEING 787-9" for s in text)
+        # The symbol glyph and the number carry the small-symbol font.
+        assert any(s.text == "~" for s in symbols)
+        assert any(s.text.isdigit() for s in symbols)
+        # Every span comes from the 5x8 pair - the letters are identical
+        # across it, so the whole bar renders at one text size.
+        assert all(s.font in (fonts.small, fonts.small_symbols) for s in spans)
 
-    def test_correct_casing_makes_every_span_small(self):
-        """Correct casing on: the whole template uses the small symbol font."""
+    def test_correct_casing_leaves_fonts_alone(self):
+        """Correct casing changes the spelling only, never the fonts."""
         from setup import fonts
 
         flight = make_flight()
-        spans = build_custom_spans(
-            "{plane} {symbol:speed} {ground_speed}",
-            flight,
-            make_cfg(details_correct_casing=True),
+        template = "{plane} {symbol:speed} {ground_speed}"
+        upper = build_custom_spans(template, flight, make_cfg())
+        mixed = build_custom_spans(
+            template, flight, make_cfg(details_correct_casing=True)
         )
-        assert spans
-        assert all(s.font is fonts.small_symbols for s in spans)
-        assert any(s.text == "Boeing 787-9" for s in spans)
+        assert [s.font for s in upper] == [s.font for s in mixed]
+        assert all(s.font in (fonts.small, fonts.small_symbols) for s in upper)
 
     def test_correct_casing_recases_plane_from_the_type_table(self):
         """The model name re-cases against the table; its wording stays."""

@@ -71,7 +71,7 @@ NOT_DEFINED_TEXT = "<custom scroller not defined>"
 # Field metadata
 # ---------------------------------------------------------------------------
 
-# Text fields - rendered with _text_font(cfg), colour THEME_PLANE.
+# Text fields - rendered with fonts.small, colour THEME_PLANE.
 TEXT_FIELDS: frozenset[str] = frozenset(
     {
         "callsign",
@@ -102,16 +102,6 @@ FIELD_PLACEHOLDERS: dict[str, str] = {"squawk": "----"}
 # Telemetry fields - rendered with fonts.small_symbols, colour THEME_PLANE_TLM.
 # Each maps to a set of valid unit strings and a conversion function.
 # Conversion functions take (raw_value, unit) and return (value_str, unit_str).
-
-
-def _text_font(cfg: Config):
-    """Font for text-like tokens (literals, text fields, direction words).
-
-    By default the wider fonts.regular - the original look.  When the
-    "correct casing" setting is on the whole template switches to the small
-    symbol font, matching the telemetry spans.
-    """
-    return fonts.small_symbols if cfg.details_correct_casing else fonts.regular
 
 
 def _convert_altitude(altitude_ft: float, unit: str) -> tuple[str, str]:
@@ -751,7 +741,7 @@ def build_custom_spans(template: str, flight: Flight, cfg: Config) -> Spans:
     a single span with the ``<custom scroller not defined>`` warning.
     """
     if not template or not template.strip():
-        return [Span(TC(THEME_PLANE), _text_font(cfg), NOT_DEFINED_TEXT)]
+        return [Span(TC(THEME_PLANE), fonts.small, NOT_DEFINED_TEXT)]
 
     tokens = parse_template(template)
     spans: Spans = []
@@ -759,7 +749,7 @@ def build_custom_spans(template: str, flight: Flight, cfg: Config) -> Spans:
     for token in _resolve_if_blocks(tokens, flight):
         if isinstance(token, LiteralToken):
             if token.text:
-                spans.append(Span(TC(THEME_PLANE), _text_font(cfg), token.text))
+                spans.append(Span(TC(THEME_PLANE), fonts.small, token.text))
 
         elif isinstance(token, FieldToken):
             field_spans = _build_field_spans(token, flight, cfg)
@@ -781,7 +771,7 @@ def build_custom_spans(template: str, flight: Flight, cfg: Config) -> Spans:
                 index = _direction_index(heading)
                 text = HEADING_ARROW_DIRECTIONS[index]
                 colour = _resolve_colour(token.colour, THEME_PLANE)
-                spans.append(Span(colour, _text_font(cfg), text))
+                spans.append(Span(colour, fonts.small, text))
             elif token.name == "bearing_from_home_arrow":
                 # Dynamic symbol: the arrow points from the observer toward
                 # the aircraft - the direction to look.  Nothing renders
@@ -800,7 +790,7 @@ def build_custom_spans(template: str, flight: Flight, cfg: Config) -> Spans:
                     index = _direction_index(flight.bearing_from_home)
                     text = HEADING_ARROW_DIRECTIONS[index]
                     colour = _resolve_colour(token.colour, THEME_PLANE)
-                    spans.append(Span(colour, _text_font(cfg), text))
+                    spans.append(Span(colour, fonts.small, text))
             else:
                 glyph = SYMBOL_MAP.get(token.name, "")
                 if glyph:
@@ -809,7 +799,7 @@ def build_custom_spans(template: str, flight: Flight, cfg: Config) -> Spans:
 
     # If all spans are empty or the list is empty, show the warning.
     if not spans or all(s.text == "" for s in spans):
-        return [Span(TC(THEME_PLANE), _text_font(cfg), NOT_DEFINED_TEXT)]
+        return [Span(TC(THEME_PLANE), fonts.small, NOT_DEFINED_TEXT)]
 
     return spans
 
@@ -833,7 +823,7 @@ def _build_field_spans(token: FieldToken, flight: Flight, cfg: Config) -> Spans:
             text = text.upper()
         elif token.field == "plane":
             text = normalise_case(text, flight.icao_type)
-        return [Span(colour, _text_font(cfg), text)]
+        return [Span(colour, fonts.small, text)]
 
     # Telemetry fields - value + optional unit suffix.
     if token.field in TELEMETRY_FIELDS:

@@ -191,8 +191,8 @@ class FlightScene:
         self.last_details_mode: int | None = None
         # Fixed emergency-squawk prefix at the left of the details bar.
         self.squawk_scroller: Scroller | None = None
-        # (squawk, details mode) the prefix was built for - mode can swap
-        # the prefix font.
+        # (squawk, details mode) the prefix was built for - mode changes
+        # rebuild it alongside the details scroller.
         self.last_squawk_state: tuple[str, int] | None = None
         # (x, width) of the details scroller viewport.
         self.details_viewport: tuple[int, int] | None = None
@@ -416,13 +416,13 @@ class FlightScene:
         # is known (tar1090's desc is published in block capitals); the
         # wording always stays the source's.  Upper-cased by default to
         # match the historical look; the "correct casing" setting keeps the
-        # mixed-case render.  It also picks the smaller symbol font,
-        # matching what custom templates do with the same setting.
+        # mixed-case render.  Either way the row draws in the small font -
+        # the letters the telemetry row and custom templates use, so every
+        # mode of the details bar renders at the same size.
         text = normalise_case(flight.plane, flight.icao_type)
         if not cfg.details_correct_casing:
             text = text.upper()
-        font = fonts.small_symbols if cfg.details_correct_casing else fonts.regular
-        return [Span(TC(THEME_PLANE), font, text)]
+        return [Span(TC(THEME_PLANE), fonts.small, text)]
 
     def telemetry_spans(self, cfg) -> Spans:
         flight = self.flights[self.flight_index]
@@ -466,21 +466,20 @@ class FlightScene:
             Span(ico, f, "*"),
         ]
 
-    def _squawk_span(self, squawk: str, cfg, dark: bool) -> Span:
-        """Prefix span for the given blink phase, in the bar's font.
+    def _squawk_span(self, squawk: str, dark: bool) -> Span:
+        """Prefix span for the given blink phase.
 
-        The font matches the details scroller: telemetry always uses the
-        small symbol font; plane details and custom templates only do so
-        when "correct casing" is on.
+        The small font renders at the size every mode of the details bar
+        now uses - digits are pixel-identical across the small and
+        small-symbol faces, so the prefix matches the scroller either way.
         """
-        small = cfg.details == 1 or cfg.details_correct_casing
         return Span(
             squawk_blink_colour(TC(THEME_SQUAWK_EMERGENCY), dark),
-            fonts.small_symbols if small else fonts.regular,
+            fonts.small,
             squawk,
         )
 
-    def _make_squawk_scroller(self, squawk: str, cfg, dark: bool) -> Scroller | None:
+    def _make_squawk_scroller(self, squawk: str, dark: bool) -> Scroller | None:
         """Build the fixed emergency-squawk prefix, or None when absent.
 
         The prefix is a bounce Scroller whose viewport width exactly equals
@@ -490,7 +489,7 @@ class FlightScene:
         """
         if not squawk:
             return None
-        spans: Spans = [self._squawk_span(squawk, cfg, dark)]
+        spans: Spans = [self._squawk_span(squawk, dark)]
         return Scroller(
             self.panel,
             self.canvas,
@@ -514,7 +513,7 @@ class FlightScene:
             if self.squawk_scroller is not None:
                 self.squawk_scroller.clear()
             self.squawk_scroller = self._make_squawk_scroller(
-                squawk, cfg, self.squawk_blink_dark
+                squawk, self.squawk_blink_dark
             )
             self.last_squawk_state = squawk_state
             # Fresh appearance: hold the bright phase for a full period.
@@ -527,7 +526,7 @@ class FlightScene:
             self.squawk_blink_dark = not self.squawk_blink_dark
             self.squawk_blink_at = time.time() + SQUAWK_BLINK_PERIOD_S
             self.squawk_scroller.update(
-                [self._squawk_span(squawk, cfg, self.squawk_blink_dark)]
+                [self._squawk_span(squawk, self.squawk_blink_dark)]
             )
 
         # The details viewport starts immediately after the fixed prefix

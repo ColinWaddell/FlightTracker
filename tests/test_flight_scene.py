@@ -1161,8 +1161,8 @@ class TestBuildSpans:
         spans = scene.build_spans(cfg)
         assert len(spans) == 1
         assert spans[0].text == "BOEING 787"
-        # Default look: the wider regular font.
-        assert spans[0].font is fonts.regular
+        # Every mode of the details bar draws in the small font.
+        assert spans[0].font is fonts.small
 
     def test_mode_0_mixed_case_when_enabled(self):
         from setup import fonts
@@ -1175,8 +1175,8 @@ class TestBuildSpans:
         assert len(spans) == 1
         # A name the table has no type for keeps the supplied spelling.
         assert spans[0].text == "Boeing 787"
-        # Correct casing also switches the row to the smaller symbol font.
-        assert spans[0].font is fonts.small_symbols
+        # Correct casing changes the casing only, not the font.
+        assert spans[0].font is fonts.small
 
     def test_mode_0_corrects_case_from_type_table(self):
         from setup import fonts
@@ -1187,12 +1187,10 @@ class TestBuildSpans:
         cfg.details_correct_casing = True
         spans = scene.build_spans(cfg)
         assert spans[0].text == "Boeing 737-800"
-        assert spans[0].font is fonts.small_symbols
+        assert spans[0].font is fonts.small
 
     def test_mode_0_mixed_case_leaves_unmatched_spelling_alone(self):
-        scene = self._make_scene(
-            [Flight(plane="BOEING 737-800 BCF", icao_type="B738")]
-        )
+        scene = self._make_scene([Flight(plane="BOEING 737-800 BCF", icao_type="B738")])
         cfg = MagicMock()
         cfg.details = 0
         cfg.details_correct_casing = True
@@ -1556,8 +1554,8 @@ class TestEmergencySquawkCode:
 class TestEmergencySquawkPrefix:
     """draw_plane_details() pins the code to the left of the scroller."""
 
-    # 4 digits at 6px (fonts.regular) / 5px (fonts.small_symbols) width.
-    REGULAR_DIGIT_WIDTH = 6
+    # The prefix draws in fonts.small - 5px digits, the size every mode
+    # of the details bar uses.
     SMALL_DIGIT_WIDTH = 5
 
     def _make_scene(self, flights):
@@ -1590,7 +1588,7 @@ class TestEmergencySquawkPrefix:
         from setup import fonts
 
         squawk = "7700"
-        prefix = len(squawk) * self.REGULAR_DIGIT_WIDTH
+        prefix = len(squawk) * self.SMALL_DIGIT_WIDTH
         scene = self._make_scene([Flight(plane="Boeing 787", squawk=squawk)])
 
         self._draw(scene, self._cfg(details=0))
@@ -1603,27 +1601,29 @@ class TestEmergencySquawkPrefix:
         assert scene.squawk_scroller.width == prefix
         assert scene.details_scroller.x == prefix
         assert scene.details_scroller.width == 64 - prefix
-        # Default look (correct casing off): the wider regular font.
-        assert scene.squawk_scroller._spans[0].font is fonts.regular
+        # The prefix shares the small font the details scroller uses.
+        assert scene.squawk_scroller._spans[0].font is fonts.small
         assert scene.squawk_scroller._spans[0].text == squawk
 
-    def test_prefix_font_follows_correct_casing(self):
+    def test_prefix_font_matches_every_mode(self):
         from setup import fonts
 
-        # A settings change restarts the app, so each (mode, flag) pair is
-        # drawn from a fresh scene - the font is fixed for a runtime.
-        scene = self._make_scene([Flight(squawk="7700")])
-        self._draw(scene, self._cfg(details=0, details_correct_casing=True))
-        assert scene.squawk_scroller._spans[0].font is fonts.small_symbols
-
-        scene = self._make_scene([Flight(squawk="7700")])
-        self._draw(scene, self._cfg(details=2, details_correct_casing=True))
-        assert scene.squawk_scroller._spans[0].font is fonts.small_symbols
-
-        # Mode 2 with correct casing off keeps the wider font.
-        scene = self._make_scene([Flight(squawk="7700")])
-        self._draw(scene, self._cfg(details=2, details_correct_casing=False))
-        assert scene.squawk_scroller._spans[0].font is fonts.regular
+        # Digits are pixel-identical across the small and small-symbol
+        # faces, so the prefix draws in fonts.small whatever the mode and
+        # the "correct casing" setting are.
+        for details, casing in (0, False), (1, False), (2, False), (2, True):
+            scene = self._make_scene([Flight(squawk="7700")])
+            self._draw(
+                scene,
+                self._cfg(details=details, details_correct_casing=casing),
+            )
+            span = scene.squawk_scroller._spans[0]
+            assert span.font is fonts.small, (details, casing)
+            assert span.text == "7700"
+            assert scene.squawk_scroller.content_width == 4 * self.SMALL_DIGIT_WIDTH, (
+                details,
+                casing,
+            )
 
     def test_prefix_uses_emergency_theme_colour(self):
         from setup.themes import TC, THEME_SQUAWK_EMERGENCY
@@ -1656,23 +1656,22 @@ class TestEmergencySquawkPrefix:
         assert scene.details_scroller.x == 0
         assert scene.details_scroller.width == 64
 
-    def test_mode_switch_rebuilds_prefix_with_small_font(self):
+    def test_mode_switch_rebuilds_prefix(self):
         from setup import fonts
 
         squawk = "7700"
         scene = self._make_scene([Flight(squawk=squawk)])
         cfg = self._cfg(details=0)
         self._draw(scene, cfg)
-        assert scene.squawk_scroller._spans[0].font is fonts.regular
+        assert scene.squawk_scroller._spans[0].font is fonts.small
         assert (
-            scene.squawk_scroller.content_width
-            == len(squawk) * self.REGULAR_DIGIT_WIDTH
+            scene.squawk_scroller.content_width == len(squawk) * self.SMALL_DIGIT_WIDTH
         )
 
         cfg.data_store["details"] = 1
         self._draw(scene, cfg)
 
-        assert scene.squawk_scroller._spans[0].font is fonts.small_symbols
+        assert scene.squawk_scroller._spans[0].font is fonts.small
         prefix = len(squawk) * self.SMALL_DIGIT_WIDTH
         assert scene.squawk_scroller.content_width == prefix
         assert scene.details_scroller.x == prefix
