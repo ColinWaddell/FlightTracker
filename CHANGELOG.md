@@ -18,41 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "Airlines", "Air Lines" or "Air" is dropped, so "Sun Country Airlines"
   reads as "Sun Country"
 - The info bar's "Preserve Case" option is replaced by "Correct Casing"
-  (still off by default). When enabled the aircraft make & model is shown
-  in mixed case, corrected word-by-word against the bundled aircraft type
-  table where the type is known: tar1090's all-caps "BOEING 737-800" reads
-  "Boeing 737-800", and the table's wording never replaces the source's.
-  The old setting does not transfer, so an upgraded install reads it as
-  off until re-enabled
-- Internal tidy-up: configuration accessors that nothing read have
-  been removed (no change in behaviour)
 - A left-empty or invalid "loading LED" GPIO pin no longer errors -
   it now behaves like "not configured"
 - New distance unit choices for the plane details template: the value
   now picks its own unit. "imperial_auto" converts feet to yards and
-  then miles, "metric_auto" converts metres to kilometres, each stepping
-  up whenever the reading would exceed 1,000, so a near aircraft shows
-  "760 ft" or "880 yd" while a receding one shows "1.2 mi". Yards can
-  also be chosen directly with "yards" or "yd"
-- The plane details template reference is now two tables - plain fields
-  and telemetry fields - so the fields list no longer shows an empty
-  "Units" column
-- Distance unit choices for {distance_to_home} read more plainly, with a
-  short note under the telemetry table explaining the automatic units
-  and the bare-tag default
+  then miles, "metric_auto" converts metres to kilometres
 - The plane details template gains jinja2-style conditional sections:
-  `{% if owner %}| {owner}{% endif %}` shows a separator and value only
-  while the field has one, with `{% if not field %}` and an optional
-  `{% else %}` for the opposite.  Conditions are read straight off the
-  flight data by a small interpreter, so template text can only select
-  content, never run code
-- The plane details bar now shows its three modes - model, telemetry and
-  custom template - at the same text size: the model and
-  custom-template text moves from the "regular" font to "small",
-  matching the telemetry row and the callsign bar, and the
-  emergency-squawk prefix follows.  "Correct Casing" now only changes
-  the spelling shown - the letters are pixel-identical across the small
-  and small-symbol fonts, so the setting no longer swaps the typeface
+  with `{% if not field %}` and an optional `{% else %}` for the opposite
 
 ## [2.13.3]
 
