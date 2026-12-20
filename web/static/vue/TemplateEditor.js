@@ -291,6 +291,14 @@ export default defineComponent({
             </tr>
           </tbody>
         </table>
+        <p class="small text-muted mb-2" style="line-height:1.5">
+          <code>imperial_auto</code> and <code>metric_auto</code> let the panel
+          pick the unit, stepping to the next larger unit (ft, then yd, then
+          mi - m, then km) whenever the reading would pass 1,000.
+          A bare <code>{distance_to_home}</code> or <code>{distance_to_home_3d}</code>
+          tag uses the "Height and Distance" setting on the Hardware page:
+          metres shows distances in km, feet shows ft.
+        </p>
 
         <p class="small fw-bold mb-1">Symbols</p>
         <table class="table table-sm table-bordered mb-2" style="font-size:0.8rem">

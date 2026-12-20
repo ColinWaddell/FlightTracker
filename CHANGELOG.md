@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The plane details template reference is now two tables - plain fields
   and telemetry fields - so the fields list no longer shows an empty
   "Units" column
+- Distance unit choices for {distance_to_home} read more plainly, with a
+  short note under the telemetry table explaining the automatic units
+  and the bare-tag default
 
 ## [2.13.4]
 
