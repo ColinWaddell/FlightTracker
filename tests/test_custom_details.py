@@ -2015,7 +2015,6 @@ class TestIfStatementValidate:
 
     def test_mixed_valid_template(self):
         template = (
-            "{plane}{% if owner %} - {owner}{% endif %}"
-            " {symbol:altitude} {altitude:ft}"
+            "{plane}{% if owner %} - {owner}{% endif %} {symbol:altitude} {altitude:ft}"
         )
         assert validate_template(template) == []
