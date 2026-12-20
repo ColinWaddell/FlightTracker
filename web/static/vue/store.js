@@ -62,12 +62,12 @@ export const TEMPLATE_FIELDS = [
   {
     name: "distance_to_home",
     label: "Distance from observer, measured on the ground",
-    units: "km, m, ft, miles/mi, nautical miles: nm (aliases: knots, knts) - default: Height and Distance setting (m -> km, ft -> ft)",
+    units: "km, m, ft, yards/yd, miles/mi, nautical miles: nm (aliases: knots, knts), automatic: imperial_auto / metric_auto (finest unit keeping the value below 1,000: ft -> yd -> mi, m -> km) - default: Height and Distance setting (m -> km, ft -> ft)",
   },
   {
     name: "distance_to_home_3d",
     label: "Straight-line distance from observer (altitude included)",
-    units: "km, m, ft, miles/mi, nautical miles: nm (aliases: knots, knts) - default: Height and Distance setting (m -> km, ft -> ft)",
+    units: "km, m, ft, yards/yd, miles/mi, nautical miles: nm (aliases: knots, knts), automatic: imperial_auto / metric_auto (finest unit keeping the value below 1,000: ft -> yd -> mi, m -> km) - default: Height and Distance setting (m -> km, ft -> ft)",
   },
   {
     name: "bearing_from_home",

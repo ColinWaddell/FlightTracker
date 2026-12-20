@@ -191,6 +191,31 @@ class TestParseTemplate:
         assert tokens[0].field == "distance_to_home"
         assert tokens[0].unit == "nm"
 
+    def test_distance_yards_unit(self):
+        tokens = parse_template("{distance_to_home:yards}")
+        assert len(tokens) == 1
+        assert isinstance(tokens[0], FieldToken)
+        assert tokens[0].unit == "yards"
+
+    def test_distance_metric_auto_unit(self):
+        tokens = parse_template("{distance_to_home:metric_auto}")
+        assert len(tokens) == 1
+        assert isinstance(tokens[0], FieldToken)
+        assert tokens[0].unit == "metric_auto"
+
+    def test_distance_imperial_auto_unit(self):
+        tokens = parse_template("{distance_to_home:imperial_auto}")
+        assert len(tokens) == 1
+        assert isinstance(tokens[0], FieldToken)
+        assert tokens[0].unit == "imperial_auto"
+
+    def test_auto_units_rejected_on_altitude(self):
+        # The automatic ladder is a distance-only unit choice - the
+        # reporter's own ticket rules out auto units on altitude
+        tokens = parse_template("{altitude:metric_auto}")
+        assert len(tokens) == 1
+        assert isinstance(tokens[0], LiteralToken)
+
     def test_bearing_field_tag(self):
         tokens = parse_template("{bearing_from_home}")
         assert len(tokens) == 1
@@ -535,6 +560,108 @@ class TestBuildCustomSpans:
         assert "6.7" in texts
         assert "nm" in texts
 
+    def test_distance_yards(self):
+        # 12.5 km * 3280.84 / 3 = 13670.2 -> 13670 yd (whole, past 10)
+        flight = make_flight(distance_to_home=12.5)
+        cfg = make_cfg()
+        spans = build_custom_spans("{distance_to_home:yards}", flight, cfg)
+        texts = [s.text for s in spans]
+        assert "13670" in texts
+        assert "yd" in texts
+
+    def test_distance_yd_alias(self):
+        flight = make_flight(distance_to_home=12.5)
+        cfg = make_cfg()
+        spans = build_custom_spans("{distance_to_home:yd}", flight, cfg)
+        texts = [s.text for s in spans]
+        assert "13670" in texts
+        assert "yd" in texts
+
+    def test_distance_metric_auto_stays_metres(self):
+        # Below the 1,000-metre cutoff the metres reading stands
+        flight = make_flight(distance_to_home=0.9)
+        cfg = make_cfg()
+        spans = build_custom_spans("{distance_to_home:metric_auto}", flight, cfg)
+        texts = [s.text for s in spans]
+        assert "900" in texts
+        assert "m" in texts
+
+    def test_distance_metric_auto_cutoff_boundary_stays_metres(self):
+        # "Exceeds 1,000" is strict - exactly 1,000 m does not convert
+        flight = make_flight(distance_to_home=1.0)
+        cfg = make_cfg()
+        spans = build_custom_spans("{distance_to_home:metric_auto}", flight, cfg)
+        texts = [s.text for s in spans]
+        assert "1000" in texts
+        assert "m" in texts
+
+    def test_distance_metric_auto_steps_to_km(self):
+        # The reporter's metric example (issue #177): 1,300 m exceeds the
+        # cutoff, so the distance shows as kilometres - the sub-2 fine
+        # band keeps two decimals
+        flight = make_flight(distance_to_home=1.3)
+        cfg = make_cfg()
+        spans = build_custom_spans("{distance_to_home:metric_auto}", flight, cfg)
+        texts = [s.text for s in spans]
+        assert "1.30" in texts
+        assert "km" in texts
+
+    def test_distance_metric_auto_separator(self):
+        # Whole-kilometre readings still gain the thousands separator
+        flight = make_flight(distance_to_home=2000)
+        cfg = make_cfg(number_separator="comma")
+        spans = build_custom_spans("{distance_to_home:metric_auto}", flight, cfg)
+        texts = [s.text for s in spans]
+        assert "2,000" in texts
+        assert "km" in texts
+
+    def test_distance_imperial_auto_feet(self):
+        # Reporter's example (issue #177): 760 ft sits inside the cutoff
+        flight = make_flight(distance_to_home=760 / 3280.84)
+        cfg = make_cfg()
+        spans = build_custom_spans("{distance_to_home:imperial_auto}", flight, cfg)
+        texts = [s.text for s in spans]
+        assert "760" in texts
+        assert "ft" in texts
+
+    def test_distance_imperial_auto_yards(self):
+        # Reporter's example: 2,640 ft exceeds 1,000 -> 880 yards
+        flight = make_flight(distance_to_home=2640 / 3280.84)
+        cfg = make_cfg()
+        spans = build_custom_spans("{distance_to_home:imperial_auto}", flight, cfg)
+        texts = [s.text for s in spans]
+        assert "880" in texts
+        assert "yd" in texts
+
+    def test_distance_imperial_auto_yards_from_feet(self):
+        # 2,700 ft -> 900 yd: inside the cutoff the yards reading stands
+        flight = make_flight(distance_to_home=2700 / 3280.84)
+        cfg = make_cfg()
+        spans = build_custom_spans("{distance_to_home:imperial_auto}", flight, cfg)
+        texts = [s.text for s in spans]
+        assert "900" in texts
+        assert "yd" in texts
+
+    def test_distance_imperial_auto_miles(self):
+        # Reporter's example: 6,336 ft -> 2,112 yd -> 1.2 mi; the sub-2
+        # fine band keeps two decimals
+        flight = make_flight(distance_to_home=6336 / 3280.84)
+        cfg = make_cfg()
+        spans = build_custom_spans("{distance_to_home:imperial_auto}", flight, cfg)
+        texts = [s.text for s in spans]
+        assert "1.20" in texts
+        assert "mi" in texts
+
+    def test_distance_imperial_auto_medium_band_miles(self):
+        # 20,000 ft is 3.79 mi, a 2-10 mile reading that the automatic
+        # ladder lands whole-and-a-tenth like any explicit unit does
+        flight = make_flight(distance_to_home=20000 / 3280.84)
+        cfg = make_cfg()
+        spans = build_custom_spans("{distance_to_home:imperial_auto}", flight, cfg)
+        texts = [s.text for s in spans]
+        assert "3.8" in texts
+        assert "mi" in texts
+
     def test_distance_3d_miles(self):
         # The 3-D companion field rides the same conversion pipeline:
         # 12.5 km * 0.621371 = 7.77 -> "7.8" (rounded to the nearest 0.1)
@@ -554,6 +681,16 @@ class TestBuildCustomSpans:
         texts = [s.text for s in spans]
         assert "13" in texts
         assert "km" in texts
+
+    def test_distance_3d_imperial_auto(self):
+        # The 3-D companion field rides the same automatic pipeline:
+        # 2,640 ft -> 880 yd (the reporter's issue #177 example)
+        flight = make_flight(distance_to_home_3d=2640 / 3280.84)
+        cfg = make_cfg()
+        spans = build_custom_spans("{distance_to_home_3d:imperial_auto}", flight, cfg)
+        texts = [s.text for s in spans]
+        assert "880" in texts
+        assert "yd" in texts
 
     def test_distance_sub_two_renders_two_decimals(self):
         # Close aircraft render to the nearest 0.05 with two decimals:
@@ -998,7 +1135,20 @@ class TestValidateTemplate:
                 assert validate_template("{" + field + ":" + unit + "}") == []
 
     def test_valid_distance_units(self):
-        for unit in ("km", "m", "ft", "miles", "mi", "nm", "knots", "knts"):
+        for unit in (
+            "km",
+            "m",
+            "ft",
+            "yards",
+            "yd",
+            "miles",
+            "mi",
+            "nm",
+            "knots",
+            "knts",
+            "imperial_auto",
+            "metric_auto",
+        ):
             assert validate_template("{distance_to_home:" + unit + "}") == []
 
     def test_invalid_distance_unit(self):
@@ -1007,6 +1157,17 @@ class TestValidateTemplate:
         assert len(errors) == 1
         assert "kts" in errors[0]
         assert "distance_to_home" in errors[0]
+
+    def test_auto_units_rejected_on_other_fields(self):
+        # The automatic ladders only exist for the distance fields
+        errors = validate_template("{altitude:imperial_auto}")
+        assert len(errors) == 1
+        assert "imperial_auto" in errors[0]
+        assert "altitude" in errors[0]
+
+    def test_distance_auto_unit_with_colour(self):
+        template = "{distance_to_home:metric_auto:#FF8800}"
+        assert validate_template(template) == []
 
 
 # ---------------------------------------------------------------------------

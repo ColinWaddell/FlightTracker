@@ -162,12 +162,49 @@ def _format_distance(value: float) -> str:
     return str(math.floor(value + 0.5))
 
 
+# Automatic-unit ladder - the unit choice behind ``imperial_auto`` and
+# ``metric_auto``.  Starting at the system's smallest useful unit (feet
+# for the imperial ladder, metres for the metric one) the value steps to
+# the next largest unit every time it exceeds the cutoff, so the display
+# always shows the finest unit that keeps the reading at or below 1,000
+# of it.  The imperial ladder derives each step from the existing
+# km->ft factor (feet / 3 -> yards, then / 1,760 -> miles, which matches
+# the explicit miles constant to rounding), so the automatic choices and
+# the explicit units never disagree.
+_AUTOMATIC_UNIT_CUTOFF = 1000.0
+
+_YD_PER_FT = 3
+_YD_PER_MI = 1760
+
+
+def _convert_distance_metric_auto(distance_km: float) -> tuple[str, str]:
+    """Pick the display unit for ``metric_auto``: metres or kilometres."""
+    metres = distance_km * 1000
+    if metres > _AUTOMATIC_UNIT_CUTOFF:
+        return _format_distance(distance_km), "km"
+    return _format_distance(metres), "m"
+
+
+def _convert_distance_imperial_auto(distance_km: float) -> tuple[str, str]:
+    """Pick the display unit for ``imperial_auto``: feet, yards or miles."""
+    feet = distance_km * 3280.84
+    if feet > _AUTOMATIC_UNIT_CUTOFF:
+        yards = feet / _YD_PER_FT
+    else:
+        return _format_distance(feet), "ft"
+    if yards > _AUTOMATIC_UNIT_CUTOFF:
+        return _format_distance(yards / _YD_PER_MI), "mi"
+    return _format_distance(yards), "yd"
+
+
 def _convert_distance(distance_km: float, unit: str) -> tuple[str, str]:
     """Convert distance (stored in km) to the requested unit.
 
     ``knots``/``knts`` are accepted as aliases for nautical miles (nm) -
-    the distance unit behind the knot.  An empty unit (unresolvable
-    config preference) falls back to km.
+    the distance unit behind the knot.  ``yards``/``yd`` are the yard
+    step between feet and miles.  ``imperial_auto`` and ``metric_auto``
+    pick the unit by magnitude (see the ladder note above).  An empty
+    unit (unresolvable config preference) falls back to km.
 
     Unit conversion always happens before rounding - every branch hands
     its converted value to _format_distance for the display policy.
@@ -178,8 +215,16 @@ def _convert_distance(distance_km: float, unit: str) -> tuple[str, str]:
         return _format_distance(distance_km * 1000), "m"
     if unit == "ft":
         return _format_distance(distance_km * 3280.84), "ft"
+    if unit in ("yards", "yd"):
+        # One yard is three feet - derived from the ft chain so the
+        # conversion agrees with the automatic ladder.
+        return _format_distance(distance_km * 3280.84 / _YD_PER_FT), "yd"
     if unit in ("miles", "mi"):
         return _format_distance(distance_km * 0.621371), "mi"
+    if unit == "imperial_auto":
+        return _convert_distance_imperial_auto(distance_km)
+    if unit == "metric_auto":
+        return _convert_distance_metric_auto(distance_km)
     # nm / knots / knts - nautical miles
     return _format_distance(distance_km * 0.539957), "nm"
 
@@ -190,6 +235,28 @@ def _convert_bearing(bearing_deg: float, unit: str) -> tuple[str, str]:
 
 
 # Map telemetry field -> (valid units, conversion function, config default key).
+
+# Units accepted by the distance fields.  "knots"/"knts" are aliases for
+# nautical miles, "yards"/"yd" are the yard step between feet and miles,
+# and "imperial_auto"/"metric_auto" pick the unit by magnitude (finest
+# unit keeping the value at or below 1,000 of it).
+_DISTANCE_UNITS = frozenset(
+    {
+        "km",
+        "m",
+        "ft",
+        "yards",
+        "yd",
+        "miles",
+        "mi",
+        "nm",
+        "knots",
+        "knts",
+        "imperial_auto",
+        "metric_auto",
+    }
+)
+
 TELEMETRY_FIELDS: dict[str, tuple[frozenset[str], Callable, str | None]] = {
     "altitude": (frozenset({"ft", "m"}), _convert_altitude, "height_unit"),
     "ground_speed": (
@@ -201,21 +268,12 @@ TELEMETRY_FIELDS: dict[str, tuple[frozenset[str], Callable, str | None]] = {
     "vertical_speed": (frozenset({"fpm", "ms"}), _convert_vertical_speed, None),
     # Distance from the observer, computed at fetch time (km canonical).
     # A bare tag follows the Height and Distance preference via
-    # _DISTANCE_UNIT_MAP (metres -> km, feet -> ft).  "knots"/"knts" are
-    # aliases for nautical miles.
-    "distance_to_home": (
-        frozenset({"km", "m", "ft", "miles", "mi", "nm", "knots", "knts"}),
-        _convert_distance,
-        "height_unit",
-    ),
+    # _DISTANCE_UNIT_MAP (metres -> km, feet -> ft).
+    "distance_to_home": (_DISTANCE_UNITS, _convert_distance, "height_unit"),
     # Straight-line (slant-range) distance from the observer, altitude
     # included.  Companion to {distance_to_home}, which measures the map
     # distance at the observer's altitude - same units, same defaults.
-    "distance_to_home_3d": (
-        frozenset({"km", "m", "ft", "miles", "mi", "nm", "knots", "knts"}),
-        _convert_distance,
-        "height_unit",
-    ),
+    "distance_to_home_3d": (_DISTANCE_UNITS, _convert_distance, "height_unit"),
     # Initial bearing from the observer to the aircraft, computed at fetch
     # time (degrees clockwise from true north).  Like heading: no units and
     # no config default - add {symbol:degree} for the degree glyph.  The
