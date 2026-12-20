@@ -4,12 +4,6 @@ All notable changes to FlightTracker are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
-
-- The plane details template reference is now two tables - plain fields
-  and telemetry fields - so the fields list no longer shows an empty
-  "Units" column
-
 ## [2.13.4]
 
 - Cached look-ups record which data source supplied each part of the
@@ -40,6 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   up whenever the reading would exceed 1,000, so a near aircraft shows
   "760 ft" or "880 yd" while a receding one shows "1.2 mi". Yards can
   also be chosen directly with "yards" or "yd"
+- The plane details template reference is now two tables - plain fields
+  and telemetry fields - so the fields list no longer shows an empty
+  "Units" column
 
 ## [2.13.3]
 
