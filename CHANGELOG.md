@@ -40,6 +40,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Distance unit choices for {distance_to_home} read more plainly, with a
   short note under the telemetry table explaining the automatic units
   and the bare-tag default
+- The plane details template gains jinja2-style conditional sections:
+  `{% if owner %}| {owner}{% endif %}` shows a separator and value only
+  while the field has one, with `{% if not field %}` and an optional
+  `{% else %}` for the opposite.  Conditions are read straight off the
+  flight data by a small interpreter, so template text can only select
+  content, never run code
+- The plane details bar now shows its three modes - model, telemetry and
+  custom template - at the same text size: the model and
+  custom-template text moves from the "regular" font to "small",
+  matching the telemetry row and the callsign bar, and the
+  emergency-squawk prefix follows.  "Correct Casing" now only changes
+  the spelling shown - the letters are pixel-identical across the small
+  and small-symbol fonts, so the setting no longer swaps the typeface
 
 ## [2.13.3]
 

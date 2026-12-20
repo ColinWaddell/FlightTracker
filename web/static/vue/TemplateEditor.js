@@ -263,6 +263,8 @@ export default defineComponent({
           <li><code>{field:unit:#RRGGBB}</code> - both unit and colour</li>
           <li><code>{symbol:name}</code> - insert an icon glyph</li>
           <li>Any text outside <code>{}</code> is shown as-is (e.g. <code> | </code>, <code> -> </code>)</li>
+          <li><code>{% if field %}...{% endif %}</code> - include the section only while the field has a value (e.g. <code>{% if owner %}| {owner}{% endif %}</code>)</li>
+          <li><code>{% if not field %}...{% endif %}</code> - include the section only while the field is empty; add <code>{% else %}</code> for an alternative section. Conditions name a single field and can be combined in one template; <code>0</code> counts as empty</li>
         </ul>
 
         <p class="small fw-bold mb-1">Available fields</p>
@@ -333,6 +335,8 @@ export default defineComponent({
           <li><code>{registration} - {icao_type}</code> - reg and the short ICAO type code (e.g. G-UZHZ - A20N)</li>
           <li><code>{heading}{symbol:degree} {heading_arrow}</code> - heading value with directional arrow</li>
           <li><code>{heading}{symbol:degree} {heading_direction} {heading_arrow}</code> - heading value, cardinal direction text, and directional arrow</li>
+          <li><code>{plane}{% if owner %} - {owner}{% endif %}</code> - model, with the registered owner's name only when one is known</li>
+          <li><code>{% if plane %}{plane}{% else %}{registration}{% endif %}</code> - fall back to the registration while the model is unknown</li>
         </ul>
       </div>
     </div>
