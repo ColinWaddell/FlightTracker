@@ -332,11 +332,6 @@ export default defineComponent({
           - "Boeing 737-800", not "BOEING 737-800".
         </label>
       </div>
-      <div class="form-text text-muted small">
-        Names are corrected against the bundled aircraft type table where the
-        type is known. When disabled the details scroller keeps uppercase for a
-        more uniform appearance.
-      </div>
 
       <template-editor v-if="store.config.details === 2" :store="store" />
 
