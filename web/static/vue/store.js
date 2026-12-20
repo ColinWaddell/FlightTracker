@@ -64,7 +64,7 @@ export const TEMPLATE_FIELDS = [
     label: "Distance from observer, measured on the ground",
     units: "km, m, ft, yards/yd, miles/mi, nm (nautical miles; aliases: knots, knts), imperial_auto, metric_auto",
   },
-  
+  {
     name: "distance_to_home_3d",
     label: "Straight-line distance from observer (altitude included)",
     units: "km, m, ft, yards/yd, miles/mi, nm (nautical miles; aliases: knots, knts), imperial_auto, metric_auto",
