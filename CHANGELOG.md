@@ -4,15 +4,6 @@ All notable changes to FlightTracker are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
-
-- New distance unit choices for the plane details template: the value
-  now picks its own unit. "imperial_auto" converts feet to yards and
-  then miles, "metric_auto" converts metres to kilometres, each stepping
-  up whenever the reading would exceed 1,000, so a near aircraft shows
-  "760 ft" or "880 yd" while a receding one shows "1.2 mi". Yards can
-  also be chosen directly with "yards" or "yd"
-
 ## [2.13.4]
 
 - Cached look-ups record which data source supplied each part of the
@@ -37,6 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   been removed (no change in behaviour)
 - A left-empty or invalid "loading LED" GPIO pin no longer errors -
   it now behaves like "not configured"
+- New distance unit choices for the plane details template: the value
+  now picks its own unit. "imperial_auto" converts feet to yards and
+  then miles, "metric_auto" converts metres to kilometres, each stepping
+  up whenever the reading would exceed 1,000, so a near aircraft shows
+  "760 ft" or "880 yd" while a receding one shows "1.2 mi". Yards can
+  also be chosen directly with "yards" or "yd"
 
 ## [2.13.3]
 
