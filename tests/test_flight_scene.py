@@ -1190,9 +1190,7 @@ class TestBuildSpans:
         assert spans[0].font is fonts.small_symbols
 
     def test_mode_0_mixed_case_leaves_unmatched_spelling_alone(self):
-        scene = self._make_scene(
-            [Flight(plane="BOEING 737-800 BCF", icao_type="B738")]
-        )
+        scene = self._make_scene([Flight(plane="BOEING 737-800 BCF", icao_type="B738")])
         cfg = MagicMock()
         cfg.details = 0
         cfg.details_correct_casing = True
