@@ -72,7 +72,7 @@ export const TEMPLATE_FIELDS = [
   {
     name: "bearing_from_home",
     label: "Bearing from observer, degrees clockwise from north",
-    units: "- (like heading; add {symbol:degree} for °)",
+    units: "like heading; add {symbol:degree} for °",
   },
 ];
 
