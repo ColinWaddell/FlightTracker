@@ -4,6 +4,12 @@ All notable changes to FlightTracker are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+- The plane details template reference is now two tables - plain fields
+  and telemetry fields - so the fields list no longer shows an empty
+  "Units" column
+
 ## [2.13.4]
 
 - Cached look-ups record which data source supplied each part of the

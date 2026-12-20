@@ -268,25 +268,27 @@ export default defineComponent({
         <p class="small fw-bold mb-1">Available fields</p>
         <table class="table table-sm table-bordered mb-2" style="font-size:0.8rem">
           <thead class="table-light">
+            <tr><th>Field</th><th>Shows</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="f in fields.filter((f) => !f.units)" :key="f.name">
+              <td><code>{{ f.name }}</code></td>
+              <td>{{ f.label }}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p class="small fw-bold mb-1">Telemetry fields</p>
+        <table class="table table-sm table-bordered mb-2" style="font-size:0.8rem">
+          <thead class="table-light">
             <tr><th>Field</th><th>Shows</th><th>Units</th></tr>
           </thead>
           <tbody>
-            <tr><td colspan="3" class="fw-bold bg-light">Text fields</td></tr>
-            <template v-for="f in fields" :key="f.name">
-              <tr v-if="!f.units">
-                <td><code>{{ f.name }}</code></td>
-                <td>{{ f.label }}</td>
-                <td>-</td>
-              </tr>
-            </template>
-            <tr><td colspan="3" class="fw-bold bg-light">Telemetry fields</td></tr>
-            <template v-for="f in fields" :key="f.name">
-              <tr v-if="f.units">
-                <td><code>{{ f.name }}</code></td>
-                <td>{{ f.label }}</td>
-                <td><code>{{ f.units }}</code></td>
-              </tr>
-            </template>
+            <tr v-for="f in fields.filter((f) => f.units)" :key="f.name">
+              <td><code>{{ f.name }}</code></td>
+              <td>{{ f.label }}</td>
+              <td><code>{{ f.units }}</code></td>
+            </tr>
           </tbody>
         </table>
 
