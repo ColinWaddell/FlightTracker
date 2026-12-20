@@ -9,7 +9,10 @@ from scenes.flight.custom_details import (
     AVAILABLE_FIELDS,
     NOT_DEFINED_TEXT,
     SYMBOL_MAP,
+    ElseToken,
+    EndIfToken,
     FieldToken,
+    IfToken,
     LiteralToken,
     SymbolToken,
     build_custom_spans,
@@ -1619,3 +1622,398 @@ class TestBearingFromHomeDirection:
         errors = validate_template("{symbol:bearing_from_home_direction}")
         assert len(errors) == 1
         assert "Unknown symbol" in errors[0]
+
+
+# ---------------------------------------------------------------------------
+# {% if %} directives - parsing
+# ---------------------------------------------------------------------------
+
+
+class TestIfStatementParsing:
+    """Verify {% if %} / {% else %} / {% endif %} tokenize as directives."""
+
+    def test_if_else_endif_tokens(self):
+        tokens = parse_template("{% if owner %}| {owner}{% endif %}")
+        assert tokens == [
+            IfToken(condition="owner"),
+            LiteralToken("| "),
+            FieldToken(field="owner", unit=None, colour=None),
+            EndIfToken(),
+        ]
+
+    def test_if_token_holds_condition_as_written(self):
+        tokens = parse_template("{% if not owner %}")
+        assert tokens == [IfToken(condition="not owner")]
+
+    def test_tight_braces(self):
+        # {%if owner%} with no padding still parses.
+        tokens = parse_template("{%if owner%}x{%endif%}")
+        assert tokens == [IfToken(condition="owner"), LiteralToken("x"), EndIfToken()]
+
+    def test_else_token(self):
+        tokens = parse_template("{% if owner %}a{% else %}b{% endif %}")
+        assert tokens == [
+            IfToken(condition="owner"),
+            LiteralToken("a"),
+            ElseToken(),
+            LiteralToken("b"),
+            EndIfToken(),
+        ]
+
+    def test_tags_inside_block(self):
+        tokens = parse_template("{% if owner %}{callsign}{symbol:speed}{% endif %}")
+        assert tokens == [
+            IfToken(condition="owner"),
+            FieldToken(field="callsign", unit=None, colour=None),
+            SymbolToken(name="speed", colour=None),
+            EndIfToken(),
+        ]
+
+    def test_unknown_condition_field_becomes_literal(self):
+        tokens = parse_template("{% if flibberty %}x{% endif %}")
+        assert tokens == [
+            LiteralToken("{% if flibberty %}"),
+            LiteralToken("x"),
+            EndIfToken(),
+        ]
+
+    def test_missing_condition_becomes_literal(self):
+        tokens = parse_template("{% if %}")
+        assert tokens == [LiteralToken("{% if %}")]
+
+    def test_unknown_directive_becomes_literal(self):
+        tokens = parse_template("{% bogus %}")
+        assert tokens == [LiteralToken("{% bogus %}")]
+
+
+# ---------------------------------------------------------------------------
+# {% if %} directives - rendering
+# ---------------------------------------------------------------------------
+
+
+class TestIfStatementRender:
+    """Verify blocks collapse to their active branch at render time."""
+
+    def test_condition_true_renders_section(self):
+        flight = make_flight(owner="John Smith")
+        cfg = make_cfg()
+        spans = build_custom_spans(
+            "{callsign}{% if owner %} | {owner}{% endif %}", flight, cfg
+        )
+        texts = [s.text for s in spans]
+        assert texts == ["BAW123", " | ", "John Smith"]
+
+    def test_condition_false_drops_section(self):
+        # make_flight leaves owner empty.
+        cfg = make_cfg()
+        spans = build_custom_spans(
+            "{callsign}{% if owner %} | {owner}{% endif %}", make_flight(), cfg
+        )
+        assert [s.text for s in spans] == ["BAW123"]
+
+    def test_user_layout_example(self):
+        # The reporter's example - a separator kept for the value's sake.
+        flight = make_flight(owner="John Smith")
+        spans = build_custom_spans(
+            "{% if owner %}| {owner}{% endif %}", flight, make_cfg()
+        )
+        texts = [s.text for s in spans]
+        assert texts == ["| ", "John Smith"]
+
+    def test_empty_template_of_false_conditions_shows_warning(self):
+        # A template whose only content sits in a false branch has nothing
+        # to scroll - the "<custom scroller not defined>" sentinel covers it.
+        spans = build_custom_spans(
+            "{% if owner %}x{% endif %}", make_flight(), make_cfg()
+        )
+        assert len(spans) == 1
+        assert spans[0].text == NOT_DEFINED_TEXT
+
+    def test_else_branch_renders_when_false(self):
+        flight = make_flight()  # owner empty
+        cfg = make_cfg()
+        spans = build_custom_spans(
+            "{plane}{% if owner %} (owned){% else %} (private){% endif %}", flight, cfg
+        )
+        texts = [s.text for s in spans]
+        assert " (private)" in texts
+        assert " (owned)" not in texts
+
+    def test_then_branch_renders_when_true(self):
+        flight = make_flight(owner="John Smith")
+        cfg = make_cfg()
+        spans = build_custom_spans(
+            "{plane}{% if owner %} (owned){% else %} (private){% endif %}", flight, cfg
+        )
+        texts = [s.text for s in spans]
+        assert " (owned)" in texts
+        assert " (private)" not in texts
+
+    def test_not_negates_the_condition(self):
+        spans = build_custom_spans(
+            "{callsign}{% if not owner %} no owner{% endif %}",
+            make_flight(),
+            make_cfg(),
+        )
+        texts = [s.text for s in spans]
+        assert " no owner" in texts
+
+    def test_not_false_when_field_has_value(self):
+        spans = build_custom_spans(
+            "{% if not owner %}x{% endif %}",
+            make_flight(owner="John Smith"),
+            make_cfg(),
+        )
+        assert len(spans) == 1
+        assert spans[0].text == NOT_DEFINED_TEXT
+
+    def test_telemetry_zero_counts_as_false(self):
+        # jinja2-style truthiness: 0 is "no value" - often what a template
+        # wants, e.g. showing vertical speed only when the aircraft climbs
+        # or descends.
+        cfg = make_cfg()
+        template = "{altitude}{% if vertical_speed %} VS:{vertical_speed}{% endif %}"
+        spans = build_custom_spans(template, make_flight(vertical_speed=0), cfg)
+        assert [s.text for s in spans] == ["38000", "ft"]
+
+    def test_telemetry_nonzero_counts_as_true(self):
+        cfg = make_cfg()
+        template = "{altitude}{% if vertical_speed %} VS:{vertical_speed}{% endif %}"
+        spans = build_custom_spans(template, make_flight(vertical_speed=500), cfg)
+        assert " VS:" in [s.text for s in spans]
+
+    def test_none_telemetry_counts_as_false(self):
+        # An unknown bearing renders nothing in the bare tag and its
+        # section too.
+        cfg = make_cfg()
+        template = (
+            "{callsign}{% if bearing_from_home %}B:{bearing_from_home}{% endif %}"
+        )
+        spans = build_custom_spans(template, make_flight(bearing_from_home=None), cfg)
+        assert [s.text for s in spans] == ["BAW123"]
+
+    def test_zero_bearing_is_a_real_bearing(self):
+        # 0 is falsey but None is the "no data" case - here both are false
+        # by truthiness, so use zero-bearing content outside such a section.
+        # (Documented behaviour; the bare tag itself still renders 0.)
+        flight = make_flight(bearing_from_home=0.0)
+        cfg = make_cfg()
+        spans = build_custom_spans("{bearing_from_home}", flight, cfg)
+        assert spans[0].text == "0"
+
+    def test_nested_blocks(self):
+        flight = make_flight(callsign="BAW123", squawk="7700", owner="")
+        cfg = make_cfg()
+        template = (
+            "{callsign}{% if callsign %}A{% if squawk %}B{% endif %}C"
+            "{% else %}D{% endif %}"
+        )
+        spans = build_custom_spans(template, flight, cfg)
+        assert [s.text for s in spans] == ["BAW123", "A", "B", "C"]
+
+    def test_nested_blocks_dropped_with_parent(self):
+        # A false parent block hides its inner blocks whole; the inner
+        # condition is never even evaluated.
+        flight = make_flight(callsign="BAW123", owner="")
+        cfg = make_cfg()
+        template = "{callsign}{% if owner %}X{% if squawk %}Y{% endif %}{% endif %}"
+        spans = build_custom_spans(template, flight, cfg)
+        assert [s.text for s in spans] == ["BAW123"]
+
+    def test_nested_blocks_else_branch(self):
+        flight = make_flight(callsign="BAW123", owner="")
+        cfg = make_cfg()
+        template = (
+            "{callsign}{% if owner %}X{% else %}{% if squawk %}S"
+            "{% else %}N{% endif %}{% endif %}"
+        )
+        # Nested else inside a taken else-branch: squawk is empty -> "N".
+        spans = build_custom_spans(template, flight, cfg)
+        assert [s.text for s in spans] == ["BAW123", "N"]
+
+    def test_block_between_regular_tags(self):
+        flight = make_flight()
+        cfg = make_cfg()
+        spans = build_custom_spans(
+            "{plane}{% if owner %}x{% endif %}{symbol:altitude}", flight, cfg
+        )
+        texts = [s.text for s in spans]
+        assert texts[0] == "BOEING 787-9"
+        assert texts[-1] == "^"
+
+    def test_stray_endif_shows_raw(self):
+        spans = build_custom_spans("{% endif %}", make_flight(), make_cfg())
+        assert [s.text for s in spans] == ["{% endif %}"]
+
+    def test_stray_else_shows_raw(self):
+        spans = build_custom_spans("{% else %}", make_flight(), make_cfg())
+        assert [s.text for s in spans] == ["{% else %}"]
+
+    def test_duplicate_else_shows_raw(self):
+        flight = make_flight()  # owner empty -> else branch renders
+        cfg = make_cfg()
+        spans = build_custom_spans(
+            "{% if owner %}A{% else %}B{% else %}C{% endif %}", flight, cfg
+        )
+        texts = [s.text for s in spans]
+        assert "B" in texts
+        assert "{% else %}" in texts
+
+    def test_unclosed_if_shows_raw_directive(self):
+        # Unterminated block: the directive shows raw and the content it
+        # cut off is dropped.
+        spans = build_custom_spans("{% if owner %}y", make_flight(), make_cfg())
+        assert [s.text for s in spans] == ["{% if owner %}"]
+
+    def test_unclosed_nested_if_shows_raw(self):
+        spans = build_custom_spans(
+            "{% if owner %}{% if squawk %}y", make_flight(), make_cfg()
+        )
+        texts = [s.text for s in spans]
+        assert texts == ["{% if owner %}", "{% if squawk %}"]
+
+    def test_empty_else_branch(self):
+        spans = build_custom_spans(
+            "{% if owner %}A{% else %}{% endif %}", make_flight(), make_cfg()
+        )
+        assert len(spans) == 1
+        assert spans[0].text == NOT_DEFINED_TEXT
+
+
+# ---------------------------------------------------------------------------
+# {% if %} directives - the interpreter is not eval
+# ---------------------------------------------------------------------------
+
+
+class TestIfStatementSafety:
+    """Conditions are field look-ups, never executed code."""
+
+    def test_dunder_condition_is_inert(self):
+        # An attribute-chasing condition is not a field, so it can not
+        # parse as a directive; it renders as the raw characters typed and
+        # nothing is ever evaluated.
+        spans = build_custom_spans(
+            "{% if owner.__class__ %}HACK{% endif %}", make_flight(), make_cfg()
+        )
+        texts = [s.text for s in spans]
+        assert "{% if owner.__class__ %}" in texts
+        assert "HACK" in texts  # inert literal text, not branch output
+        assert validate_template("{% if owner.__class__ %}HACK{% endif %}")
+
+    def test_expression_condition_is_inert(self):
+        # No arithmetic or grammar is ever interpreted.
+        spans = build_custom_spans(
+            "{% if 1 + 1 %}HACK{% endif %}", make_flight(), make_cfg()
+        )
+        texts = [s.text for s in spans]
+        assert "{% if 1 + 1 %}" in texts
+        assert validate_template("{% if 1 + 1 %}HACK{% endif %}")
+
+    def test_import_like_condition_is_inert(self):
+        build_custom_spans(
+            "{% if __import__ %}HACK{% endif %}", make_flight(), make_cfg()
+        )
+        assert validate_template("{% if __import__ %}HACK{% endif %}")
+
+    def test_body_of_false_block_never_builds(self):
+        # Tokens inside a dropped branch are not turned into spans, so a
+        # flight whose value is absent really produces nothing.
+        cfg = make_cfg()
+        spans = build_custom_spans(
+            "{% if owner %}{owner}{owner}{owner}{% endif %}", make_flight(), cfg
+        )
+        assert [s.text for s in spans] == [NOT_DEFINED_TEXT]
+
+
+# ---------------------------------------------------------------------------
+# {% if %} directives - validate_template
+# ---------------------------------------------------------------------------
+
+
+class TestIfStatementValidate:
+    def test_valid_example(self):
+        assert validate_template("{% if owner %}| {owner}{% endif %}") == []
+
+    def test_valid_not(self):
+        assert validate_template("{% if not owner %}x{% endif %}") == []
+
+    def test_valid_else(self):
+        assert validate_template("{% if owner %}x{% else %}y{% endif %}") == []
+
+    def test_valid_nested(self):
+        template = "{% if owner %}{% if squawk %}x{% endif %}{% endif %}"
+        assert validate_template(template) == []
+
+    def test_valid_tight_braces(self):
+        assert validate_template("{%if owner%}x{%endif%}") == []
+
+    def test_every_field_is_a_valid_condition(self):
+        for field in sorted(AVAILABLE_FIELDS):
+            assert validate_template(f"{{% if {field} %}}x{{% endif %}}") == []
+
+    def test_missing_endif(self):
+        errors = validate_template("{% if owner %}x")
+        assert errors == ["'{% if ... %}' without a matching '{% endif %}'."]
+
+    def test_missing_endif_with_else(self):
+        errors = validate_template("{% if owner %}x{% else %}y")
+        assert errors == ["'{% if ... %}' without a matching '{% endif %}'."]
+
+    def test_stray_endif(self):
+        errors = validate_template("x{% endif %}")
+        assert errors == ["'{% endif %}' without a matching '{% if ... %}'."]
+
+    def test_stray_else(self):
+        errors = validate_template("x{% else %}y")
+        assert errors == [
+            "'{% else %}' must directly follow an '{% if ... %}' (once per block)."
+        ]
+
+    def test_duplicate_else(self):
+        errors = validate_template("{% if owner %}x{% else %}y{% else %}z{% endif %}")
+        assert len(errors) == 1
+        assert "{% else %}" in errors[0]
+
+    def test_else_after_else_not_from_if(self):
+        # A closed block's {% else %} does not attach to an outer block.
+        errors = validate_template("{% if owner %}{% endif %}{% else %}x{% endif %}")
+        assert errors == [
+            "'{% else %}' must directly follow an '{% if ... %}' (once per block).",
+            "'{% endif %}' without a matching '{% if ... %}'.",
+        ]
+
+    def test_missing_condition(self):
+        errors = validate_template("{% if %}x{% endif %}")
+        assert errors == [
+            "'{% if %}' needs a condition - a field name, e.g. '{% if owner %}'."
+        ]
+
+    def test_unknown_condition_field(self):
+        errors = validate_template("{% if flibberty %}x{% endif %}")
+        assert len(errors) == 1
+        assert "flibberty" in errors[0]
+        assert "Unknown field" in errors[0]
+
+    def test_condition_with_unit_rejected(self):
+        # Conditions are plain field names - units and colours have no
+        # meaning there.
+        errors = validate_template("{% if owner:#FF8800 %}x{% endif %}")
+        assert len(errors) == 1
+        assert "Unknown field" in errors[0]
+
+    def test_unknown_directive(self):
+        errors = validate_template("{% bogus %}")
+        assert len(errors) == 1
+        assert "Unknown directive" in errors[0]
+        assert "{% bogus %}" in errors[0]
+
+    def test_directives_reported_alongside_field_errors(self):
+        errors = validate_template("{bad_field} {% if unknown %}x{% endif %}")
+        assert len(errors) == 2
+
+    def test_mixed_valid_template(self):
+        template = (
+            "{plane}{% if owner %} - {owner}{% endif %}"
+            " {symbol:altitude} {altitude:ft}"
+        )
+        assert validate_template(template) == []

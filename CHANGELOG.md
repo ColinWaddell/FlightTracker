@@ -40,6 +40,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Distance unit choices for {distance_to_home} read more plainly, with a
   short note under the telemetry table explaining the automatic units
   and the bare-tag default
+- The plane details template gains jinja2-style conditional sections:
+  `{% if owner %}| {owner}{% endif %}` shows a separator and value only
+  while the field has one, with `{% if not field %}` and an optional
+  `{% else %}` for the opposite.  Conditions are read straight off the
+  flight data by a small interpreter, so template text can only select
+  content, never run code
 
 ## [2.13.3]
 

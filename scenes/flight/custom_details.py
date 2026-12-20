@@ -15,6 +15,24 @@ Tag syntax
 ``{symbol:name}``            insert an icon glyph
 literal text outside ``{}``  rendered as-is in the default plane colour
 
+Directive syntax, jinja2-style
+------------------------------
+``{% if <field> %}...{% endif %}``     section shown only while the field
+                                       has a value
+``{% if not <field> %}...{% endif %}`` section shown only while it has none
+``{% if <field> %}...{% else %}...{% endif %}``
+                                       alternate section for when it has
+                                       none, e.g.
+                                       ``{% if owner %}| {owner}{% endif %}``
+
+Conditions are evaluated by this module's own interpreter - a plain
+truthiness look-up on the flight - never with ``eval`` or any expression
+language, so template text can only select or drop tokens, not run
+anything.  Truthiness is Python's, so empty strings, None and 0 all count
+as false (a level aircraft's ``vertical_speed`` of 0 hides its section).
+Blocks nest, and ``validate_template()`` reports malformed ones in the web
+UI before they can be saved.
+
 The parser produces ``Token`` objects which ``build_custom_spans()`` converts
 to a ``Spans`` list (``list[Span]``) consumed by the existing
 :class:`~display.scroller.Scroller`.
@@ -387,7 +405,24 @@ class SymbolToken:
     colour: str | None  # None = use THEME_PLANE_TLM_UNITS
 
 
-Token = LiteralToken | FieldToken | SymbolToken
+@dataclass(frozen=True)
+class IfToken:
+    """A ``{% if <field> %}`` or ``{% if not <field> %}`` directive."""
+
+    condition: str  # as written, e.g. "owner" or "not owner"
+
+
+@dataclass(frozen=True)
+class ElseToken:
+    """A ``{% else %}`` directive - starts an ``{% if %}`` block's alt section."""
+
+
+@dataclass(frozen=True)
+class EndIfToken:
+    """A ``{% endif %}`` directive closing an ``{% if %}`` block."""
+
+
+Token = LiteralToken | FieldToken | SymbolToken | IfToken | ElseToken | EndIfToken
 
 
 # ---------------------------------------------------------------------------
@@ -398,12 +433,18 @@ Token = LiteralToken | FieldToken | SymbolToken
 # Inner content is parsed separately to distinguish field tags from symbol tags.
 _TAG_RE = re.compile(r"\{([^{}]*)\}")
 
+# A {% if %} directive body: "if" followed by a condition.  The condition
+# itself is only ever a field name, optionally negated with "not" - see
+# _split_negation.  Nothing here is ever passed to eval().
+_IF_DIRECTIVE_RE = re.compile(r"^if\s+(.+)$")
+
 
 def parse_template(template: str) -> list[Token]:
     """Split *template* into a list of :class:`Token` objects.
 
     Literal text between tags becomes :class:`LiteralToken`.  Each ``{...}``
-    becomes either a :class:`FieldToken` or :class:`SymbolToken`.
+    becomes a :class:`FieldToken`, :class:`SymbolToken` or one of the
+    ``{% if %}`` directive tokens (IfToken, ElseToken, EndIfToken).
 
     Unclosed braces (``{`` without a matching ``}``) are treated as literal
     text so the user sees the raw characters on the display rather than a
@@ -444,6 +485,11 @@ def _parse_tag(inner: str) -> Token | None:
     """
     if not inner:
         return None
+
+    # {% if %} / {% else %} / {% endif %} directives.
+    directive = _parse_directive(inner)
+    if directive is not None:
+        return directive
 
     # Dynamic direction tags ({heading_arrow}, {heading_direction} and the
     # bearing_from_home pair): {tag} or {tag:#colour} - not prefixed with
@@ -531,6 +577,41 @@ def _is_valid_colour(colour: str) -> bool:
         return False
 
 
+def _split_negation(condition: str) -> tuple[bool, str]:
+    """Split ``not field`` into ``(True, "field")``; ``field`` keeps False."""
+    if condition.startswith("not "):
+        return True, condition[4:].strip()
+    return False, condition
+
+
+def _parse_directive(inner: str) -> Token | None:
+    """Parse a ``{% ... %}`` directive into a token.
+
+    ``inner`` is the tag regex's capture between the braces, e.g.
+    ``% if owner %``.  Recognised bodies are ``if <condition>``,
+    ``else`` and ``endif``.  A condition must be a known field name,
+    optionally negated with ``not`` - anything else returns ``None`` so the
+    caller keeps the raw characters as a literal, the same fallback
+    unparseable field tags get.  Conditions are evaluated later by
+    _condition_truthy, never with eval().
+    """
+    body = inner.strip()
+    if len(body) < 3 or not (body.startswith("%") and body.endswith("%")):
+        return None
+    body = body[1:-1].strip()
+    if body == "else":
+        return ElseToken()
+    if body == "endif":
+        return EndIfToken()
+    match = _IF_DIRECTIVE_RE.match(body)
+    if match:
+        condition = match.group(1).strip()
+        _negated, field = _split_negation(condition)
+        if field in AVAILABLE_FIELDS:
+            return IfToken(condition=condition)
+    return None
+
+
 # ---------------------------------------------------------------------------
 # Colour resolution
 # ---------------------------------------------------------------------------
@@ -578,12 +659,93 @@ def _resolve_unit(field: str, requested_unit: str | None, cfg: Config) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Conditional blocks - the {% if %} interpreter
+# ---------------------------------------------------------------------------
+
+
+def _condition_truthy(condition: str, flight: Flight) -> bool:
+    """Evaluate a template condition with a look-up, never eval().
+
+    Conditions were validated at parse time - a plain field name,
+    optionally negated with ``not`` - so evaluation is one attribute read
+    on the flight plus Python truthiness.  Empty strings, None and 0 are
+    false, jinja2-style: 30,000 ft is true, but a level aircraft's
+    ``vertical_speed`` of 0 hides its section.  Unknown names (impossible
+    through parse_template) read as False rather than raising.
+    """
+    negated, field = _split_negation(condition)
+    truthy = bool(getattr(flight, field, None))
+    return not truthy if negated else truthy
+
+
+def _resolve_if_blocks(tokens: list[Token], flight: Flight) -> list[Token]:
+    """Collapse ``{% if %}`` blocks to the tokens of their active branch.
+
+    The token list from parse_template is walked with a stack: tokens
+    between ``{% if %}`` and ``{% else %}`` / ``{% endif %}`` collect into
+    branch lists and only the condition's branch survives.  Blocks nest,
+    and a dropped branch's inner blocks are never evaluated - they vanish
+    with it.
+
+    Malformed directives - a stray or duplicate ``{% else %}``, an
+    ``{% endif %}`` with no open block, an unterminated ``{% if %}`` - are
+    replaced with their raw characters so the display shows what went
+    wrong, the way unparseable tags already do.  validate_template()
+    reports all of these before a template can be saved.
+    """
+    result: list[Token] = []
+
+    # Open blocks: [condition, then-branch tokens, else-branch tokens or
+    # None while the then-branch is still receiving].
+    stack: list[list] = []
+
+    def emit(token: Token) -> None:
+        target: list[Token] = result
+        if stack:
+            _condition, then_tokens, else_tokens = stack[-1]
+            target = then_tokens if else_tokens is None else else_tokens
+        target.append(token)
+
+    for token in tokens:
+        if isinstance(token, IfToken):
+            stack.append([token.condition, [], None])
+        elif isinstance(token, ElseToken):
+            if stack and stack[-1][2] is None:
+                stack[-1][2] = []
+            else:
+                emit(LiteralToken("{% else %}"))
+        elif isinstance(token, EndIfToken):
+            if not stack:
+                emit(LiteralToken("{% endif %}"))
+                continue
+            condition, then_tokens, else_tokens = stack.pop()
+            if _condition_truthy(condition, flight):
+                branch = then_tokens
+            else:
+                branch = else_tokens if else_tokens is not None else []
+            for inner_token in branch:
+                emit(inner_token)
+        else:
+            emit(token)
+
+    # Unterminated blocks: the raw directives show (in order) and the
+    # content they cut off mid-block is dropped.
+    for frame in stack:
+        result.append(LiteralToken(f"{{% if {frame[0]} %}}"))
+
+    return result
+
+
+# ---------------------------------------------------------------------------
 # Span builder
 # ---------------------------------------------------------------------------
 
 
 def build_custom_spans(template: str, flight: Flight, cfg: Config) -> Spans:
     """Convert a template string into a ``Spans`` list for the Scroller.
+
+    ``{% if %}`` blocks are collapsed to their active branches first, so a
+    template whose only content sits in a false branch yields no tokens.
 
     If the template is empty or all fields resolve to empty strings, returns
     a single span with the ``<custom scroller not defined>`` warning.
@@ -594,7 +756,7 @@ def build_custom_spans(template: str, flight: Flight, cfg: Config) -> Spans:
     tokens = parse_template(template)
     spans: Spans = []
 
-    for token in tokens:
+    for token in _resolve_if_blocks(tokens, flight):
         if isinstance(token, LiteralToken):
             if token.text:
                 spans.append(Span(TC(THEME_PLANE), _text_font(cfg), token.text))
@@ -723,6 +885,8 @@ def validate_template(template: str) -> list[str]:
     - Unknown symbol names
     - Invalid colour format
     - Empty tags (``{}``)
+    - Malformed ``{% if %}`` directives, including unclosed blocks and
+      stray or duplicate ``{% else %}`` markers
     """
     errors: list[str] = []
 
@@ -739,12 +903,59 @@ def validate_template(template: str) -> list[str]:
             f"{close_count} closing '}}'."
         )
 
+    # Open {% if %} blocks - one entry per block, True once its {% else %} is seen.
+    if_stack: list[bool] = []
+
     # Parse each tag and validate its contents.
     for match in _TAG_RE.finditer(template):
         inner = match.group(1)
 
         if not inner:
             errors.append("Empty tag '{}' is not allowed.")
+            continue
+
+        # {% ... %} directives (if / else / endif).
+        stripped = inner.strip()
+        if len(stripped) > 2 and stripped.startswith("%") and stripped.endswith("%"):
+            body = stripped[1:-1].strip()
+
+            if body == "endif":
+                if if_stack:
+                    if_stack.pop()
+                else:
+                    errors.append("'{% endif %}' without a matching '{% if ... %}'.")
+            elif body == "else":
+                if not if_stack or if_stack[-1]:
+                    errors.append(
+                        "'{% else %}' must directly follow an "
+                        "'{% if ... %}' (once per block)."
+                    )
+                else:
+                    if_stack[-1] = True
+            elif body == "if" or body.startswith("if "):
+                condition = body[2:].strip()
+                if not condition:
+                    errors.append(
+                        "'{% if %}' needs a condition - a field name, "
+                        "e.g. '{% if owner %}'."
+                    )
+                else:
+                    _negated, cond_field = _split_negation(condition)
+                    if cond_field not in AVAILABLE_FIELDS:
+                        valid = ", ".join(sorted(AVAILABLE_FIELDS))
+                        errors.append(
+                            f"Unknown field '{cond_field}' in condition "
+                            f"'{match.group(0)}'. Valid fields: {valid}."
+                        )
+                # Track the block either way so a following {% endif %}
+                # matches and only one error is raised.
+                if_stack.append(False)
+            else:
+                errors.append(
+                    f"Unknown directive '{match.group(0)}'. "
+                    f"Use '{{% if <field> %}}', '{{% else %}}' and "
+                    f"'{{% endif %}}'."
+                )
             continue
 
         # Dynamic direction tags ({heading_arrow}, {heading_direction} and
@@ -819,5 +1030,8 @@ def validate_template(template: str) -> list[str]:
                 f"Invalid colour '{colour}' in tag '{inner}'. "
                 f"Use #RRGGBB format (e.g. #FF8800)."
             )
+
+    if if_stack:
+        errors.append("'{% if ... %}' without a matching '{% endif %}'.")
 
     return errors
