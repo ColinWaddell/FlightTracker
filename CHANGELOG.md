@@ -6,11 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.13.5]
 
-- The 3-day forecast now shows each day's high as the warmest daylight
-  hour rather than the full 24-hour maximum. On winter days that begin
-  mild the day's peak can land just after midnight, hours before you
-  are awake, so the old reading warmed up the day considerably. New
-  "day high" option under the Forecast theme settings, on by default
+- Option to have the 3-day forecast show each day's high as the warmest
+  daylight hour rather than the full 24-hour maximum. On winter days
+  that begin mild the day's peak can land just after midnight, hours
+  before you are awake, so the old reading warmed up the day
+  considerably. "Day high" toggle under the Forecast theme settings,
+  off by default to keep the existing display
 
 ## [2.13.4]
 

@@ -434,7 +434,7 @@ class TestThemeForecast:
 
         cfg = Config.__new__(Config)
         cfg.data_store = {}
-        assert cfg.theme_forecast["daytime_high"] is True
+        assert cfg.theme_forecast["daytime_high"] is False
 
     def test_stored_daytime_high_respected(self):
         from setup.configuration import Config

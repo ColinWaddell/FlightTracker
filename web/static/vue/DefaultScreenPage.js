@@ -22,8 +22,8 @@ export default defineComponent({
     },
     forecastDaytimeHigh: {
       get() {
-        // Default on: absent on configs saved before the option existed.
-        return this.store.config.theme?.forecast?.daytime_high !== false;
+        // Default off: absent on configs saved before the option existed.
+        return this.store.config.theme?.forecast?.daytime_high || false;
       },
       set(val) {
         if (!this.store.config.theme) this.store.config.theme = {};
@@ -180,7 +180,7 @@ export default defineComponent({
             A day's high usually falls in the afternoon, but on days that start warm the
             24-hour peak can land shortly after midnight - well before you're awake.
             With this on, the high in 3-day mode is the warmest hour between sunrise and
-            sunset. Turn off to show the full 24-hour maximum.
+            sunset rather than the full 24-hour maximum.
           </div>
         </div>
       </div>

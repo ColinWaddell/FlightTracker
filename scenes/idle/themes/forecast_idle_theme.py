@@ -276,7 +276,7 @@ class ForecastIdleTheme(BaseIdleScene):
         # is the warmest daylight hour rather than the API's 24-hour
         # maximum (whose peak can land just after midnight).  The
         # parser always provides both, so stale data still renders.
-        daytime_high = Config.instance().theme_forecast.get("daytime_high", True)
+        daytime_high = Config.instance().theme_forecast.get("daytime_high", False)
 
         slots = []
         for day_offset in range(3):
