@@ -686,6 +686,7 @@ def parse_settings_form(form, cfg) -> dict:
                         else "3hour"
                     )
                 ),
+                "daytime_high": bool_val(form.get("theme_forecast_daytime_high")),
             },
             "conditions": {
                 "disable_description_scroll": bool_val(

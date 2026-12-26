@@ -709,6 +709,37 @@ class TestParseCustomColourThemes:
         assert out["colour_theme"] == "custom"
 
 
+class TestParseForecastTheme:
+    def _cfg(self):
+        return TestParseSettingsFormProviders._cfg(self)
+
+    def test_daytime_high_checked(self):
+        from web.app import parse_settings_form
+
+        out = parse_settings_form({"theme_forecast_daytime_high": "on"}, self._cfg())
+        assert out["theme"]["forecast"]["daytime_high"] is True
+
+    def test_daytime_high_absent_means_off(self):
+        """An unmounted/unchecked checkbox posts nothing."""
+        from web.app import parse_settings_form
+
+        out = parse_settings_form({}, self._cfg())
+        assert out["theme"]["forecast"]["daytime_high"] is False
+
+    def test_duration_and_daytime_high_coexist(self):
+        from web.app import parse_settings_form
+
+        out = parse_settings_form(
+            {
+                "theme_forecast_duration": "3day",
+                "theme_forecast_daytime_high": "on",
+            },
+            self._cfg(),
+        )
+        assert out["theme"]["forecast"]["duration"] == "3day"
+        assert out["theme"]["forecast"]["daytime_high"] is True
+
+
 # ---------------------------------------------------------------------------
 # /debug-config redaction
 # ---------------------------------------------------------------------------

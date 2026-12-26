@@ -334,14 +334,39 @@ def _parse_current(raw_current: dict) -> dict:
     return out
 
 
-def _parse_day(raw_day: dict) -> dict:
-    """Extract and type-coerce the fields we care about from a forecast day block."""
+def _parse_day(raw_day: dict, raw_hours: list | None = None) -> dict:
+    """Extract and type-coerce the fields we care about from a forecast day block.
+
+    ``raw_hours`` is the matching forecast day's ``hour`` list.  With it
+    we also compute ``maxtemp_daytime_c``: the warmest hour weatherapi
+    flags as daylight (``is_day == 1``).  The API's ``maxtemp_c`` spans
+    the whole calendar day, so when its peak falls just after midnight
+    it can sit far above anything felt while awake (issue 185) - themes
+    can use the daytime value instead.  It falls back to ``maxtemp_c``
+    when the hourly array is missing or holds no daylight hours (polar
+    night), and when the day block and hourly array disagree badly
+    enough that the daytime result would land below ``mintemp_c``.
+    """
     out = {}
     for key in _DAY_FLOAT_FIELDS:
         out[key] = _coerce(raw_day.get(key), float, 0.0)
     for key in _DAY_INT_FIELDS:
         out[key] = _coerce(raw_day.get(key), int, 0)
     out["condition_code"] = _coerce(raw_day.get("condition", {}).get("code"), int, 0)
+
+    day_temps = []
+    for hour in raw_hours or []:
+        if _coerce(hour.get("is_day"), int, 0) != 1:
+            continue
+        temp = _coerce(hour.get("temp_c"), float, None)
+        if temp is not None:
+            day_temps.append(temp)
+
+    daytime_max = max(day_temps) if day_temps else None
+    if daytime_max is None or daytime_max < out["mintemp_c"]:
+        out["maxtemp_daytime_c"] = out["maxtemp_c"]
+    else:
+        out["maxtemp_daytime_c"] = daytime_max
     return out
 
 
@@ -408,7 +433,9 @@ def _parse_weather(raw: dict) -> dict:
 
     parsed = _parse_current(current)
     parsed["hourly"] = _parse_hourly(forecast)
-    parsed["daily"] = [_parse_day(d.get("day", {})) for d in forecast]
+    parsed["daily"] = [
+        _parse_day(d.get("day", {}), d.get("hour", [])) for d in forecast
+    ]
 
     # Today's astro block (sunrise/sunset) for the conditions theme.
     astro_raw = forecast[0].get("astro", {}) if forecast else {}

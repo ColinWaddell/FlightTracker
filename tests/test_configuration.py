@@ -429,6 +429,29 @@ class TestThemeForecast:
         cfg.data_store = {"theme": "not a dict"}
         assert cfg.theme_forecast["duration"] == "3hour"
 
+    def test_default_daytime_high(self):
+        from setup.configuration import Config
+
+        cfg = Config.__new__(Config)
+        cfg.data_store = {}
+        assert cfg.theme_forecast["daytime_high"] is True
+
+    def test_stored_daytime_high_respected(self):
+        from setup.configuration import Config
+
+        for stored in (True, False):
+            cfg = Config.__new__(Config)
+            cfg.data_store = {"theme": {"forecast": {"daytime_high": stored}}}
+            assert cfg.theme_forecast["daytime_high"] is stored
+
+    def test_daytime_high_coerced_to_bool(self):
+        from setup.configuration import Config
+
+        for stored, expected in ((1, True), (0, False)):
+            cfg = Config.__new__(Config)
+            cfg.data_store = {"theme": {"forecast": {"daytime_high": stored}}}
+            assert cfg.theme_forecast["daytime_high"] is expected
+
 
 class TestThemeConditions:
     def test_default_disable_scroll(self):

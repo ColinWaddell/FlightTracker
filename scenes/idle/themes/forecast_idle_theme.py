@@ -16,7 +16,10 @@ Above each icon a short label is shown: the day-of-week abbreviation
 (3-day mode) or the hour (3-hour / 12-hour mode).  Below each icon a
 temperature label is shown: min/max for 3-day mode, or the expected
 temperature for hourly modes.  Temperature labels use
-``temperature_to_colour`` for colouring and the 4x6 font.
+``temperature_to_colour`` for colouring and the 4x6 font.  In 3-day
+mode the high is the API's 24-hour maximum, or the warmest daytime
+hour when the ``theme.forecast.daytime_high`` setting is on (issue
+185).
 
 Redraw caching: the list of slot tuples actually rendered is stashed
 in ``self.last_slots``; the canvas is only redrawn when the underlying
@@ -269,6 +272,12 @@ class ForecastIdleTheme(BaseIdleScene):
         if len(daily) < 3:
             return None
 
+        # Issue 185 option: with "daytime high" on, the displayed high
+        # is the warmest daylight hour rather than the API's 24-hour
+        # maximum (whose peak can land just after midnight).  The
+        # parser always provides both, so stale data still renders.
+        daytime_high = Config.instance().theme_forecast.get("daytime_high", True)
+
         slots = []
         for day_offset in range(3):
             if day_offset == 0:
@@ -280,7 +289,12 @@ class ForecastIdleTheme(BaseIdleScene):
             day_data = daily[day_offset]
             condition_code = day_data.get("condition_code", 0)
             temp_min = day_data.get("mintemp_c", 0.0)
-            temp_max = day_data.get("maxtemp_c", 0.0)
+            if daytime_high:
+                temp_max = day_data.get(
+                    "maxtemp_daytime_c", day_data.get("maxtemp_c", 0.0)
+                )
+            else:
+                temp_max = day_data.get("maxtemp_c", 0.0)
             day_date = now + datetime.timedelta(days=day_offset)
             top_label = _DAY_ABBREVS[day_date.weekday()]
             min_str = self._format_temp_value(temp_min, units=False)

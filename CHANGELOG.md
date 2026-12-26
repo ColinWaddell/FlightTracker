@@ -4,6 +4,14 @@ All notable changes to FlightTracker are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- The 3-day forecast now shows each day's high as the warmest daylight
+  hour rather than the full 24-hour maximum. On winter days that begin
+  mild the day's peak can land just after midnight, hours before you
+  are awake, so the old reading warmed up the day considerably. New
+  "day high" option under the Forecast theme settings, on by default
+
 ## [2.13.4]
 
 - Cached look-ups record which data source supplied each part of the

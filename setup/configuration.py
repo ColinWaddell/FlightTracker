@@ -113,7 +113,13 @@ DEFAULT_DISPLAY_SCAN_RATE = 16  # 1:16 or 1:32 multiplexing
 
 # Per-theme configuration (nested dict under "theme" in config.json)
 DEFAULT_FORECAST_DURATION = "3hour"  # 3hour / 12hour / 3day
-DEFAULT_THEME_FORECAST = {"duration": DEFAULT_FORECAST_DURATION}
+# Show each forecast day's high as the warmest daytime hour rather than
+# the API's 24-hour maximum, whose peak can land just after midnight.
+DEFAULT_FORECAST_DAYTIME_HIGH = True
+DEFAULT_THEME_FORECAST = {
+    "duration": DEFAULT_FORECAST_DURATION,
+    "daytime_high": DEFAULT_FORECAST_DAYTIME_HIGH,
+}
 # Wind arrow on the conditions scene: "from" points the arrow toward the
 # bearing the wind blows from (weather-vane style, the original
 # behaviour); "to" points it toward the direction the wind is travelling.
@@ -1233,6 +1239,9 @@ class Config:
         merged = {**DEFAULT_THEME_FORECAST, **forecast}
         if merged.get("duration") not in ("3hour", "12hour", "3day"):
             merged["duration"] = DEFAULT_FORECAST_DURATION
+        merged["daytime_high"] = bool(
+            merged.get("daytime_high", DEFAULT_FORECAST_DAYTIME_HIGH)
+        )
         return merged
 
     @property

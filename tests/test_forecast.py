@@ -3,7 +3,11 @@
 from datetime import datetime
 
 from scenes.idle.themes.icons.weather.codes import code_to_icon, code_to_weather
-from scenes.idle.themes.theme_utilities import _parse_hourly
+from scenes.idle.themes.theme_utilities import (
+    _parse_day,
+    _parse_hourly,
+    _parse_weather,
+)
 
 # ---------------------------------------------------------------------------
 # code_to_icon / code_to_weather helpers
@@ -128,3 +132,115 @@ class TestParseHourly:
         result = _parse_hourly(raw_days)
         current_hour = datetime.now().hour
         assert len(result) == 24 - current_hour
+
+
+# ---------------------------------------------------------------------------
+# _parse_day (daytime high, issue 185)
+# ---------------------------------------------------------------------------
+
+
+class TestParseDay:
+    """The daytime high is the warmest hour weatherapi flags as daylight."""
+
+    DAY = {
+        "maxtemp_c": 17.0,
+        "mintemp_c": 2.8,
+        "condition": {"code": 1000},
+    }
+
+    @staticmethod
+    def _hour(temp, is_day):
+        return {"temp_c": temp, "is_day": is_day}
+
+    def _hours(self, night=(), day=()):
+        return [self._hour(t, 0) for t in night] + [self._hour(t, 1) for t in day]
+
+    def test_picks_highest_daylight_hour(self):
+        """A warm overnight value must not win over the afternoon peak."""
+        hours = self._hours(night=(15.0, 16.0), day=(10.0, 12.0, 11.0))
+        parsed = _parse_day(dict(self.DAY), hours)
+        assert parsed["maxtemp_daytime_c"] == 12.0
+
+    def test_midnight_peak_excluded(self):
+        """Issue 185's day: 17 C just after midnight, 7 C by afternoon."""
+        hours = self._hours(
+            night=(17.0, 16.5, 15.7, 13.2, 10.8, 8.7, 6.8, 6.3),
+            day=(5.9, 5.5, 5.9, 6.4, 6.6, 6.7, 6.8, 7.2, 7.1, 6.5),
+        )
+        parsed = _parse_day(dict(self.DAY), hours)
+        assert parsed["maxtemp_c"] == 17.0
+        assert parsed["maxtemp_daytime_c"] == 7.2
+
+    def test_normal_afternoon_peak_matches_maxtemp(self):
+        hours = self._hours(night=(5.0, 4.0), day=(10.0, 20.0, 19.0))
+        parsed = _parse_day(dict(self.DAY), hours)
+        assert parsed["maxtemp_daytime_c"] == 20.0
+
+    def test_polar_night_falls_back(self):
+        """No daylight hours at all - keep the API's own maximum."""
+        hours = self._hours(night=(5.0, 4.0))
+        parsed = _parse_day(dict(self.DAY), hours)
+        assert parsed["maxtemp_daytime_c"] == 17.0
+
+    def test_missing_hours_falls_back(self):
+        assert _parse_day(dict(self.DAY))["maxtemp_daytime_c"] == 17.0
+        assert _parse_day(dict(self.DAY), [])["maxtemp_daytime_c"] == 17.0
+
+    def test_disagreeing_sources_fall_back(self):
+        """If the daytime result would land below mintemp_c the API wins.
+
+        The 24-hour low must never exceed the displayed high; this can
+        only happen when the day block and hour array disagree.
+        """
+        day = {"maxtemp_c": 20.0, "mintemp_c": 15.0}
+        hours = self._hours(night=(2.0, 1.0), day=(10.0, 9.0, 8.0))
+        parsed = _parse_day(day, hours)
+        assert parsed["maxtemp_daytime_c"] == 20.0
+
+    def test_malformed_daylight_temps_skipped(self):
+        hours = [
+            self._hour("junk", 1),
+            self._hour(None, 1),
+            self._hour(22.5, 1),
+        ]
+        parsed = _parse_day(dict(self.DAY), hours)
+        assert parsed["maxtemp_daytime_c"] == 22.5
+
+    def test_all_malformed_falls_back(self):
+        hours = [self._hour("junk", 1), self._hour(None, 1)]
+        parsed = _parse_day(dict(self.DAY), hours)
+        assert parsed["maxtemp_daytime_c"] == 17.0
+
+    def test_existing_fields_unchanged(self):
+        parsed = _parse_day(dict(self.DAY), self._hours(night=(1.0,), day=(2.0,)))
+        assert parsed["maxtemp_c"] == 17.0
+        assert parsed["mintemp_c"] == 2.8
+        assert parsed["condition_code"] == 1000
+
+
+class TestParseWeatherDaytimeHigh:
+    """_parse_weather wires each day's hour list into _parse_day."""
+
+    @staticmethod
+    def _raw_weather():
+        day = {
+            "day": {"maxtemp_c": 17.0, "mintemp_c": 2.8},
+            "astro": {"sunrise": "07:26 AM", "sunset": "05:25 PM"},
+            "hour": [
+                {"temp_c": 17.0, "is_day": 0},
+                {"temp_c": 5.0, "is_day": 0},
+                {"temp_c": 7.2, "is_day": 1},
+                {"temp_c": 6.0, "is_day": 1},
+                {"temp_c": 3.0, "is_day": 0},
+            ],
+        }
+        return {"current": {"temp_c": 6.7}, "forecast": {"forecastday": [day]}}
+
+    def test_daily_includes_daytime_high(self):
+        parsed = _parse_weather(self._raw_weather())
+        assert parsed["daily"][0]["maxtemp_daytime_c"] == 7.2
+        assert parsed["daily"][0]["maxtemp_c"] == 17.0
+
+    def test_astro_preserved(self):
+        parsed = _parse_weather(self._raw_weather())
+        assert parsed["astro"]["sunrise"] == "07:26 AM"
