@@ -164,24 +164,15 @@ export default defineComponent({
             <input type="radio" class="form-check-input" name="theme_forecast_duration"
                    id="forecast_duration_3day" value="3day" v-model="forecastDuration" />
             <label class="form-check-label" for="forecast_duration_3day">3 day (today + next 2 days)</label>
+            <div class="form-check" v-show="forecastDuration === '3day'">
+              <input type="checkbox" class="form-check-input" name="theme_forecast_daytime_high"
+                     id="theme_forecast_daytime_high" v-model="forecastDaytimeHigh" />
+              <label class="form-check-label" for="theme_forecast_daytime_high">
+                Maximum temperature should only include day-light hours
+              </label>
+            </div>
           </div>
           <div class="form-text text-muted small">Choose how far ahead the forecast display looks.</div>
-        </div>
-      </div>
-      <div class="card mb-3 p-3">
-        <p class="section-heading"><i class="bi bi-thermometer-sun me-2"></i>Day High (3-day forecasts)</p>
-        <div class="mb-2 form-check">
-          <input type="checkbox" class="form-check-input" name="theme_forecast_daytime_high"
-                 id="theme_forecast_daytime_high" v-model="forecastDaytimeHigh" />
-          <label class="form-check-label" for="theme_forecast_daytime_high">
-            Use the warmest daylight hour as each day's high
-          </label>
-          <div class="form-text text-muted small">
-            A day's high usually falls in the afternoon, but on days that start warm the
-            24-hour peak can land shortly after midnight - well before you're awake.
-            With this on, the high in 3-day mode is the warmest hour between sunrise and
-            sunset rather than the full 24-hour maximum.
-          </div>
         </div>
       </div>
     </div>
