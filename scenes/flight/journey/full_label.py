@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from display.scroller import Scroller
-from display.spans import Span, Spans
+from display.spans import Span, Spans, smart_apostrophes
 from scenes.flight.journey.codes import journey_display_code
 from setup import fonts, screen
 from setup.configuration import Config
@@ -90,7 +90,11 @@ def build_journey_spans(
         origin_spans: Spans = [
             Span(TC(THEME_LOCATION_ORIGIN), font, origin),
             Span(TC(THEME_LOCATION_ORIGIN_ARROW), font, ">"),
-            Span(TC(THEME_LOCATION_ORIGIN_FULL), font, f"{origin_name or 'Unknown'}"),
+            Span(
+                TC(THEME_LOCATION_ORIGIN_FULL),
+                font,
+                smart_apostrophes(f"{origin_name or 'Unknown'}"),
+            ),
         ]
         destination_spans: Spans = [
             Span(TC(THEME_LOCATION_DESTINATION), font, destination),
@@ -98,19 +102,23 @@ def build_journey_spans(
             Span(
                 TC(THEME_LOCATION_DESTINATION_FULL),
                 font,
-                f"{destination_name or 'Unknown'}",
+                smart_apostrophes(f"{destination_name or 'Unknown'}"),
             ),
         ]
     else:
         # Only the name scrolls; the code+arrow prefix is drawn statically.
         origin_spans = [
-            Span(TC(THEME_LOCATION_ORIGIN_FULL), font, f"{origin_name or 'Unknown'}"),
+            Span(
+                TC(THEME_LOCATION_ORIGIN_FULL),
+                font,
+                smart_apostrophes(f"{origin_name or 'Unknown'}"),
+            ),
         ]
         destination_spans = [
             Span(
                 TC(THEME_LOCATION_DESTINATION_FULL),
                 font,
-                f"{destination_name or 'Unknown'}",
+                smart_apostrophes(f"{destination_name or 'Unknown'}"),
             ),
         ]
     return origin_spans, destination_spans
