@@ -25,9 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   then miles, "metric_auto" converts metres to kilometres
 - The plane details template gains jinja2-style conditional sections:
   with `{% if not field %}` and an optional `{% else %}` for the opposite
-- Airport, airline and owner names on the journey line, custom scroller
-  and info bar now draw their apostrophe from a curly quote glyph, so
-  "O'Hare" reads with a proper curly mark
+- The panel's 5x8 fonts draw the apostrophe as a curly quote glyph, so
+  airport, airline and owner names such as "O'Hare" render with a
+  proper curly mark
 
 ## [2.13.3]
 

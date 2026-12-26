@@ -47,28 +47,28 @@ def font_text_width(font: BDFFont, text: str) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Smart apostrophes in strings from outside sources
+# Curly apostrophes in strings from outside sources
 # ---------------------------------------------------------------------------
 
-# The bundled 5x8/5x8-custom faces carry a curly apostrophe glyph at
-# codepoint 137 (0x89, BBX 2 3 2 3 / DWIDTH 5); 4x6 and 6x12 still hold
-# the blank stub in that slot.  Only text drawn in the two faces that
-# have the glyph is folded.
-CURLY_APOSTROPHE = "\x89"
+# The bundled 5x8/5x8-custom faces draw codepoint 39 as a curly glyph, so
+# every straight apostrophe arriving from outside sources renders as a
+# proper quote mark with no per-call-site code.  4x6 and 6x12 keep their
+# straight ticks; they draw codes, digits and labels, never quotes.
+CURLY_APOSTROPHE_SLOT = 39
 
 
-def smart_apostrophes(text: str) -> str:
-    """Fold outside-source apostrophes onto the fonts' curly quote glyph.
+def fold_curly_apostrophes(text: str) -> str:
+    """Fold provider-sent curly apostrophes onto the curly glyph's slot.
 
-    Airport, airline and owner names arrive from providers with the ASCII
-    apostrophe (``O'Hare``) and occasionally a real curly quote (U+2019).
-    Both fold onto CURLY_APOSTROPHE so the panel draws one consistent
-    mark.  Double quotes have no glyph slot yet and pass through, and
-    fonts without the glyph draw this function's caller unchanged.
+    Outside-source names can also arrive with a real U+2019 curly quote,
+    a character the bundled small faces do not carry.  Display-side it
+    folds onto the straight quote's slot, which the 5x8 faces draw
+    curly, so one consistent mark renders either way.  Straight
+    apostrophes, double quotes and dashes pass through untouched.
     """
-    if "'" not in text and "\u2019" not in text:
+    if "\u2019" not in text:
         return text
-    return text.replace("'", CURLY_APOSTROPHE).replace("\u2019", CURLY_APOSTROPHE)
+    return text.replace("\u2019", "'")
 
 
 # ---------------------------------------------------------------------------

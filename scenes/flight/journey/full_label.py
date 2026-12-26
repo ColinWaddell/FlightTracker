@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from display.scroller import Scroller
-from display.spans import Span, Spans, smart_apostrophes
+from display.spans import Span, Spans, fold_curly_apostrophes
 from scenes.flight.journey.codes import journey_display_code
 from setup import fonts, screen
 from setup.configuration import Config
@@ -93,7 +93,7 @@ def build_journey_spans(
             Span(
                 TC(THEME_LOCATION_ORIGIN_FULL),
                 font,
-                smart_apostrophes(f"{origin_name or 'Unknown'}"),
+                fold_curly_apostrophes(f"{origin_name or 'Unknown'}"),
             ),
         ]
         destination_spans: Spans = [
@@ -102,7 +102,7 @@ def build_journey_spans(
             Span(
                 TC(THEME_LOCATION_DESTINATION_FULL),
                 font,
-                smart_apostrophes(f"{destination_name or 'Unknown'}"),
+                fold_curly_apostrophes(f"{destination_name or 'Unknown'}"),
             ),
         ]
     else:
@@ -111,14 +111,14 @@ def build_journey_spans(
             Span(
                 TC(THEME_LOCATION_ORIGIN_FULL),
                 font,
-                smart_apostrophes(f"{origin_name or 'Unknown'}"),
+                fold_curly_apostrophes(f"{origin_name or 'Unknown'}"),
             ),
         ]
         destination_spans = [
             Span(
                 TC(THEME_LOCATION_DESTINATION_FULL),
                 font,
-                smart_apostrophes(f"{destination_name or 'Unknown'}"),
+                fold_curly_apostrophes(f"{destination_name or 'Unknown'}"),
             ),
         ]
     return origin_spans, destination_spans
