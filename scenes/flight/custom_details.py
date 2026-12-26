@@ -188,6 +188,37 @@ def _convert_bearing(bearing_deg: float, unit: str) -> tuple[str, str]:
     return str(int(bearing_deg)), ""
 
 
+def _format_duration(minutes: float) -> str:
+    """Compact composite for a bare duration tag.
+
+    Rounding is half-up to whole minutes (the distance policy's rule),
+    under an hour reads "42m", at and over the hour "2h 23m" - the
+    minutes render zero-padded so the field keeps a stable width as it
+    ticks down.
+    """
+    minutes = max(0, math.floor(minutes + 0.5))
+    if minutes < 60:
+        return f"{minutes}m"
+    hours, mins = divmod(minutes, 60)
+    return f"{hours}h {mins:02d}m"
+
+
+def _convert_duration(minutes: float, unit: str) -> tuple[str, str]:
+    """Duration rendering for the two calculated time fields.
+
+    Canonical value is minutes (float, fetch-time estimate).  The bare
+    tag renders the adaptive composite with no separate unit span; the
+    "min" unit is whole minutes; the "h" unit is decimal hours, one
+    decimal - converted first, rounded after, like every other unit
+    policy here.
+    """
+    if unit == "min":
+        return str(max(0, math.floor(minutes + 0.5))), "min"
+    if unit == "h":
+        return f"{max(0.0, minutes) / 60.0:.1f}", "h"
+    return _format_duration(minutes), ""
+
+
 # Map telemetry field -> (valid units, conversion function, config default key).
 TELEMETRY_FIELDS: dict[str, tuple[frozenset[str], Callable, str | None]] = {
     "altitude": (frozenset({"ft", "m"}), _convert_altitude, "height_unit"),
@@ -220,6 +251,14 @@ TELEMETRY_FIELDS: dict[str, tuple[frozenset[str], Callable, str | None]] = {
     # no config default - add {symbol:degree} for the degree glyph.  The
     # value is None (field omitted) when no usable position was reported.
     "bearing_from_home": (frozenset(), _convert_bearing, None),
+    # Calculated flight timings, computed at fetch time from the route
+    # endpoints (utilities.route_timings) and rendered as durations.  The
+    # bare tag renders the adaptive composite ("42m" / "2h 23m"); "min"
+    # is whole minutes, "h" decimal hours.  The values are None (field
+    # omitted) whenever the route is unknown, an endpoint is missing
+    # from the coordinate table, or an estimate would not be defensible.
+    "time_from_departure": (frozenset({"min", "h"}), _convert_duration, None),
+    "time_till_arrival": (frozenset({"min", "h"}), _convert_duration, None),
 }
 
 # All available fields (for validation / UI reference).

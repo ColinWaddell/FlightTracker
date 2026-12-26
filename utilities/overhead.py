@@ -189,6 +189,7 @@ class Overhead:
         ``{distance_to_home}``, ``{distance_to_home_3d}`` and
         ``{bearing_from_home}`` fields.
         """
+        from utilities import airport_coordinates, route_timings
         from utilities.flight import Flight
         from utilities.overhead_utilities import (
             DISTANCE_SENTINEL_KM,
@@ -241,6 +242,33 @@ class Overhead:
             if bearing_deg < 0:
                 bearing_deg = None
 
+        # Calculated flight-timing fields: great-circle timings on the
+        # leg's route endpoints.  Every unknown ingredient (position,
+        # route pair, endpoint coordinates, ground speed) suppresses -
+        # the tags are omitted rather than rendered as placeholders.
+        time_from_departure = None
+        time_till_arrival = None
+        if (
+            observation.latitude is not None
+            and observation.longitude is not None
+            and observation.ground_speed_kt is not None
+            and route.origin
+            and route.destination
+        ):
+            origin_point = airport_coordinates.resolve(route.origin)
+            destination_point = airport_coordinates.resolve(route.destination)
+            if origin_point is not None and destination_point is not None:
+                time_from_departure, time_till_arrival = route_timings.route_estimate(
+                    observation.latitude,
+                    observation.longitude,
+                    observation.ground_speed_kt,
+                    origin_point,
+                    destination_point,
+                    observation.altitude_ft,
+                    observation.vertical_speed_fpm,
+                    observation.heading_deg,
+                )
+
         return Flight.from_route(
             route,
             plane=plane,
@@ -255,6 +283,8 @@ class Overhead:
             distance_to_home=distance_to_home,
             distance_to_home_3d=distance_to_home_3d,
             bearing_from_home=bearing_deg,
+            time_from_departure=time_from_departure,
+            time_till_arrival=time_till_arrival,
         )
 
     def _apply_body_filter(self, flights: list, cfg) -> list:
