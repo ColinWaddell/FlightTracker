@@ -113,9 +113,10 @@ DEFAULT_DISPLAY_SCAN_RATE = 16  # 1:16 or 1:32 multiplexing
 
 # Per-theme configuration (nested dict under "theme" in config.json)
 DEFAULT_FORECAST_DURATION = "3hour"  # 3hour / 12hour / 3day
-# Show each forecast day's high as the warmest daytime hour rather than
-# the API's 24-hour maximum, whose peak can land just after midnight.
-DEFAULT_FORECAST_DAYTIME_HIGH = True
+# Opt-in: show each forecast day's high as the warmest daytime hour rather
+# than the API's 24-hour maximum, whose peak can land just after midnight.
+# Off by default so an upgraded display reads as it did before.
+DEFAULT_FORECAST_DAYTIME_HIGH = False
 DEFAULT_THEME_FORECAST = {
     "duration": DEFAULT_FORECAST_DURATION,
     "daytime_high": DEFAULT_FORECAST_DAYTIME_HIGH,
