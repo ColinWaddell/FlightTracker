@@ -170,6 +170,7 @@ def test_parity_with_lab_estimates():
                 row["alt_ft"],
                 row["baro_rate_fpm"],
                 row["track_deg"],
+                row["icao_type"],
             )
             assert got == (
                 expected["elapsed_min"],
