@@ -14142,7 +14142,7 @@
   "23FL": {
     "country_name": "United States",
     "municipality": "Wimauma",
-    "name": "Gyro Town Usa STOLport"
+    "name": "Gyro Town USA Airport"
   },
   "23GA": {
     "country_name": "United States",
@@ -34033,11 +34033,6 @@
     "country_name": "United States",
     "municipality": "Emmett",
     "name": "Get Away Runway"
-  },
-  "57KY": {
-    "country_name": "United States",
-    "municipality": "Belcher",
-    "name": "Belcher Regional Airport"
   },
   "57LA": {
     "country_name": "United States",
@@ -57824,6 +57819,11 @@
     "municipality": "Abuja",
     "name": "Nnamdi Azikiwe International Airport"
   },
+  "ABW": {
+    "country_name": "Papua New Guinea",
+    "municipality": "Abau",
+    "name": "Abau Airport [CLOSED]"
+  },
   "ABX": {
     "country_name": "Australia",
     "municipality": "East Albury",
@@ -60959,11 +60959,6 @@
     "municipality": "Paragould",
     "name": "Arkansas Methodist Hospital Heliport"
   },
-  "AR97": {
-    "country_name": "United States",
-    "municipality": "Wooster",
-    "name": "Chael Airport"
-  },
   "ARA": {
     "country_name": "United States",
     "municipality": "New Iberia",
@@ -62354,6 +62349,11 @@
     "municipality": "Gumbarami",
     "name": "Nahu Airstrip"
   },
+  "AYNK": {
+    "country_name": "Papua New Guinea",
+    "municipality": "Nomaneneng",
+    "name": "Nomaneneng Airstrip"
+  },
   "AYNP": {
     "country_name": "Papua New Guinea",
     "municipality": "Momonup",
@@ -62524,6 +62524,11 @@
     "municipality": "Norambi",
     "name": "Norambi Airstrip."
   },
+  "AYRQ": {
+    "country_name": "Papua New Guinea",
+    "municipality": "Rum",
+    "name": "Rum Airstrip"
+  },
   "AYRR": {
     "country_name": "Papua New Guinea",
     "municipality": "Tiri",
@@ -62533,6 +62538,11 @@
     "country_name": "Papua New Guinea",
     "municipality": "Kirinbit",
     "name": "Kirinbit Airstrip"
+  },
+  "AYRU": {
+    "country_name": "Papua New Guinea",
+    "municipality": "Noru",
+    "name": "Noru Airstrip"
   },
   "AYRW": {
     "country_name": "Papua New Guinea",
@@ -62794,6 +62804,11 @@
     "municipality": "Iorogobayu",
     "name": "Waro Airstrip"
   },
+  "AYWZ": {
+    "country_name": "Papua New Guinea",
+    "municipality": "Puri",
+    "name": "Walluanda Airport"
+  },
   "AYX": {
     "country_name": "Peru",
     "municipality": "Atalaya",
@@ -62903,6 +62918,11 @@
     "country_name": "Papua New Guinea",
     "municipality": "Yawan",
     "name": "Yawan Airstrip"
+  },
+  "AYYX": {
+    "country_name": "Papua New Guinea",
+    "municipality": "Yalum",
+    "name": "Yalum Airstrip"
   },
   "AYYZ": {
     "country_name": "Papua New Guinea",
@@ -65132,7 +65152,7 @@
   "BJP": {
     "country_name": "Brazil",
     "municipality": "Bragança Paulista",
-    "name": "Estadual Arthur Siqueira Airport"
+    "name": "Arthur Siqueira State Airport"
   },
   "BJQ": {
     "country_name": "Oman",
@@ -67941,8 +67961,8 @@
   },
   "CA98": {
     "country_name": "United States",
-    "municipality": "Santa Barbara",
-    "name": "Platform Ocs P-0188 Hondo Heliport"
+    "municipality": "Santa Barbara Channel",
+    "name": "Platform OCS-P 0188 Hondo Helideck"
   },
   "CA99": {
     "country_name": "United States",
@@ -72754,6 +72774,11 @@
     "municipality": "Wroxeter",
     "name": "Harkes Field"
   },
+  "CHF6": {
+    "country_name": "Canada",
+    "municipality": "Montreal",
+    "name": "Héli-Fix Heliport"
+  },
   "CHG": {
     "country_name": "China",
     "municipality": "Shuangta, Chaoyang",
@@ -75849,6 +75874,11 @@
     "municipality": "St-Michel-des-Saints",
     "name": "Marina le Nautique Water Aerodrome"
   },
+  "CMS5": {
+    "country_name": "Canada",
+    "municipality": "Montreal",
+    "name": "Mirabel Hélico Support Heliport"
+  },
   "CMT": {
     "country_name": "Brazil",
     "municipality": "Cametá",
@@ -76236,7 +76266,7 @@
   },
   "CNA9": {
     "country_name": "Canada",
-    "municipality": "Arioch",
+    "municipality": "Ardoch",
     "name": "Tomvale Airport"
   },
   "CNB": {
@@ -76257,7 +76287,7 @@
   "CNB4": {
     "country_name": "Canada",
     "municipality": "Cobourg",
-    "name": "Cobourg (Northumberland Hills Hospital) Heliport"
+    "name": "Northumberland Hills Hospital Heliport"
   },
   "CNB5": {
     "country_name": "Canada",
@@ -76271,7 +76301,7 @@
   },
   "CNB7": {
     "country_name": "Canada",
-    "municipality": "",
+    "municipality": "Moosonee",
     "name": "Moosonee Seaplane Base"
   },
   "CNB8": {
@@ -79686,13 +79716,13 @@
   },
   "CST7": {
     "country_name": "Canada",
-    "municipality": "St-Lambert-De-Lauzon",
-    "name": "St-Lambert-De-Lauzon Airport"
+    "municipality": "St-Lambert-de-Lauzon",
+    "name": "St-Lambert-de-Lauzon Airport"
   },
   "CST8": {
     "country_name": "Canada",
     "municipality": "Montréal",
-    "name": "Montreal / Marina Venise Seaplane Base"
+    "name": "Marina Venise Water Aerudrome"
   },
   "CSU": {
     "country_name": "Brazil",
@@ -80989,6 +81019,11 @@
     "municipality": "Round Lake",
     "name": "Voyageur Channel Water Aerodrome"
   },
+  "CVC3": {
+    "country_name": "Canada",
+    "municipality": "St-Joseph-du-Lac",
+    "name": "Verger des Cèdres Heliport"
+  },
   "CVD": {
     "country_name": "Mexico",
     "municipality": "Ciudad Valles",
@@ -81416,7 +81451,7 @@
   },
   "CXJ": {
     "country_name": "Brazil",
-    "municipality": "Caxias Do Sul",
+    "municipality": "Caxias do Sul",
     "name": "Hugo Cantergiani Regional Airport"
   },
   "CXL": {
@@ -88932,7 +88967,7 @@
   "EGL": {
     "country_name": "Ethiopia",
     "municipality": "Negele Borana",
-    "name": "Negele Airport"
+    "name": "Negele Borena Geda Airport"
   },
   "EGLA": {
     "country_name": "United Kingdom",
@@ -97124,6 +97159,11 @@
     "municipality": "Feijó",
     "name": "Feijó Airport"
   },
+  "FEK": {
+    "country_name": "Côte d'Ivoire",
+    "municipality": "Ferkessédougou",
+    "name": "Ferkessédougou Airport [CLOSED]"
+  },
   "FEN": {
     "country_name": "Brazil",
     "municipality": "Fernando de Noronha",
@@ -97567,7 +97607,7 @@
   "FL25": {
     "country_name": "United States",
     "municipality": "Miami",
-    "name": "Alternate Mercy Hospital Heliport"
+    "name": "Mercy Hospital Heliport"
   },
   "FL27": {
     "country_name": "United States",
@@ -99244,20 +99284,15 @@
     "municipality": "Frenchville",
     "name": "Northern Aroostook Regional Airport"
   },
-  "FVED": {
+  "FVEF": {
     "country_name": "Zimbabwe",
-    "municipality": "Eduan",
-    "name": "Eduan Airport"
+    "municipality": "Wakefield",
+    "name": "Wakefield Airstrip"
   },
   "FVFG": {
     "country_name": "Zimbabwe",
     "municipality": "Fothergill Island",
     "name": "Fothergill Airport"
-  },
-  "FVFI": {
-    "country_name": "Zimbabwe",
-    "municipality": "Filabusi",
-    "name": "Filabusi Airport"
   },
   "FVGB": {
     "country_name": "Zimbabwe",
@@ -99308,6 +99343,11 @@
     "country_name": "Zimbabwe",
     "municipality": "Chiredzi",
     "name": "Hippo Valley Airport"
+  },
+  "FVIO": {
+    "country_name": "Zimbabwe",
+    "municipality": "Nkomo Garrison",
+    "name": "Inkomo Airport"
   },
   "FVIP": {
     "country_name": "Zimbabwe",
@@ -100213,6 +100253,11 @@
     "country_name": "Namibia",
     "municipality": "Okahandja",
     "name": "Okahandja Airstrip"
+  },
+  "FYOS": {
+    "country_name": "Namibia",
+    "municipality": "Oshakati",
+    "name": "Oshakati Airport"
   },
   "FYOU": {
     "country_name": "Namibia",
@@ -103564,6 +103609,11 @@
     "municipality": "Gardez",
     "name": "Gardez Airport"
   },
+  "GRH": {
+    "country_name": "Papua New Guinea",
+    "municipality": "Garuahi",
+    "name": "Garuahi Airport [CLOSED]"
+  },
   "GRI": {
     "country_name": "United States",
     "municipality": "Grand Island",
@@ -104789,6 +104839,11 @@
     "municipality": "Holbrook",
     "name": "Holbrook Municipal Airport"
   },
+  "HBK8": {
+    "country_name": "Russia",
+    "municipality": "Mondy",
+    "name": "Mondy Heliport"
+  },
   "HBM": {
     "country_name": "Argentina",
     "municipality": "Buenos Aires",
@@ -104863,6 +104918,11 @@
     "country_name": "United States",
     "municipality": "Heber Springs",
     "name": "Heber Springs Municipal Airport/Charlie Evans Field"
+  },
+  "HBZ7": {
+    "country_name": "Russia",
+    "municipality": "Tulun",
+    "name": "Tulun NPS Helipad"
   },
   "HC01": {
     "country_name": "Somalia",
@@ -105552,7 +105612,7 @@
   "HFG": {
     "country_name": "Mexico",
     "municipality": "San Pedro Garza García",
-    "name": "Helipuerto Francisco Garza"
+    "name": "Francisco Garza Airport/Heliport"
   },
   "HFH": {
     "country_name": "Mexico",
@@ -111749,6 +111809,11 @@
     "municipality": "Bushnell",
     "name": "Runyan Aviation Airport"
   },
+  "IL16": {
+    "country_name": "United States",
+    "municipality": "Lawrenceville",
+    "name": "Klein-O'Neal Airport"
+  },
   "IL17": {
     "country_name": "United States",
     "municipality": "Villa Grove",
@@ -112903,6 +112968,11 @@
     "country_name": "Algeria",
     "municipality": "In Salah",
     "name": "In Salah Airport"
+  },
+  "IO90": {
+    "country_name": "United Kingdom",
+    "municipality": "",
+    "name": "Needles Lighthouse Helipad"
   },
   "IOA": {
     "country_name": "Greece",
@@ -127064,6 +127134,11 @@
     "municipality": "Kichwa Tembo",
     "name": "Kichwa Tembo Airport"
   },
+  "KTK": {
+    "country_name": "Papua New Guinea",
+    "municipality": "Kunua",
+    "name": "Kunua Airport [CLOSED]"
+  },
   "KTKC": {
     "country_name": "United States",
     "municipality": "Tracy",
@@ -130360,9 +130435,9 @@
     "name": "Hospital General De Manresa Heliport"
   },
   "LEHU": {
-    "country_name": "Spain",
-    "municipality": "Oviedo",
-    "name": "Oviedo Hospital Heliport"
+    "country_name": "Papua New Guinea",
+    "municipality": "Lehu",
+    "name": "Lehu Airport [CLOSED]"
   },
   "LEHV": {
     "country_name": "Spain",
@@ -133295,9 +133370,9 @@
     "name": "Őcsény Airfield"
   },
   "LHP": {
-    "country_name": "Argentina",
-    "municipality": "Las Heras",
-    "name": "Los Perales Airport"
+    "country_name": "Papua New Guinea",
+    "municipality": "Lehu",
+    "name": "Lehu Airport [CLOSED]"
   },
   "LHPA": {
     "country_name": "Hungary",
@@ -150689,6 +150764,11 @@
     "municipality": "Star Harbor",
     "name": "Nana Airport"
   },
+  "NB6": {
+    "country_name": "Canada",
+    "municipality": "Gogama",
+    "name": "Gogama Water Aerodrome"
+  },
   "NBA": {
     "country_name": "Papua New Guinea",
     "municipality": "Nambaiyufa",
@@ -154584,6 +154664,11 @@
     "municipality": "Norðfjörður",
     "name": "Norðfjörður Airport"
   },
+  "NORU": {
+    "country_name": "Papua New Guinea",
+    "municipality": "Noru",
+    "name": "Noru Airstrip"
+  },
   "NOS": {
     "country_name": "Madagascar",
     "municipality": "Nosy Be",
@@ -155789,6 +155874,11 @@
     "municipality": "Neyveli",
     "name": "Neyveli Airport"
   },
+  "NW7": {
+    "country_name": "Canada",
+    "municipality": "Algonquin Park",
+    "name": "Smoke Lake Water Aerodrome"
+  },
   "NWA": {
     "country_name": "Comoros",
     "municipality": "Fomboni",
@@ -155843,6 +155933,11 @@
     "country_name": "New Caledonia",
     "municipality": "Ouaco",
     "name": "Ouaco Airport"
+  },
+  "NX5": {
+    "country_name": "Canada",
+    "municipality": "",
+    "name": "Esnagami Lake Water Aerodrome"
   },
   "NXP": {
     "country_name": "United States",
@@ -157019,6 +157114,11 @@
     "municipality": "Otaki",
     "name": "Otaki Airport"
   },
+  "NZOU": {
+    "country_name": "New Zealand",
+    "municipality": "Oamaru",
+    "name": "Oamaru Airport"
+  },
   "NZOW": {
     "country_name": "New Zealand",
     "municipality": "Onetangi",
@@ -157799,11 +157899,6 @@
     "municipality": "Erghail",
     "name": "Little Pamir Airport"
   },
-  "OAM": {
-    "country_name": "New Zealand",
-    "municipality": "",
-    "name": "Oamaru Airport"
-  },
   "OAMK": {
     "country_name": "Afghanistan",
     "municipality": "Muqur",
@@ -157926,8 +158021,8 @@
   },
   "OBI": {
     "country_name": "Brazil",
-    "municipality": "Óbidos",
-    "name": "Óbidos Municipal Airport"
+    "municipality": "Aldeia Tiriós",
+    "name": "Óbidos/Tiriós Airport"
   },
   "OBKH": {
     "country_name": "Bahrain",
@@ -157946,7 +158041,7 @@
   },
   "OBN": {
     "country_name": "United Kingdom",
-    "municipality": "North Connel",
+    "municipality": "North Connel, Argyll and Bute",
     "name": "Oban Airport"
   },
   "OBO": {
@@ -157982,7 +158077,7 @@
   "OCC": {
     "country_name": "Ecuador",
     "municipality": "Coca",
-    "name": "Francisco De Orellana Airport"
+    "name": "Francisco de Orellana Airport"
   },
   "OCD": {
     "country_name": "Antarctica",
@@ -158016,8 +158111,8 @@
   },
   "OCM": {
     "country_name": "Australia",
-    "municipality": "",
-    "name": "Boolgeeda"
+    "municipality": "Brockman 4 mine",
+    "name": "Boolgeeda Airport"
   },
   "OCN": {
     "country_name": "United States",
@@ -158188,11 +158283,6 @@
     "country_name": "Saudi Arabia",
     "municipality": "",
     "name": "Hafar Al Atk Airport"
-  },
-  "OEA": {
-    "country_name": "United States",
-    "municipality": "Lawrenceville",
-    "name": "O'Neal Airport"
   },
   "OEAA": {
     "country_name": "Saudi Arabia",
@@ -159278,11 +159368,6 @@
     "country_name": "Russia",
     "municipality": "Okha",
     "name": "Okha Airport"
-  },
-  "OHI": {
-    "country_name": "Namibia",
-    "municipality": "Oshakati",
-    "name": "Oshakati Airport"
   },
   "OHO": {
     "country_name": "Russia",
@@ -160849,11 +160934,6 @@
     "municipality": "Olympia",
     "name": "Olympia Regional Airport"
   },
-  "OLN": {
-    "country_name": "Argentina",
-    "municipality": "Sarmiento",
-    "name": "Lago Musters Airport"
-  },
   "OLO": {
     "country_name": "Czech Republic",
     "municipality": "Olomouc",
@@ -161238,6 +161318,11 @@
     "country_name": "Oman",
     "municipality": "Izki",
     "name": "Izki Air Base"
+  },
+  "OOJN": {
+    "country_name": "Oman",
+    "municipality": "",
+    "name": "Jarf North Airfield"
   },
   "OOK": {
     "country_name": "United States",
@@ -162347,7 +162432,7 @@
   "OSL": {
     "country_name": "Norway",
     "municipality": "Oslo (Gardermoen)",
-    "name": "Oslo-Gardermoen International Airport"
+    "name": "Oslo Airport"
   },
   "OSM": {
     "country_name": "Iraq",
@@ -173144,6 +173229,11 @@
     "municipality": "Piedra del Aguila",
     "name": "Piedra Del Aguila Airport"
   },
+  "SAVM": {
+    "country_name": "Argentina",
+    "municipality": "Sarmiento",
+    "name": "Lago Musters Airport"
+  },
   "SAVP": {
     "country_name": "Argentina",
     "municipality": "Paso de los Indios",
@@ -173723,11 +173813,6 @@
     "country_name": "Brazil",
     "municipality": "Taubaté",
     "name": "Base de Aviação de Taubaté"
-  },
-  "SBTS": {
-    "country_name": "Brazil",
-    "municipality": "Aldeia Tiriós",
-    "name": "Tiriós Airport"
   },
   "SBTV": {
     "country_name": "Brazil",
@@ -191319,6 +191404,11 @@
     "municipality": "Vila Bela da Santíssima Trindade",
     "name": "Fazenda Alta Vista Airport"
   },
+  "SJ35": {
+    "country_name": "Brazil",
+    "municipality": "Mata Roma",
+    "name": "Fazenda Europa Airport"
+  },
   "SJ36": {
     "country_name": "Brazil",
     "municipality": "Ribeirão Cascalheira",
@@ -191643,6 +191733,16 @@
     "country_name": "Brazil",
     "municipality": "Goiânia",
     "name": "Marista Helistop"
+  },
+  "SJ52": {
+    "country_name": "Brazil",
+    "municipality": "Caxias",
+    "name": "CTA Centro Tático Aéreo Caxias Heliport"
+  },
+  "SJ53": {
+    "country_name": "Brazil",
+    "municipality": "Rondon do Pará",
+    "name": "Fazenda Vale do Imperador Airport"
   },
   "SJ54": {
     "country_name": "Brazil",
@@ -199771,7 +199871,7 @@
   },
   "SNAD": {
     "country_name": "Brazil",
-    "municipality": "Gurupi",
+    "municipality": "Centro Novo do Maranhão",
     "name": "Fazenda Águia Branca Airport"
   },
   "SNAE": {
@@ -200469,6 +200569,11 @@
     "municipality": "San Felipe",
     "name": "Sub Teniente Nestor Arias Airport"
   },
+  "SNF1": {
+    "country_name": "Brazil",
+    "municipality": "Barra",
+    "name": "HGJ Agrokim Airport"
+  },
   "SNF2": {
     "country_name": "Brazil",
     "municipality": "Coroatá",
@@ -200628,6 +200733,11 @@
     "country_name": "Bolivia",
     "municipality": "San Ignacio de Velasco",
     "name": "Capitán Av. Juan Cochamanidis S. Airport"
+  },
+  "SNG1": {
+    "country_name": "Brazil",
+    "municipality": "Vicentinópolis",
+    "name": "Rio dos Bois Airport"
   },
   "SNG2": {
     "country_name": "Brazil",
@@ -202688,6 +202798,11 @@
     "country_name": "Brazil",
     "municipality": "Viana",
     "name": "Fazenda São Francisco Heliport"
+  },
+  "SNTI": {
+    "country_name": "Brazil",
+    "municipality": "Óbidos",
+    "name": "Óbidos Airport"
   },
   "SNTJ": {
     "country_name": "Brazil",
@@ -211444,6 +211559,11 @@
     "municipality": "",
     "name": "Santa Bárbara del Amazonas Airport"
   },
+  "SW19": {
+    "country_name": "Brazil",
+    "municipality": "Pontes e Lacerda",
+    "name": "Fazenda Nossa Senhora Auxiliadora Airport"
+  },
   "SW1A": {
     "country_name": "Brazil",
     "municipality": "Ponte Alta do Tocantins",
@@ -211459,10 +211579,20 @@
     "municipality": "Vila Bela da Santíssima Trindade",
     "name": "Fazenda Rio Grande Airport"
   },
+  "SW1D": {
+    "country_name": "Brazil",
+    "municipality": "Alta Floresta d'Oeste",
+    "name": "Fazenda Paraíso Airport"
+  },
   "SW1E": {
     "country_name": "Brazil",
     "municipality": "Araguaiana",
     "name": "Santa Cruz Airport"
+  },
+  "SW1F": {
+    "country_name": "Brazil",
+    "municipality": "Santa Luzia d'Oeste",
+    "name": "Fazenda Alvorada Airport"
   },
   "SW1G": {
     "country_name": "Brazil",
@@ -220287,7 +220417,7 @@
   "TVT": {
     "country_name": "Uzbekistan",
     "municipality": "Tashkent",
-    "name": "Tashkent-Khumo International Airport"
+    "name": "Tashkent-Humo International Airport"
   },
   "TVU": {
     "country_name": "Fiji",
@@ -224199,6 +224329,11 @@
     "municipality": "Khatanga",
     "name": "Sredniy Island Air Base"
   },
+  "UOHE": {
+    "country_name": "Russia",
+    "municipality": "Kheta",
+    "name": "Kheta Helipad"
+  },
   "UOIC": {
     "country_name": "Russia",
     "municipality": "Snezhnogorsk",
@@ -224474,6 +224609,11 @@
     "municipality": "Rostov-on-Don",
     "name": "Dugino Airfield"
   },
+  "URWK": {
+    "country_name": "Russia",
+    "municipality": "Kamyshin",
+    "name": "Kamyshin Airport"
+  },
   "URY": {
     "country_name": "Saudi Arabia",
     "municipality": "Gurayat",
@@ -224608,6 +224748,11 @@
     "country_name": "South Korea",
     "municipality": "Ulsan",
     "name": "Ulsan Airport"
+  },
+  "USO": {
+    "country_name": "Papua New Guinea",
+    "municipality": "Usino",
+    "name": "Usino Airport [CLOSED]"
   },
   "USP": {
     "country_name": "Argentina",
@@ -225040,9 +225185,9 @@
     "name": "Two Jays #2 Heliport"
   },
   "UT73": {
-    "country_name": "Uzbekistan",
-    "municipality": "Maynanak",
-    "name": "Maymanak Airport"
+    "country_name": "United States",
+    "municipality": "Toquerville",
+    "name": "Diamond 'G' Ranch Heliport"
   },
   "UT74": {
     "country_name": "United States",
@@ -225060,9 +225205,9 @@
     "name": "LR Wasatch Heliport"
   },
   "UT77": {
-    "country_name": "Uzbekistan",
-    "municipality": "Kungirot",
-    "name": "Kungirot Airport"
+    "country_name": "United States",
+    "municipality": "Hurricane",
+    "name": "Exceptional Community Hospital Heliport"
   },
   "UT78": {
     "country_name": "United States",
@@ -225814,25 +225959,20 @@
     "municipality": "Hope Bay",
     "name": "Hope Bay Aerodrome"
   },
+  "UZNK": {
+    "country_name": "Uzbekistan",
+    "municipality": "Elobod",
+    "name": "Kunkhodzha Airport"
+  },
   "UZR": {
     "country_name": "Kazakhstan",
     "municipality": "Urzhar",
     "name": "Urzhar Airport"
   },
-  "UZSH": {
-    "country_name": "Uzbekistan",
-    "municipality": "Shahrisabz",
-    "name": "Shahrisabz Airport"
-  },
   "UZSL": {
     "country_name": "Uzbekistan",
     "municipality": "Khanabad",
     "name": "Karshi-Khanabad Air Base"
-  },
-  "UZSM": {
-    "country_name": "Uzbekistan",
-    "municipality": "Tandy Bulak",
-    "name": "Tandy Bulak Airport"
   },
   "UZSO": {
     "country_name": "Uzbekistan",
@@ -225844,15 +225984,15 @@
     "municipality": "Sariasiya",
     "name": "Sariasiya Airport"
   },
-  "UZSU": {
-    "country_name": "Uzbekistan",
-    "municipality": "Uchkuduk",
-    "name": "Uchkuduk Airport"
-  },
   "UZTC": {
     "country_name": "Uzbekistan",
     "municipality": "Chirchik",
     "name": "Chirchik Air Base"
+  },
+  "UZTS": {
+    "country_name": "Uzbekistan",
+    "municipality": "Syrdarya",
+    "name": "Syrdarya Airport"
   },
   "UZU": {
     "country_name": "Argentina",
@@ -230099,6 +230239,11 @@
     "municipality": "Molof",
     "name": "Molof Airstrip"
   },
+  "WAJP": {
+    "country_name": "Indonesia",
+    "municipality": "Oklip",
+    "name": "Oklip Airstrip"
+  },
   "WAJV": {
     "country_name": "Indonesia",
     "municipality": "Iwur",
@@ -231768,11 +231913,6 @@
     "country_name": "Wallis and Futuna",
     "municipality": "Wallis Island",
     "name": "Hihifo Airport"
-  },
-  "WLU": {
-    "country_name": "Papua New Guinea",
-    "municipality": "Puri",
-    "name": "Walluanda Airport"
   },
   "WLW": {
     "country_name": "United States",
@@ -235534,6 +235674,11 @@
     "municipality": "Chita",
     "name": "Step Air Base"
   },
+  "XIBB": {
+    "country_name": "Russia",
+    "municipality": "Bratsk",
+    "name": "Bratsk Airport"
+  },
   "XIBM": {
     "country_name": "Russia",
     "municipality": "",
@@ -235593,6 +235738,11 @@
     "country_name": "Greenland",
     "municipality": "Ilimanaq",
     "name": "Ilimanaq Heliport"
+  },
+  "XIUN": {
+    "country_name": "Russia",
+    "municipality": "Nizhneangarsk",
+    "name": "Nizhneangarsk International Airport"
   },
   "XIUW": {
     "country_name": "Russia",
@@ -235823,6 +235973,11 @@
     "country_name": "Tanzania",
     "municipality": "Masasi",
     "name": "Masasi Airport"
+  },
+  "XMKI": {
+    "country_name": "Russia",
+    "municipality": "Kaliningrad",
+    "name": "Kaliningrad Devau Airport"
   },
   "XML": {
     "country_name": "Australia",
@@ -236944,6 +237099,11 @@
     "municipality": "Rtishchevo",
     "name": "Rtishchevo Air Base"
   },
+  "XWPT": {
+    "country_name": "Russia",
+    "municipality": "Tatischevo",
+    "name": "Tatischevo Air Base"
+  },
   "XWSB": {
     "country_name": "Russia",
     "municipality": "Sennoy",
@@ -236973,6 +237133,11 @@
     "country_name": "Russia",
     "municipality": "Kinel",
     "name": "Bobrovka Air Base"
+  },
+  "XXX": {
+    "country_name": "Greenland",
+    "municipality": "North Pole",
+    "name": "North Pole Santa Airport"
   },
   "XYA": {
     "country_name": "Solomon Islands",
@@ -246923,6 +247088,11 @@
     "country_name": "Argentina",
     "municipality": "Zapala",
     "name": "Zapala Airport"
+  },
+  "ZAP5": {
+    "country_name": "Russia",
+    "municipality": "Syktyvkar",
+    "name": "Syktyvkar Southwest"
   },
   "ZAQ8": {
     "country_name": "Russia",

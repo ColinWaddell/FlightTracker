@@ -229,6 +229,11 @@
     "municipality": "Abuja",
     "name": "Nnamdi Azikiwe International Airport"
   },
+  "ABW": {
+    "country_name": "Papua New Guinea",
+    "municipality": "Abau",
+    "name": "Abau Airport [CLOSED]"
+  },
   "ABX": {
     "country_name": "Australia",
     "municipality": "East Albury",
@@ -3807,7 +3812,7 @@
   "BJP": {
     "country_name": "Brazil",
     "municipality": "Bragança Paulista",
-    "name": "Estadual Arthur Siqueira Airport"
+    "name": "Arthur Siqueira State Airport"
   },
   "BJQ": {
     "country_name": "Oman",
@@ -8181,7 +8186,7 @@
   },
   "CXJ": {
     "country_name": "Brazil",
-    "municipality": "Caxias Do Sul",
+    "municipality": "Caxias do Sul",
     "name": "Hugo Cantergiani Regional Airport"
   },
   "CXL": {
@@ -10257,7 +10262,7 @@
   "EGL": {
     "country_name": "Ethiopia",
     "municipality": "Negele Borana",
-    "name": "Negele Airport"
+    "name": "Negele Borena Geda Airport"
   },
   "EGM": {
     "country_name": "Solomon Islands",
@@ -11458,6 +11463,11 @@
     "country_name": "Brazil",
     "municipality": "Feijó",
     "name": "Feijó Airport"
+  },
+  "FEK": {
+    "country_name": "Côte d'Ivoire",
+    "municipality": "Ferkessédougou",
+    "name": "Ferkessédougou Airport [CLOSED]"
   },
   "FEN": {
     "country_name": "Brazil",
@@ -13528,6 +13538,11 @@
     "country_name": "Afghanistan",
     "municipality": "Gardez",
     "name": "Gardez Airport"
+  },
+  "GRH": {
+    "country_name": "Papua New Guinea",
+    "municipality": "Garuahi",
+    "name": "Garuahi Airport [CLOSED]"
   },
   "GRI": {
     "country_name": "United States",
@@ -20129,6 +20144,11 @@
     "municipality": "Kichwa Tembo",
     "name": "Kichwa Tembo Airport"
   },
+  "KTK": {
+    "country_name": "Papua New Guinea",
+    "municipality": "Kunua",
+    "name": "Kunua Airport [CLOSED]"
+  },
   "KTL": {
     "country_name": "Kenya",
     "municipality": "Kitale",
@@ -21388,6 +21408,11 @@
     "country_name": "Brazil",
     "municipality": "Linhares",
     "name": "Linhares Municipal Airport"
+  },
+  "LHP": {
+    "country_name": "Papua New Guinea",
+    "municipality": "Lehu",
+    "name": "Lehu Airport [CLOSED]"
   },
   "LHR": {
     "country_name": "United Kingdom",
@@ -27679,11 +27704,6 @@
     "municipality": "Cacoal",
     "name": "Cacoal Airport"
   },
-  "OAM": {
-    "country_name": "New Zealand",
-    "municipality": "",
-    "name": "Oamaru Airport"
-  },
   "OAN": {
     "country_name": "Honduras",
     "municipality": "Olanchito",
@@ -27736,8 +27756,8 @@
   },
   "OBI": {
     "country_name": "Brazil",
-    "municipality": "Óbidos",
-    "name": "Óbidos Municipal Airport"
+    "municipality": "Aldeia Tiriós",
+    "name": "Óbidos/Tiriós Airport"
   },
   "OBL": {
     "country_name": "Belgium",
@@ -27751,7 +27771,7 @@
   },
   "OBN": {
     "country_name": "United Kingdom",
-    "municipality": "North Connel",
+    "municipality": "North Connel, Argyll and Bute",
     "name": "Oban Airport"
   },
   "OBO": {
@@ -27787,7 +27807,7 @@
   "OCC": {
     "country_name": "Ecuador",
     "municipality": "Coca",
-    "name": "Francisco De Orellana Airport"
+    "name": "Francisco de Orellana Airport"
   },
   "OCE": {
     "country_name": "United States",
@@ -27811,8 +27831,8 @@
   },
   "OCM": {
     "country_name": "Australia",
-    "municipality": "",
-    "name": "Boolgeeda"
+    "municipality": "Brockman 4 mine",
+    "name": "Boolgeeda Airport"
   },
   "OCN": {
     "country_name": "United States",
@@ -27913,11 +27933,6 @@
     "country_name": "Laos",
     "municipality": "Oudomsay",
     "name": "Oudomsay Airport"
-  },
-  "OEA": {
-    "country_name": "United States",
-    "municipality": "Lawrenceville",
-    "name": "O'Neal Airport"
   },
   "OEC": {
     "country_name": "Timor-Leste",
@@ -28058,11 +28073,6 @@
     "country_name": "Russia",
     "municipality": "Okha",
     "name": "Okha Airport"
-  },
-  "OHI": {
-    "country_name": "Namibia",
-    "municipality": "Oshakati",
-    "name": "Oshakati Airport"
   },
   "OHO": {
     "country_name": "Russia",
@@ -28293,11 +28303,6 @@
     "country_name": "United States",
     "municipality": "Olympia",
     "name": "Olympia Regional Airport"
-  },
-  "OLN": {
-    "country_name": "Argentina",
-    "municipality": "Sarmiento",
-    "name": "Lago Musters Airport"
   },
   "OLO": {
     "country_name": "Czech Republic",
@@ -28787,7 +28792,7 @@
   "OSL": {
     "country_name": "Norway",
     "municipality": "Oslo (Gardermoen)",
-    "name": "Oslo-Gardermoen International Airport"
+    "name": "Oslo Airport"
   },
   "OSM": {
     "country_name": "Iraq",
@@ -38702,7 +38707,7 @@
   "TVT": {
     "country_name": "Uzbekistan",
     "municipality": "Tashkent",
-    "name": "Tashkent-Khumo International Airport"
+    "name": "Tashkent-Humo International Airport"
   },
   "TVU": {
     "country_name": "Fiji",
@@ -39718,6 +39723,11 @@
     "country_name": "South Korea",
     "municipality": "Ulsan",
     "name": "Ulsan Airport"
+  },
+  "USO": {
+    "country_name": "Papua New Guinea",
+    "municipality": "Usino",
+    "name": "Usino Airport [CLOSED]"
   },
   "USQ": {
     "country_name": "Turkey",
@@ -41394,11 +41404,6 @@
     "municipality": "Wallis Island",
     "name": "Hihifo Airport"
   },
-  "WLU": {
-    "country_name": "Papua New Guinea",
-    "municipality": "Puri",
-    "name": "Walluanda Airport"
-  },
   "WLW": {
     "country_name": "United States",
     "municipality": "Willows",
@@ -42428,6 +42433,11 @@
     "country_name": "United States",
     "municipality": "Williston",
     "name": "Williston Basin International Airport"
+  },
+  "XXX": {
+    "country_name": "Greenland",
+    "municipality": "North Pole",
+    "name": "North Pole Santa Airport"
   },
   "XYA": {
     "country_name": "Solomon Islands",
