@@ -80,9 +80,9 @@ class TestPanelColourOrderConfig:
 
     def test_invalid_falls_back_to_default(self):
         for bad in ("bogus", "RRG", "123", "", None):
-            assert (
-                self._cfg({"panel_colour_order": bad}).panel_colour_order == "RGB"
-            ), f"{bad!r} should fall back to RGB"
+            assert self._cfg({"panel_colour_order": bad}).panel_colour_order == "RGB", (
+                f"{bad!r} should fall back to RGB"
+            )
 
     def test_non_string_coerced(self):
         assert self._cfg({"panel_colour_order": 123}).panel_colour_order == "RGB"
