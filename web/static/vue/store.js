@@ -76,12 +76,12 @@ export const TEMPLATE_FIELDS = [
   },
   {
     name: "time_from_departure",
-    label: "Time since departure (calculated from route & position)",
+    label: "Time since departure (calculated from route & position) [experimental]",
     units: "bare tag: adaptive (42m / 2h 23m), min, h",
   },
   {
     name: "time_till_arrival",
-    label: "Time until arrival (calculated from route & position)",
+    label: "Time until arrival (calculated from route & position) [experimental]",
     units: "bare tag: adaptive (42m / 2h 23m), min, h",
   },
 ];

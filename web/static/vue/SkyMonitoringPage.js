@@ -248,10 +248,6 @@ export default defineComponent({
           <option value="black">Black</option>
           <option value="white">White</option>
         </select>
-        <div class="form-text text-muted small">
-          Draws the icon on a white square instead of the screen's black background -
-          handy for airlines whose logos are designed for light backgrounds.
-        </div>
       </div>
 
       <hr />
