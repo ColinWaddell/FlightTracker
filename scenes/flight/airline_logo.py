@@ -14,9 +14,11 @@ PNG filename - e.g. ``BAW`` -> ``assets/airlines/BAW.png``.  When no code
 resolves or the PNG is missing, a black square with a white outline is
 drawn as a placeholder.
 
-Bundled logos carry transparent backgrounds; the icon is drawn straight onto
-the panel (black) by default, or flattened onto a 16x16 white chip when the
-display's "Logo background" option asks for one.
+Bundled logos carry transparent backgrounds with unpremultiplied strokes;
+the icon is coverage-weighted onto the chip colour before display - black
+(the panel's own background) by default, or a 16x16 white chip when the
+display's "Logo background" option asks for one.  Flattening first is what
+keeps the panel's three drivers rendering the icon identically.
 
 The widget is draw-once: it skips both resolution and repainting while the
 flight fields the resolver reads are unchanged - resolution is a pure
@@ -60,23 +62,29 @@ _OUTLINE_COLOUR = Colour(255, 255, 255)
 # -----------------------------------------------------------------------
 # Asset loading (module-level cache, mirrors forecast_sprite._load_icon)
 # -----------------------------------------------------------------------
-# Chip colours the loader accepts: "black" keeps the panel's own background
-# (the current behaviour), "white" composites the transparent thumbnail onto
-# a solid white square for airlines whose marks are made for light surfaces.
-_LOGO_BACKGROUNDS = ("black", "white")
+# Chip colours the loader flattens onto.  Both chips coverage-weight the
+# transparent thumbnail into an opaque image BEFORE gamma correction: the
+# rgbmatrix driver and the simulator draw any alpha>0 pixel at its raw RGB
+# with no blending, so an unpremultiplied stroke would render at full
+# brightness ("hot" anti-aliased pixels), and a straight passthrough would
+# also make those two drivers disagree with the piomatter blend.  "black"
+# keeps the panel's own background, "white" the chip airlines' light-surface
+# marks are made for.
+_LOGO_CHIP_COLOURS = {"black": (0, 0, 0), "white": (255, 255, 255)}
+_LOGO_BACKGROUNDS = tuple(_LOGO_CHIP_COLOURS)
 
 _image_cache: dict[tuple[str, str], Image.Image | None] = {}
 
 
-def _flatten_on_white(icon: Image.Image) -> Image.Image:
-    """Composite a thumbnail onto a solid white square, alpha flattened.
+def _flatten_on_chip(icon: Image.Image, chip_rgb: tuple[int, int, int]) -> Image.Image:
+    """Composite a thumbnail onto a solid chip square, alpha flattened.
 
-    The bundled files store sRGB pixels with per-pixel coverage alpha, so an
-    sRGB-space composite over white is what an editor shows for the logo on
-    a white canvas.  The caller gamma-corrects the flattened image (gamma
-    maps white to white, so the chip stays white).
+    The bundled files store sRGB pixels with straight per-pixel coverage
+    alpha (unpremultiplied stroke colour), so an sRGB-space composite over
+    the chip is what an editor shows for the logo on that canvas.  The
+    caller gamma-corrects the flattened image.
     """
-    bg = Image.new("RGBA", icon.size, (255, 255, 255, 255))
+    bg = Image.new("RGBA", icon.size, (*chip_rgb, 255))
     return Image.alpha_composite(bg, icon)
 
 
@@ -91,8 +99,7 @@ def _build_icon(lookup: str, background: str) -> Image.Image | None:
             return None
     with Image.open(path) as img:
         image = img.convert("RGBA")
-    if background == "white":
-        image = _flatten_on_white(image)
+    image = _flatten_on_chip(image, _LOGO_CHIP_COLOURS[background])
     return apply_gamma(image)
 
 
@@ -100,11 +107,11 @@ def _load_airline_icon(lookup: str, background: str = "black") -> Image.Image | 
     """Load an airline icon PNG, caching the result for reuse.
 
     Searches both the ``ica0`` and ``iata`` subdirectories.  Images are
-    normalised to RGBA and gamma-corrected for the matrix panel (see
-    ``utilities.image_gamma``).  *background* selects the chip the icon is
-    drawn onto: ``"black"`` keeps the panel's own background, ``"white"``
-    flattens the logo onto a solid white square first.  Returns ``None`` if
-    the prefix is empty or the PNG doesn't exist in either.
+    flattened onto the chip colour and gamma-corrected for the matrix panel
+    (see ``utilities.image_gamma``).  *background* selects the chip: the
+    opaque result is what ``draw_image`` needs for the panel drivers to agree.
+    Returns ``None`` if the prefix is empty or the PNG doesn't exist in
+    either.
     """
     if not lookup or background not in _LOGO_BACKGROUNDS:
         return None
@@ -361,8 +368,10 @@ class AirlineLogoWidget:
     changing (``_last_prefix``) - the icon is static per flight, and the
     draw loop calls in every panel frame.
 
-    ``background`` picks the chip drawn behind the transparent logo:
-    "black" (the panel's own background) or a flattened 16x16 white square.
+    ``background`` picks the chip the transparent logo is coverage-weighted
+    onto: "black" (the panel's own background) or a flattened 16x16 white
+    square.  Both flatten to an opaque image, so the drivers that skip
+    transparent pixels and the driver that blends them all agree.
 
     When no icon PNG exists for the resolved airline code, nothing is
     drawn and ``icon_drawn`` is ``False`` - the caller uses this to

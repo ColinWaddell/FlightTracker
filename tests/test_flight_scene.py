@@ -4,6 +4,7 @@ import logging
 from unittest.mock import MagicMock, patch
 
 import pytest
+from PIL import Image
 
 from display.scroller import EASING_STEPS
 from display.scroller import _tick_offset as tick_to_offset
@@ -493,7 +494,13 @@ class TestAirlineLogoWidget:
 
 
 class TestAirlineLogoBackground:
-    """The white chip option flattens the transparent logo onto white."""
+    """The white chip option flattens the transparent logo onto white.
+
+    Both chips flatten: on the black chip a partially transparent stroke
+    pixel must arrive coverage-weighted (dimmed), never at its raw stroke
+    colour - the drivers that skip transparent pixels draw unblended, and
+    hot anti-aliased pixels are what a passthrough would show them.
+    """
 
     # ENY (the issue's Envoy thumb) has fully transparent background pixels,
     # so both settings have a visible effect on the drawn chip.
@@ -507,6 +514,21 @@ class TestAirlineLogoBackground:
         assert widget.icon_drawn
         image = panel.draw_image.call_args.args[3]
         return image
+
+    @staticmethod
+    def _transparent_sample():
+        """A (x, y) the raw ENY thumbnail covers with straight alpha zero."""
+        from utilities.lookup_data import LOOKUPS_DIR
+
+        with Image.open(
+            LOOKUPS_DIR / "airline_logos_16" / f"{TestAirlineLogoBackground.CODE}.png"
+        ) as raw:
+            pixels = raw.convert("RGBA").load()
+        for y in range(16):
+            for x in range(16):
+                if pixels[x, y][3] == 0:
+                    return x, y
+        raise AssertionError("expected a transparent pixel in the ENY thumb")
 
     def test_white_chip_is_opaque(self):
         image = self._draw("white")
@@ -523,15 +545,29 @@ class TestAirlineLogoBackground:
             for y in range(16)
         )
 
-    def test_black_default_keeps_transparency(self):
-        # The default is a passthrough: the shipped transparent thumbnail
-        # reaches the panel untouched, as before this option existed.
+    def test_black_chip_is_opaque(self):
+        # The black chip flattens too, so every driver - the two that skip
+        # transparent pixels and the one that blends them - receives the
+        # same opaque coverage-weighted image.
         image = self._draw("black")
-        assert any(image.getpixel((x, y))[3] == 0 for x in range(16) for y in range(16))
+        assert all(
+            image.getpixel((x, y))[3] == 255 for x in range(16) for y in range(16)
+        )
+
+    def test_chips_follow_their_background(self):
+        x, y = self._transparent_sample()
+        black = self._draw("black")
+        white = self._draw("white")
+        # At the thumb's transparent pixels the chip colour shows through,
+        # weighted by zero coverage: pure background on both chips.
+        assert black.getpixel((x, y)) == (0, 0, 0, 255)
+        assert white.getpixel((x, y)) == (255, 255, 255, 255)
 
     def test_unknown_background_behaves_like_black(self):
         image = self._draw("sepia")
-        assert any(image.getpixel((x, y))[3] == 0 for x in range(16) for y in range(16))
+        assert all(
+            image.getpixel((x, y))[3] == 255 for x in range(16) for y in range(16)
+        )
 
 
 class TestNullWidget:
@@ -679,9 +715,9 @@ class TestShortCodeFontSelection:
             ("98KY", "0I8"): [fonts.regular, fonts.regular],
         }
         for (origin, destination), expected in cases.items():
-            assert (
-                self._draw(origin, destination) == expected
-            ), f"{origin}->{destination}"
+            assert self._draw(origin, destination) == expected, (
+                f"{origin}->{destination}"
+            )
 
     def test_draw_font_matrix_with_logo(self):
         from setup import fonts
