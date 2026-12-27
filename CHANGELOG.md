@@ -30,6 +30,9 @@
   before you are awake, so the old reading warmed up the day
   considerably. "Day high" toggle under the Forecast theme settings,
   off by default to keep the existing display
+- The panel's 5x8 fonts draw the apostrophe as a curly quote glyph, so
+  airport, airline and owner names such as "O'Hare" render with a
+  proper curly mark
 
 ## [2.13.4]
 
@@ -52,6 +55,7 @@
   then miles, "metric_auto" converts metres to kilometres
 - The plane details template gains jinja2-style conditional sections:
   with `{% if not field %}` and an optional `{% else %}` for the opposite
+
 ## [2.13.3]
 
 - Per-provider polling rates can be set

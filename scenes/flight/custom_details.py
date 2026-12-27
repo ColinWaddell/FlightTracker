@@ -47,7 +47,7 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Callable
 
-from display.spans import Span, Spans
+from display.spans import Span, Spans, fold_curly_apostrophes
 from setup import fonts
 from setup.themes import (
     TC,
@@ -862,7 +862,7 @@ def _build_field_spans(token: FieldToken, flight: Flight, cfg: Config) -> Spans:
             text = text.upper()
         elif token.field == "plane":
             text = normalise_case(text, flight.icao_type)
-        return [Span(colour, fonts.small, text)]
+        return [Span(colour, fonts.small, fold_curly_apostrophes(text))]
 
     # Telemetry fields - value + optional unit suffix.
     if token.field in TELEMETRY_FIELDS:

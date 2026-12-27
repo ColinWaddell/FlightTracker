@@ -22,7 +22,7 @@ import re
 
 from assets.airlines.lookups import icao_to_airline
 from display.scroller import Scroller
-from display.spans import Span, Spans, draw_spans
+from display.spans import Span, Spans, draw_spans, fold_curly_apostrophes
 from scenes.flight.airline_logo import airline_icao_from_flight
 from setup import fonts, screen
 from setup.configuration import Config
@@ -163,7 +163,9 @@ def build_info_spans(callsign: str = "", airline: str = "") -> Spans:
     if airline:
         if spans:
             spans.append(Span(TC(THEME_AIRLINE), FLIGHT_NO_FONT, " "))
-        spans.append(Span(TC(THEME_AIRLINE), FLIGHT_NO_FONT, airline))
+        spans.append(
+            Span(TC(THEME_AIRLINE), FLIGHT_NO_FONT, fold_curly_apostrophes(airline))
+        )
 
     return spans
 

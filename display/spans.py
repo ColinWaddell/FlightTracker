@@ -47,6 +47,31 @@ def font_text_width(font: BDFFont, text: str) -> int:
 
 
 # ---------------------------------------------------------------------------
+# Curly apostrophes in strings from outside sources
+# ---------------------------------------------------------------------------
+
+# The bundled 5x8/5x8-custom faces draw codepoint 39 as a curly glyph, so
+# every straight apostrophe arriving from outside sources renders as a
+# proper quote mark with no per-call-site code.  4x6 and 6x12 keep their
+# straight ticks; they draw codes, digits and labels, never quotes.
+CURLY_APOSTROPHE_SLOT = 39
+
+
+def fold_curly_apostrophes(text: str) -> str:
+    """Fold provider-sent curly apostrophes onto the curly glyph's slot.
+
+    Outside-source names can also arrive with a real U+2019 curly quote,
+    a character the bundled small faces do not carry.  Display-side it
+    folds onto the straight quote's slot, which the 5x8 faces draw
+    curly, so one consistent mark renders either way.  Straight
+    apostrophes, double quotes and dashes pass through untouched.
+    """
+    if "\u2019" not in text:
+        return text
+    return text.replace("\u2019", "'")
+
+
+# ---------------------------------------------------------------------------
 # Placed spans - a Span with an (x, y) baseline position, used by scenes
 # that draw text at fixed positions (e.g. the satellite telemetry panel).
 # ---------------------------------------------------------------------------
