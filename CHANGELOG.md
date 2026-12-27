@@ -6,10 +6,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.13.5]
 
-- Two new tags, `{time_from_departure}` and `{time_till_arrival}`, estimate the
-  minutes airborne on a leg and the minutes until arrival from the
-  aircraft's current position, ground speed, route endpoints and the
-  airport-coordinate table
 - New "Logo background" option alongside the airline icon setting draws
   the 16x16 logo on a white square instead of the screen's black
   background

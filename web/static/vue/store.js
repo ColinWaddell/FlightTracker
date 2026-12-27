@@ -74,16 +74,6 @@ export const TEMPLATE_FIELDS = [
     label: "Bearing from observer, degrees clockwise from north",
     units: "like heading; add {symbol:degree} for °",
   },
-  {
-    name: "time_from_departure",
-    label: "Time since departure (calculated from route & position) [experimental]",
-    units: "bare tag: adaptive (42m / 2h 23m), min, h",
-  },
-  {
-    name: "time_till_arrival",
-    label: "Time until arrival (calculated from route & position) [experimental]",
-    units: "bare tag: adaptive (42m / 2h 23m), min, h",
-  },
 ];
 
 export const TEMPLATE_SYMBOLS = [
