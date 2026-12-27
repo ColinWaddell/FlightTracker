@@ -103,9 +103,9 @@ class TestBadgeInFooter:
         hermetically are covered too."""
         for name in PAGE_TEMPLATES:
             source = (TEMPLATE_DIR / name).read_text()
-            assert (
-                '{% include "footer.html" %}' in source
-            ), f"{name} missing footer include"
+            assert '{% include "footer.html" %}' in source, (
+                f"{name} missing footer include"
+            )
 
     def test_login_template_has_no_footer_include(self):
         source = (TEMPLATE_DIR / "login.html").read_text()

@@ -86,6 +86,80 @@ V_NOMINAL_KT = 560.0
 CLIMB_RATE_FPM = 150.0
 DESCENT_RATE_FPM = -150.0
 
+# Per-family effective speeds, fitted in the validation lab by
+# replaying the journey corpus (219k+ scored samples, ~2,400 truth
+# legs): the robust median of implied speed per airframe family.
+# These price a leg the way the fleet flies it — an A220 does NOT
+# cruise at the 560 kt a long-haul-heavy fleet average suggests (the
+# AFR17AQ case: an A220, 845 km to-go on EDI-CDG, read 1h31 where the
+# flight's real remaining time is ~2h3x).
+AIRCRAFT_FAMILIES = {
+    "narrowbody-jet": {
+        "remaining": 354.8,
+        "elapsed": 515.5,
+        "types": {
+            "A320",
+            "A20N",
+            "B738",
+            "A21N",
+            "A319",
+            "BCS1",
+            "BCS3",
+            "E190",
+            "E195",
+            "B38M",
+            "A223",
+            "E75L",
+            "E145",
+            "CRJ9",
+            "B739",
+        },
+    },
+    "widebody-jet": {
+        "remaining": 483.9,
+        "elapsed": 667.3,
+        "types": {
+            "B77W",
+            "B772",
+            "B789",
+            "A35K",
+            "B78X",
+            "A339",
+            "B788",
+            "A332",
+            "A333",
+            "A388",
+            "B763",
+            "B744",
+            "B77L",
+        },
+    },
+    "turboprop": {
+        "remaining": 272.3,
+        "elapsed": 311.1,
+        "types": {"AT46", "AT75", "AT76", "AT72", "DH8D", "SB20", "DH8C", "AT43"},
+    },
+}
+
+# Fitted per-family divisors (calibrate 2026-12-21 on the remaining
+# side, per airframe family): the harmonic-blend nominal + phase
+# weights.  Narrowbody keeps the fitted climb-at-nominal shape but
+# trusts the current speed a little more in cruise and descent.
+FAMILY_BLEND = {
+    "narrowbody-jet": {
+        "nominal": 560.0,
+        "remaining": {"climb": 0.0, "cruise": 0.3, "descent": 0.7},
+    },
+    "widebody-jet": {
+        "nominal": 600.0,
+        "remaining": {"climb": 0.0, "cruise": 0.1, "descent": 0.5},
+    },
+    "turboprop": {
+        "nominal": 400.0,
+        "remaining": {"climb": 0.1, "cruise": 0.4, "descent": 0.5},
+    },
+}
+
 REMAINING_CLIMB_WEIGHT = 0.0
 REMAINING_CRUISE_WEIGHT = 0.4
 REMAINING_DESCENT_WEIGHT = 0.7
@@ -185,6 +259,28 @@ def blend_speed(gs_kt: float, weight: float) -> float:
     return 1.0 / inverse
 
 
+def family_for(icao_type: str):
+    """The fitted family for an ICAO type, or None when unlisted."""
+    candidate = (icao_type or "").strip().upper()
+    for family, spec in AIRCRAFT_FAMILIES.items():
+        if candidate in spec["types"]:
+            return family
+    return None
+
+
+def family_speeds(icao_type: str):
+    """(remaining-speed, elapsed-speed) for a fitted family.
+
+    ``(None, None)`` when the type is unlisted; the caller falls back
+    to the phase-blended current-gs divisor.
+    """
+    family = family_for(icao_type)
+    if family is None:
+        return None, None
+    spec = AIRCRAFT_FAMILIES[family]
+    return spec["remaining"], spec["elapsed"]
+
+
 def _reversed_pair(trip: tuple, flown_fraction: float, track_deg: float | None) -> bool:
     """True when the aircraft is moving backward along the stored route.
 
@@ -216,6 +312,7 @@ def route_estimate(
     altitude_ft: float | None = None,
     baro_rate: float | None = None,
     track_deg: float | None = None,
+    icao_type: str | None = None,
 ):
     """Estimate ``(time_from_departure_min, time_till_arrival_min)``.
 
@@ -248,9 +345,32 @@ def route_estimate(
     if _reversed_pair((lat, lon, origin, destination), flown_fraction, track_deg):
         return None, None
 
-    phase = classify_phase(baro_rate)
-    elapsed_speed = blend_speed(gs_kt, _phase_weight("elapsed", phase))
-    remaining_speed = blend_speed(gs_kt, _phase_weight("remaining", phase))
+    # Fitted per-family divisor first; the whole-fleet blend covers
+    # types the fits do not name.
+    family = family_for(icao_type)
+    if family is not None and family in FAMILY_BLEND:
+        fit = FAMILY_BLEND[family]
+        phase = classify_phase(baro_rate)
+        weight = fit["remaining"][phase]
+        nominal = fit["nominal"]
+        if weight >= 1.0:
+            remaining_price = gs_kt
+        elif weight <= 0.0:
+            remaining_price = nominal
+        else:
+            inverse = (weight / gs_kt) + ((1.0 - weight) / nominal)
+            remaining_price = 1.0 / inverse
+        remaining = 60.0 * to_go_km / remaining_price
+        # Elapsed side: family elapsed speeds remain the fitted medians.
+        remaining_speed, elapsed_speed = family_speeds(icao_type)
+        elapsed = 60.0 * flown_km / elapsed_speed
+        return elapsed, remaining
+
+    remaining_speed, elapsed_speed = family_speeds(icao_type)
+    if remaining_speed is None:
+        phase = classify_phase(baro_rate)
+        elapsed_speed = blend_speed(gs_kt, _phase_weight("elapsed", phase))
+        remaining_speed = blend_speed(gs_kt, _phase_weight("remaining", phase))
     return (
         60.0 * flown_km / elapsed_speed,
         60.0 * to_go_km / remaining_speed,
