@@ -492,6 +492,48 @@ class TestAirlineLogoWidget:
         assert state["count"] == 2
 
 
+class TestAirlineLogoBackground:
+    """The white chip option flattens the transparent logo onto white."""
+
+    # ENY (the issue's Envoy thumb) has fully transparent background pixels,
+    # so both settings have a visible effect on the drawn chip.
+    CODE = "ENY"
+
+    def _draw(self, background):
+        """Draw the ENY flight once; return the image draw_image received."""
+        panel, canvas = _make_panel_and_canvas()
+        widget = AirlineLogoWidget(panel, background=background)
+        widget.draw(canvas, Flight(airline_icao=self.CODE))
+        assert widget.icon_drawn
+        image = panel.draw_image.call_args.args[3]
+        return image
+
+    def test_white_chip_is_opaque(self):
+        image = self._draw("white")
+        assert image.size == (16, 16)
+        # Flattening: every pixel of the drawn chip is opaque...
+        assert all(
+            image.getpixel((x, y))[3] == 255 for x in range(16) for y in range(16)
+        )
+        # ...and where the original thumbnail is transparent the chip
+        # shows white - the logo rides on a solid white square.
+        assert any(
+            image.getpixel((x, y)) == (255, 255, 255, 255)
+            for x in range(16)
+            for y in range(16)
+        )
+
+    def test_black_default_keeps_transparency(self):
+        # The default is a passthrough: the shipped transparent thumbnail
+        # reaches the panel untouched, as before this option existed.
+        image = self._draw("black")
+        assert any(image.getpixel((x, y))[3] == 0 for x in range(16) for y in range(16))
+
+    def test_unknown_background_behaves_like_black(self):
+        image = self._draw("sepia")
+        assert any(image.getpixel((x, y))[3] == 0 for x in range(16) for y in range(16))
+
+
 class TestNullWidget:
     def test_width_is_0(self):
         assert NullWidget().width == 0

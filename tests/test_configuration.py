@@ -1460,6 +1460,32 @@ class TestAirportCodeFormat:
         assert self._cfg("123").airport_code_format == "iata"
 
 
+class TestAirlineLogoBackground:
+    def _cfg(self, value):
+        from setup.configuration import Config
+
+        cfg = Config.__new__(Config)
+        cfg.data_store = {} if value is None else {"airline_logo_background": value}
+        return cfg
+
+    def test_default_is_black(self):
+        from setup.configuration import DEFAULT_AIRLINE_LOGO_BACKGROUND
+
+        assert DEFAULT_AIRLINE_LOGO_BACKGROUND == "black"
+        assert self._cfg(None).airline_logo_background == "black"
+
+    def test_valid_values(self):
+        assert self._cfg("black").airline_logo_background == "black"
+        assert self._cfg("white").airline_logo_background == "white"
+
+    def test_normalised(self):
+        assert self._cfg(" WHITE ").airline_logo_background == "white"
+
+    def test_invalid_falls_back_to_default(self):
+        assert self._cfg("sepia").airline_logo_background == "black"
+        assert self._cfg("").airline_logo_background == "black"
+
+
 class TestApiLimitMode:
     """Config.api_limit_mode - the global per-provider limiting switch."""
 

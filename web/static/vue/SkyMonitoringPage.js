@@ -240,6 +240,20 @@ export default defineComponent({
         </div>
       </div>
 
+      <div class="mb-2">
+        <label class="form-label small" for="airline_logo_background">Logo background:</label>
+        <select class="form-select form-select-sm" id="airline_logo_background"
+                name="airline_logo_background" style="max-width:180px"
+                v-model="store.config.airline_logo_background">
+          <option value="black">Black</option>
+          <option value="white">White</option>
+        </select>
+        <div class="form-text text-muted small">
+          Draws the icon on a white square instead of the screen's black background -
+          handy for airlines whose logos are designed for light backgrounds.
+        </div>
+      </div>
+
       <hr />
 
       <h5>Flight ID</h5>

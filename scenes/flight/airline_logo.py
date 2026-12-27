@@ -14,6 +14,10 @@ PNG filename - e.g. ``BAW`` -> ``assets/airlines/BAW.png``.  When no code
 resolves or the PNG is missing, a black square with a white outline is
 drawn as a placeholder.
 
+Bundled logos carry transparent backgrounds; the icon is drawn straight onto
+the panel (black) by default, or flattened onto a 16x16 white chip when the
+display's "Logo background" option asks for one.
+
 The widget is draw-once: it skips both resolution and repainting while the
 flight fields the resolver reads are unchanged - resolution is a pure
 function of the flight's airline/operator/callsign data, and running it on
@@ -56,32 +60,58 @@ _OUTLINE_COLOUR = Colour(255, 255, 255)
 # -----------------------------------------------------------------------
 # Asset loading (module-level cache, mirrors forecast_sprite._load_icon)
 # -----------------------------------------------------------------------
-_image_cache: dict[str, Image.Image | None] = {}
+# Chip colours the loader accepts: "black" keeps the panel's own background
+# (the current behaviour), "white" composites the transparent thumbnail onto
+# a solid white square for airlines whose marks are made for light surfaces.
+_LOGO_BACKGROUNDS = ("black", "white")
+
+_image_cache: dict[tuple[str, str], Image.Image | None] = {}
 
 
-def _load_airline_icon(lookup: str) -> Image.Image | None:
+def _flatten_on_white(icon: Image.Image) -> Image.Image:
+    """Composite a thumbnail onto a solid white square, alpha flattened.
+
+    The bundled files store sRGB pixels with per-pixel coverage alpha, so an
+    sRGB-space composite over white is what an editor shows for the logo on
+    a white canvas.  The caller gamma-corrects the flattened image (gamma
+    maps white to white, so the chip stays white).
+    """
+    bg = Image.new("RGBA", icon.size, (255, 255, 255, 255))
+    return Image.alpha_composite(bg, icon)
+
+
+def _build_icon(lookup: str, background: str) -> Image.Image | None:
+    """Load one logo PNG, flatten it for the chip, gamma-correct it."""
+    try:
+        path = icao_to_png(lookup)
+    except AirlineLogoNotFound:
+        try:
+            path = iata_to_png(lookup)
+        except AirlineLogoNotFound:
+            return None
+    with Image.open(path) as img:
+        image = img.convert("RGBA")
+    if background == "white":
+        image = _flatten_on_white(image)
+    return apply_gamma(image)
+
+
+def _load_airline_icon(lookup: str, background: str = "black") -> Image.Image | None:
     """Load an airline icon PNG, caching the result for reuse.
 
     Searches both the ``ica0`` and ``iata`` subdirectories.  Images are
     normalised to RGBA and gamma-corrected for the matrix panel (see
-    ``utilities.image_gamma``).  Returns ``None`` if the prefix is empty
-    or the PNG doesn't exist in either.
+    ``utilities.image_gamma``).  *background* selects the chip the icon is
+    drawn onto: ``"black"`` keeps the panel's own background, ``"white"``
+    flattens the logo onto a solid white square first.  Returns ``None`` if
+    the prefix is empty or the PNG doesn't exist in either.
     """
-    if not lookup:
+    if not lookup or background not in _LOGO_BACKGROUNDS:
         return None
-    if lookup not in _image_cache:
-        try:
-            path = icao_to_png(lookup)
-            with Image.open(path) as img:
-                _image_cache[lookup] = apply_gamma(img.convert("RGBA"))
-        except AirlineLogoNotFound:
-            try:
-                path = iata_to_png(lookup)
-                with Image.open(path) as img:
-                    _image_cache[lookup] = apply_gamma(img.convert("RGBA"))
-            except AirlineLogoNotFound:
-                _image_cache[lookup] = None
-    return _image_cache[lookup]
+    cache_key = (lookup, background)
+    if cache_key not in _image_cache:
+        _image_cache[cache_key] = _build_icon(lookup, background)
+    return _image_cache[cache_key]
 
 
 # Franchise / wet-lease brand overrides.
@@ -331,13 +361,17 @@ class AirlineLogoWidget:
     changing (``_last_prefix``) - the icon is static per flight, and the
     draw loop calls in every panel frame.
 
+    ``background`` picks the chip drawn behind the transparent logo:
+    "black" (the panel's own background) or a flattened 16x16 white square.
+
     When no icon PNG exists for the resolved airline code, nothing is
     drawn and ``icon_drawn`` is ``False`` - the caller uses this to
     decide whether to shift the journey text right or start at x=0.
     """
 
-    def __init__(self, panel: RGBPanel):
+    def __init__(self, panel: RGBPanel, background: str = "black"):
         self.panel = panel
+        self.background = background if background in _LOGO_BACKGROUNDS else "black"
         self._last_inputs: tuple[str, str, str] | None = None
         self._last_prefix: str | None = None
         self._icon_drawn = False
@@ -364,7 +398,7 @@ class AirlineLogoWidget:
         _blank_region(
             self.panel, canvas, AIRLINE_ICON_X, AIRLINE_ICON_Y, AIRLINE_ICON_SIZE
         )
-        icon = _load_airline_icon(prefix)
+        icon = _load_airline_icon(prefix, self.background)
         if icon is not None:
             self.panel.draw_image(canvas, AIRLINE_ICON_X, AIRLINE_ICON_Y, icon)
             self._icon_drawn = True

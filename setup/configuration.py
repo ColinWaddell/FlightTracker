@@ -68,6 +68,9 @@ DEFAULT_JOURNEY_BLANK_FILLER = "???"
 DEFAULT_SHOW_AIRLINE_ICON = (
     True  # show 16x16 airline logo (from callsign prefix) at (0,0)
 )
+DEFAULT_AIRLINE_LOGO_BACKGROUND = (
+    "black"  # icon drawn straight onto the panel; "white" = 16x16 white chip
+)
 DEFAULT_AIRPORT_LOOKUP_FULL = (
     False  # airports-full.json (IATA + FAA local codes) instead of airports.json
 )
@@ -284,6 +287,7 @@ DEFAULTS: dict[str, Any] = {
     "home_airport_code": DEFAULT_HOME_AIRPORT_CODE,
     "journey_blank_filler": DEFAULT_JOURNEY_BLANK_FILLER,
     "show_airline_icon": DEFAULT_SHOW_AIRLINE_ICON,
+    "airline_logo_background": DEFAULT_AIRLINE_LOGO_BACKGROUND,
     "airport_lookup_full": DEFAULT_AIRPORT_LOOKUP_FULL,
     # Plane info row
     "details": DEFAULT_DETAILS,
@@ -1087,6 +1091,20 @@ class Config:
     @property
     def show_airline_icon(self) -> bool:
         return bool(self.data_store.get("show_airline_icon", DEFAULT_SHOW_AIRLINE_ICON))
+
+    @property
+    def airline_logo_background(self) -> str:
+        """Background the 16x16 airline logo chip is drawn onto."""
+        val = (
+            str(
+                self.data_store.get(
+                    "airline_logo_background", DEFAULT_AIRLINE_LOGO_BACKGROUND
+                )
+            )
+            .strip()
+            .lower()
+        )
+        return val if val in ("black", "white") else DEFAULT_AIRLINE_LOGO_BACKGROUND
 
     @property
     def airport_lookup_full(self) -> bool:

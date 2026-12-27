@@ -284,6 +284,7 @@ class TestParseSettingsFormProviders:
             flight_observer_lat=55.5,
             flight_observer_lng=-4.0,
             colour_theme="default",
+            airline_logo_background="black",
             custom_colour_themes=_default_custom_colour_themes(),
             details_custom_template="",
             display_speed="default",
@@ -468,6 +469,27 @@ class TestParseSettingsFormProviders:
         assert out["airport_code_format"] == "iata"
         out = parse_settings_form({}, cfg)
         assert out["airport_code_format"] == "iata"
+
+    def test_airline_logo_background_parse(self):
+        from web.app import parse_settings_form
+
+        cfg = self._cfg()
+        out = parse_settings_form({"airline_logo_background": "white"}, cfg)
+        assert out["airline_logo_background"] == "white"
+        out = parse_settings_form({"airline_logo_background": "bogus"}, cfg)
+        assert out["airline_logo_background"] == "black"
+
+    def test_airline_logo_background_missing_or_junk_keeps_stored_value(self):
+        from web.app import parse_settings_form
+
+        cfg = self._cfg()
+        cfg.airline_logo_background = "white"
+        # Old posters that predate the option keep the stored value...
+        out = parse_settings_form({}, cfg)
+        assert out["airline_logo_background"] == "white"
+        # ...as does junk (the property layer drops anything unrecognised).
+        out = parse_settings_form({"airline_logo_background": "  WHITE "}, cfg)
+        assert out["airline_logo_background"] == "white"
 
     def test_legacy_data_source_key_not_produced(self):
         from web.app import parse_settings_form

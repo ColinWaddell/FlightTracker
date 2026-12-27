@@ -100,9 +100,11 @@ class TestAirlineLoaderIntegration:
 
     @pytest.fixture(autouse=True)
     def _isolate_cache(self):
-        assert self.LOOKUP not in airline_logo._image_cache
+        for background in ("black", "white"):
+            assert (self.LOOKUP, background) not in airline_logo._image_cache
         yield
-        airline_logo._image_cache.pop(self.LOOKUP, None)
+        for background in ("black", "white"):
+            airline_logo._image_cache.pop((self.LOOKUP, background), None)
 
     @pytest.fixture
     def logo_png(self, tmp_path):
@@ -125,3 +127,26 @@ class TestAirlineLoaderIntegration:
         monkeypatch.setattr(airline_logo, "icao_to_png", lambda code: logo_png)
         icon = airline_logo._load_airline_icon(self.LOOKUP)
         assert icon.getpixel((0, 0)) == (128, 128, 128, 255)
+
+    def test_white_chip_flattens_then_gammas(self, fresh_config, monkeypatch, tmp_path):
+        _store(fresh_config)
+        # A fully transparent logo stands in for the bundled thumbnails:
+        # the white option must show a solid white chip, not drop the
+        # logo pixels onto black.
+        path = tmp_path / f"{self.LOOKUP}.png"
+        Image.new("RGBA", (16, 16), (0, 0, 0, 0)).save(path)
+        monkeypatch.setattr(airline_logo, "icao_to_png", lambda code: path)
+        black = airline_logo._load_airline_icon(self.LOOKUP, "black")
+        white = airline_logo._load_airline_icon(self.LOOKUP, "white")
+        assert black.getpixel((0, 0)) == (0, 0, 0, 0)
+        assert white.getpixel((0, 0)) == (255, 255, 255, 255)
+        # The chip is cached separately per background.
+        assert airline_logo._load_airline_icon(self.LOOKUP, "white") is white
+        assert airline_logo._load_airline_icon(self.LOOKUP, "black") is black
+
+    def test_unknown_background_dropped(self, fresh_config, monkeypatch, logo_png):
+        _store(fresh_config)
+        monkeypatch.setattr(airline_logo, "icao_to_png", lambda code: logo_png)
+        # An unknown chip colour loads nothing and caches nothing.
+        assert airline_logo._load_airline_icon(self.LOOKUP, "sepia") is None
+        assert ("GGG", "sepia") not in airline_logo._image_cache
