@@ -176,7 +176,9 @@ class FlightScene:
         # safe and avoids per-frame config branching.
         cfg = Config.instance()
         self.airline_logo = (
-            AirlineLogoWidget(panel) if cfg.show_airline_icon else NullWidget()
+            AirlineLogoWidget(panel, background=cfg.airline_logo_background)
+            if cfg.show_airline_icon
+            else NullWidget()
         )
         self.journey_label = make_label(cfg, panel)
         self.callsign_bar = make_callsign_bar(cfg, panel)

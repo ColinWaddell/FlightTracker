@@ -100,9 +100,11 @@ class TestAirlineLoaderIntegration:
 
     @pytest.fixture(autouse=True)
     def _isolate_cache(self):
-        assert self.LOOKUP not in airline_logo._image_cache
+        for background in ("black", "white"):
+            assert (self.LOOKUP, background) not in airline_logo._image_cache
         yield
-        airline_logo._image_cache.pop(self.LOOKUP, None)
+        for background in ("black", "white"):
+            airline_logo._image_cache.pop((self.LOOKUP, background), None)
 
     @pytest.fixture
     def logo_png(self, tmp_path):
@@ -125,3 +127,47 @@ class TestAirlineLoaderIntegration:
         monkeypatch.setattr(airline_logo, "icao_to_png", lambda code: logo_png)
         icon = airline_logo._load_airline_icon(self.LOOKUP)
         assert icon.getpixel((0, 0)) == (128, 128, 128, 255)
+
+    def test_transparent_logo_chips_flatten(self, fresh_config, monkeypatch, tmp_path):
+        _store(fresh_config)
+        # A fully transparent logo stands in for a worst-case thumbnail:
+        # both chips must arrive opaque, not as a passthrough the
+        # unblended drivers would render hot (or nothing at all).
+        path = tmp_path / f"{self.LOOKUP}.png"
+        Image.new("RGBA", (16, 16), (0, 0, 0, 0)).save(path)
+        monkeypatch.setattr(airline_logo, "icao_to_png", lambda code: path)
+        black = airline_logo._load_airline_icon(self.LOOKUP, "black")
+        white = airline_logo._load_airline_icon(self.LOOKUP, "white")
+        assert black.getpixel((0, 0)) == (0, 0, 0, 255)
+        assert white.getpixel((0, 0)) == (255, 255, 255, 255)
+        # The chip is cached separately per background.
+        assert airline_logo._load_airline_icon(self.LOOKUP, "white") is white
+        assert airline_logo._load_airline_icon(self.LOOKUP, "black") is black
+
+    def test_partial_alpha_weighted_before_gamma(
+        self, fresh_config, monkeypatch, tmp_path
+    ):
+        _store(fresh_config)
+        # A coverage-77 white stroke pixel must arrive dimmed by its
+        # coverage over black before the gamma curve runs - a
+        # full-brightness output would mean an unblended draw leaked
+        # through and the pixel would render hot.
+        path = tmp_path / f"{self.LOOKUP}.png"
+        logo = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        logo.putpixel((3, 4), (255, 255, 255, 77))
+        logo.save(path)
+        monkeypatch.setattr(airline_logo, "icao_to_png", lambda code: path)
+        black = airline_logo._load_airline_icon(self.LOOKUP, "black")
+        expected = build_lut(DEFAULT_GAMMA)[77]
+        assert black.getpixel((3, 4)) == (expected, expected, expected, 255)
+        # The same pixel over white composites to full white: coverage of a
+        # white stroke over a white chip stays white.
+        white = airline_logo._load_airline_icon(self.LOOKUP, "white")
+        assert white.getpixel((3, 4)) == (255, 255, 255, 255)
+
+    def test_unknown_background_dropped(self, fresh_config, monkeypatch, logo_png):
+        _store(fresh_config)
+        monkeypatch.setattr(airline_logo, "icao_to_png", lambda code: logo_png)
+        # An unknown chip colour loads nothing and caches nothing.
+        assert airline_logo._load_airline_icon(self.LOOKUP, "sepia") is None
+        assert ("GGG", "sepia") not in airline_logo._image_cache

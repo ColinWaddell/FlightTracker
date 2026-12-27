@@ -24,6 +24,10 @@
 
 ## [2.13.5]
 
+- New "Logo background" option alongside the airline icon setting draws
+  the 16x16 logo on a white square instead of the screen's black
+  background - useful for airlines whose marks are designed for light
+  surfaces, where the dark version disappears on the matrix (issue #182)
 - Option to have the 3-day forecast show each day's high as the warmest
   daylight hour rather than the full 24-hour maximum. On winter days
   that begin mild the day's peak can land just after midnight, hours

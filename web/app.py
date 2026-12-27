@@ -622,6 +622,17 @@ def parse_settings_form(form, cfg) -> dict:
         ),
         "journey_blank_filler": str_val(form.get("journey_blank_filler"), " ? "),
         "show_airline_icon": bool_val(form.get("show_airline_icon")),
+        "airline_logo_background": (
+            v
+            if (
+                v := str_val(
+                    form.get("airline_logo_background"),
+                    cfg.airline_logo_background,
+                ).lower()
+            )
+            in ("black", "white")
+            else cfg.airline_logo_background
+        ),
         "airport_lookup_full": bool_val(form.get("airport_lookup_full")),
         # Plane info row
         "details": int_val(form.get("details"), 0),
