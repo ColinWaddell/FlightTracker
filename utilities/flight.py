@@ -81,6 +81,14 @@ class Flight:
     # 0 is a real bearing (due north) so it cannot double as the "no data"
     # marker the way distance_to_home uses 0.
     bearing_from_home: float | None = None
+    # Estimated minutes airborne on the leg and minutes until arrival,
+    # computed at fetch time from the observation, the route endpoints
+    # and the coordinate table (utilities.route_timings).  None =
+    # unknown: the tags are omitted when the route is unknown, an
+    # endpoint is missing from the coordinate table, or an estimate
+    # would not be defensible.
+    time_from_departure: float | None = None
+    time_till_arrival: float | None = None
 
     # -- Identity -----------------------------------------------------------
 
