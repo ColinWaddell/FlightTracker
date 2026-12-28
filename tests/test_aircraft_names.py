@@ -155,14 +155,14 @@ def test_normalise_case_leaves_initialisms_alone():
 
 
 def test_normalise_case_borrows_lowercase_sources():
-    """A lower-case name borrows the table's spellings where the table is
-    unambiguous; a conflicted word capitalizes ("Bell", "dc-9") rather
-    than leaking the majority's caps rows, and unnamed words keep the
-    source's spelling."""
+    """A lower-case name follows the same uniform-case rules, so the same
+    answers come back from either casing: the table's spellings are
+    borrowed where it publishes one, lower-case designator forms are
+    re-styled, and unnamed short words render in block caps."""
     assert an.normalise_case("cessna 172 skyhawk") == "Cessna 172 Skyhawk"
     assert an.normalise_case("mcdonnell douglas dc-9") == "McDonnell Douglas DC-9"
     assert an.normalise_case("bell 206 jetranger") == "Bell 206 JetRanger"
-    assert an.normalise_case("xxy 407") == "xxy 407"
+    assert an.normalise_case("xxy 407") == "XXY 407"
 
 
 def test_normalise_case_leaves_mixed_tokens_alone():
@@ -210,6 +210,53 @@ def test_normalise_case_is_a_case_only_rewrite():
     assert result.lower() == source.lower()
 
 
+def test_normalise_case_review_battery():
+    """Real-world desc shapes, gathered during the casing review."""
+    cases = [
+        ("MCDONNELL DOUGLAS MD-11", "McDonnell Douglas MD-11"),
+        ("AIRBUS A320NEO", "Airbus A320neo"),
+        ("AIRBUS A321-200NEO", "Airbus A321-200neo"),
+        ("BELL 206B JETRANGER", "Bell 206B JetRanger"),
+        ("CESSNA CITATION XLS+", "Cessna Citation XLS+"),
+        ("PIPER PA-28-181 ARCHER III", "Piper PA-28-181 Archer III"),
+        ("BOEING 777-300ER", "Boeing 777-300ER"),
+        ("EMBRAER E-JET E195-E2", "Embraer E-Jet E195-E2"),
+        # The table publishes Avro only in caps ("AVRO Vulcan"), and the
+        # table is the authority: correcting that spelling is a matter
+        # for the table generator, not for the normaliser.
+        ("BAE SYSTEMS AVRO RJ100", "BAE Systems AVRO RJ100"),
+    ]
+    for source, expected in cases:
+        assert an.normalise_case(source) == expected, source
+
+
+def test_normalise_case_is_consistent_beside_the_input_case():
+    """Uniform-cased words render the same answer whatever uniform case
+    the source chose."""
+    for uniform in ("UNKNOWN", "unknown"), ("WINGLET", "winglet"), ("ABC", "abc"):
+        assert an.normalise_case(uniform[0]) == an.normalise_case(uniform[1]), uniform
+    assert an.normalise_case("UNKNOWN") == "Unknown"
+    assert an.normalise_case("WINGLET") == "Winglet"
+    assert an.normalise_case("abc") == "ABC"
+
+
+def test_normalise_case_honours_the_source_spacing():
+    """Token boundaries are preserved byte for byte."""
+    assert an.normalise_case("BOMBARDIER  Regional  Jet") == (
+        "Bombardier  Regional  Jet"
+    )
+    assert an.normalise_case("BOEING\t737-800") == "Boeing\t737-800"
+    assert an.normalise_case("CESSNA\t\t172  SKYHAWK") == "Cessna\t\t172  Skyhawk"
+
+
+def test_normalise_case_pins_are_word_anchored():
+    """The fixed forms have no context: the ultralight's own name renders
+    its pinned token in caps.  Contextual rules carry their weight only
+    if such a name ever really shows up, so this stays documented
+    behaviour rather than a special case."""
+    assert an.normalise_case("Mad Max Aero MAD MAX") == "Mad Max Aero Mad MAX"
+
+
 def test_normalise_case_is_idempotent():
     """Re-running the rewrite on its own answer is a no-op."""
     for name in (
@@ -223,6 +270,70 @@ def test_normalise_case_is_idempotent():
     ):
         result = an.normalise_case(name)
         assert an.normalise_case(result) == result, name
+
+
+def test_normalise_case_is_idempotent_across_the_table():
+    """Settled answers are stable over every name the bundled table
+    carries."""
+    for name in an._load_table().values():
+        normalised = an.normalise_case(name)
+        assert an.normalise_case(normalised) == normalised, name
+
+
+@pytest.mark.parametrize(
+    "code, published, normalised",
+    [
+        ("AI10", "IKAR Ikar", "Ikar Ikar"),
+        ("B06", "BELL 406", "Bell 406"),
+        ("B212", "BELL 212", "Bell 212"),
+        ("B214", "BELL 214B", "Bell 214B"),
+        ("B222", "BELL 222", "Bell 222"),
+        ("B230", "BELL 230", "Bell 230"),
+        ("B407", "BELL 407", "Bell 407"),
+        ("B412", "BELL 412", "Bell 412"),
+        ("B427", "BELL 427", "Bell 427"),
+        ("B429", "BELL GlobalRanger", "Bell GlobalRanger"),
+        ("B430", "BELL 430", "Bell 430"),
+        ("B47G", "BELL 47D", "Bell 47D"),
+        ("B47J", "BELL HH-13", "Bell HH-13"),
+        ("B505", "BELL Jet Ranger X", "Bell Jet Ranger X"),
+        ("B525", "BELL Relentless", "Bell Relentless"),
+        ("BSTP", "BELL SuperTransport", "Bell SuperTransport"),
+        ("D1", "WING Derringer", "Wing Derringer"),
+        ("DRTG", "DART G", "Dart G"),
+        ("ELIT", "AIR Epic Elite", "Air Epic Elite"),
+        ("ESCA", "AIR Epic Escape", "Air Epic Escape"),
+        ("EVIC", "AIR Epic Victory", "Air Epic Victory"),
+        ("HUCO", "BELL HueyCobra", "Bell HueyCobra"),
+        ("J3", "CUB Cub", "Cub Cub"),
+        ("JACE", "ACE Junior Ace", "Ace Junior Ace"),
+        ("P39", "BELL Airacobra", "Bell Airacobra"),
+        ("P63", "BELL Kingcobra", "Bell Kingcobra"),
+        ("SACE", "ACE Super Ace", "Ace Super Ace"),
+        ("UH1", "BELL 204", "Bell 204"),
+        ("UH1Y", "BELL UH-1Y", "Bell UH-1Y"),
+        ("V280", "BELL Valor", "Bell Valor"),
+        ("W11", "WOLF Boredom Fighter", "Wolf Boredom Fighter"),
+        ("WAC9", "WACO 9", "Waco 9"),
+        ("WACA", "WACO IBA", "Waco IBA"),
+        ("WACC", "WACO C", "Waco C"),
+        ("WACD", "WACO D", "Waco D"),
+        ("WACE", "WACO Aristocrat", "Waco Aristocrat"),
+        ("WACF", "WACO F", "Waco F"),
+        ("WACG", "WACO G", "Waco G"),
+        ("WACM", "WACO JWM", "Waco JWM"),
+        ("WACN", "WACO AVN", "Waco AVN"),
+        ("WACO", "WACO O", "Waco O"),
+        ("WACT", "WACO RPT", "Waco RPT"),
+    ],
+)
+def test_normalise_case_of_the_published_rows(code, published, normalised):
+    """The bundled table is the authority the rewrite borrows from, yet
+    42 of its own rows carry stray block capitals the display normalises
+    ("BELL 204" titles render "Bell 204").  Pinned row by row so a new
+    render or a refreshed table has to be reviewed, not trusted."""
+    assert an.normalise_case(published) == normalised
+    assert an.normalise_case("Mad Max Aero MAD MAX") == "Mad Max Aero Mad MAX"
 
 
 def test_normalise_case_mixed_input_passes_through():

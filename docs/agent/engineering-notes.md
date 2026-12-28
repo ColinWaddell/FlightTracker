@@ -279,16 +279,22 @@ hyphens.
 **Action:** Details-bar plane text renders through `plane_text` -> `normalise_case`
 (utilities/aircraft_names.py). Rules per token: fixed manufacturer forms (`MAX`, `EADS`, `VTOL`,
 `STOL`, the camel `JetRanger`/`LongRanger`/`E-Jets` the table does not publish, Airbus's
-lower-cased `NEO`/`CEO`) sit in `_SPECIAL_FORMS` and `_BRAND_SUFFIX`, ahead of everything, and
-apply to uniform-cased tokens only; designator tokens (any punctuation or digits, minus the brand
-suffix rule) pass through, whole; caps and lower-case words borrow the bundled table's published
-spelling, conflicts settling by published-row count ("Air" 51:3 beats "AIR") but never leaking a
-caps majority into a lower-case render (unsettled lower-case conflicts capitalize); mixed-case
-tokens pass through untouched. No type code, no wording change - wording stays the feed's. Do not
+lower-cased `NEO`/`CEO`) sit in `_SPECIAL_FORMS` and `_BRAND_SUFFIX` and apply to uniformly-cased
+tokens (mixed-case tokens pass through; the brand rule is casing-agnostic); designator tokens (any
+punctuation or digits, minus the brand rule) pass through, lower-case forms ("dc-9") re-styled to
+their caps document spelling; uniformly-cased alpha tokens normalise from their upper-cased key -
+the same word renders the same answer from either case - borrowing the bundled table's published
+spelling, conflicts settled by published-row count for short words (strict majority; an exact tie,
+or an unmentioned short word, renders in block caps) and capitalizing for long words. The pins are
+word-anchored, not contextual ("MAD MAX" renders "Mad MAX" - accepted until a real name shows up).
+The rewrite preserves token boundaries byte for byte (regex-sub over non-space runs). Do not
 reintroduce per-type casing logic. The odd CRJ-row names surface only through the no-desc fallback
-path, and that path now normalizes too (BELL rows render Bell).
+path, and that path now normalizes too (BELL rows render Bell). 42 table rows carry stray block
+capitals ("BELL 204") the display normalizes, pinned row by row in tests.
 
-**Evidence:** `tests/test_aircraft_names.py` (normalise_case suite: battery, conflict settlement,
-camel forms, idempotence), `tests/test_flight_scene.py`, `tests/test_custom_details.py`, commits
-97e4cc2, 860e592 and the merged follow-up. Corpus survey: the 2,648-row table normalizes 42
-stray-caps row titles ("BELL" -> "Bell") and leaves 2,606 stable.
+**Evidence:** `tests/test_aircraft_names.py` (normalise_case suite: review battery, input-case
+consistency, whitespace, table idempotence, the 42-row corpus tripwire), `tests/test_flight_scene.py`,
+`tests/test_custom_details.py`, commits 97e4cc2, 860e592, 0485e8a, 9e01d5c and the merge fix-up.
+Corpus survey: the 2,648-row table normalizes 42 stray-caps row titles ("BELL" -> "Bell") and leaves
+2,606 stable; all-caps-published makers ("AVRO", "CASA") deliberately stay as published - their
+casing is a table-generator matter.
