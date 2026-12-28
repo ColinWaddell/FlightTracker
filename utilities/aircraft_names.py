@@ -47,13 +47,24 @@ _table: dict[str, str] | None = None
 
 
 def _load_table() -> dict[str, str]:
-    """Load the bundled table once; a missing/broken file degrades to empty."""
+    """Load the bundled table once; a missing/broken file degrades to empty.
+
+    A loaded table keeps only string-keyed, string-valued rows: a single
+    mis-typed entry (a ``null`` value in a hand-edited release) must not
+    reach :func:`name_of` or the corpus builder.
+    """
     global _table
     if _table is None:
         try:
-            with open(_TABLE_PATH) as fh:
+            with open(_TABLE_PATH, encoding="utf-8") as fh:
                 loaded = json.load(fh)
-            _table = loaded if isinstance(loaded, dict) else {}
+            if not isinstance(loaded, dict):
+                loaded = {}
+            _table = {
+                key: value
+                for key, value in loaded.items()
+                if isinstance(key, str) and isinstance(value, str)
+            }
         except Exception:  # noqa: BLE001 - asset problems must never crash a poll
             _table = {}
     return _table
@@ -70,7 +81,7 @@ def name_of(icao_type: str) -> str:
     return _load_table().get(icao_type.strip().upper(), "")
 
 
-_BRAND_SUFFIX = re.compile(r"(a\d{2,3})(?:-\d{3})?(neo|ceo)", re.IGNORECASE)
+_BRAND_SUFFIX = re.compile(r"(a\d{2,3}(?:-\d{3})?)(neo|ceo)", re.IGNORECASE)
 
 _SPECIAL_FORMS = {
     # Block-capital forms the manufacturers themselves publish; pinned
@@ -213,9 +224,8 @@ def _normalise_token(word: str) -> str:
 
     brand = _BRAND_SUFFIX.fullmatch(word)
     if brand is not None:
-        suffix = brand.group(2)
-        prefix = brand.group(1).upper()
-        return f"{prefix}{word[len(prefix) : -len(suffix)]}{suffix.lower()}"
+        prefix, suffix = brand.groups()
+        return prefix.upper() + suffix.lower()
 
     if not word.isalpha():
         # A lower-case designator form ("dc-9", "a320") is the source's

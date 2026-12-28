@@ -374,6 +374,24 @@ def test_plane_text_title_cases_with_correct_casing():
     assert an.plane_text("Boeing 787-9", True) == "Boeing 787-9"
 
 
+def test_load_table_drops_mis_typed_rows(monkeypatch, tmp_path):
+    """Rows of the wrong shape degrade at load: a null value, a list
+    payload or any non-string entry can never reach name_of or the
+    corpus builder."""
+    mis_typed = tmp_path / "aircraft_names.json"
+    mis_typed.write_text(
+        '{"C172": "Cessna Skyhawk", "C700": null, "GL6T": ["nope"]}',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(an, "_TABLE_PATH", mis_typed)
+    an._table = None
+    an._corpus = None
+    assert an._load_table() == {"C172": "Cessna Skyhawk"}
+    assert an.name_of("C172") == "Cessna Skyhawk"
+    assert an.name_of("C700") == ""
+    assert an.normalise_case("Cessna C172 SKYHAWK") == "Cessna C172 Skyhawk"
+
+
 def test_corrupt_asset_degrades_to_empty(monkeypatch, tmp_path):
     bad = tmp_path / "aircraft_names.json"
     bad.write_text("not json", encoding="utf-8")
