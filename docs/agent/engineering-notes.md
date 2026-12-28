@@ -277,14 +277,18 @@ all-caps maker spellings at four letters and up. Manufacturer/model words needin
 hyphens.
 
 **Action:** Details-bar plane text renders through `plane_text` -> `normalise_case`
-(utilities/aircraft_names.py): fully upper-cased pure-alpha tokens of four letters or more get
-capitalized and designator tokens pass through; short tokens (three letters or fewer, e.g. `JET`)
-borrow the bundled table's published spelling where the table has one, so the initialism class
-(`ATR`, `TBM`, `SRV`) keeps caps and unknown short words (`BCF`, `NEO`) stay as supplied; the
-`_KEEP_CAPS` pin keeps manufacturers' own caps spellings (`MAX`) ahead of any corpus evidence. No type
-code, no wording change - wording stays the feed's. Do not reintroduce per-type casing logic; a desc
-the rule cannot correct renders as supplied, and `desc` outranking the type table still holds in the
-aggregator. The odd CRJ-row names now surface only through the no-desc fallback path, unchanged.
+(utilities/aircraft_names.py). Rules per token: fixed manufacturer forms (`MAX`, `EADS`, `VTOL`,
+`STOL`, the camel `JetRanger`/`LongRanger`/`E-Jets` the table does not publish, Airbus's
+lower-cased `NEO`/`CEO`) sit in `_SPECIAL_FORMS` and `_BRAND_SUFFIX`, ahead of everything, and
+apply to uniform-cased tokens only; designator tokens (any punctuation or digits, minus the brand
+suffix rule) pass through, whole; caps and lower-case words borrow the bundled table's published
+spelling, conflicts settling by published-row count ("Air" 51:3 beats "AIR") but never leaking a
+caps majority into a lower-case render (unsettled lower-case conflicts capitalize); mixed-case
+tokens pass through untouched. No type code, no wording change - wording stays the feed's. Do not
+reintroduce per-type casing logic. The odd CRJ-row names surface only through the no-desc fallback
+path, and that path now normalizes too (BELL rows render Bell).
 
-**Evidence:** `tests/test_aircraft_names.py` (normalise_case suite), `tests/test_flight_scene.py`,
-`tests/test_custom_details.py`, commits 97e4cc2 and follow-up.
+**Evidence:** `tests/test_aircraft_names.py` (normalise_case suite: battery, conflict settlement,
+camel forms, idempotence), `tests/test_flight_scene.py`, `tests/test_custom_details.py`, commits
+97e4cc2, 860e592 and the merged follow-up. Corpus survey: the 2,648-row table normalizes 42
+stray-caps row titles ("BELL" -> "Bell") and leaves 2,606 stable.

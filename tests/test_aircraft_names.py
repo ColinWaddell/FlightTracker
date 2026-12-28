@@ -89,23 +89,89 @@ def test_normalise_case_borrows_short_word_spellings():
     )
 
 
-def test_normalise_case_pins_the_manufacturer_caps_spellings():
-    """Boeing's own documentation spells the 737 programme in caps ("737
-    MAX 8"); the pin beats the corpus, whose only "max" row is an
-    ultralight ("Mad Max")."""
+def test_normalise_case_pins_the_fixed_forms():
+    """Manufacturer-documented spellings outrank everything, including the
+    corpus: Boeing spells the 737 programme in caps ("737 MAX 8") while
+    the table's only "max" rows are the ultralight ("Mad Max"), and the
+    table's own "Vtol"/"Stol" rows are generator noise against the
+    regulatory acronyms."""
     assert an.normalise_case("BOEING 737 MAX 8") == "Boeing 737 MAX 8"
     assert an.normalise_case("BOEING 737 MAX 8 WINGLET") == ("Boeing 737 MAX 8 Winglet")
+    assert an.normalise_case("AMERICAN EADS ASTRA") == "American EADS Astra"
+    assert an.normalise_case("MIL VTOL UAV") == "MIL VTOL UAV"
+
+
+def test_normalise_case_borrows_long_word_spellings():
+    """Long caps tokens borrow the table's spelling too: the corpus carries
+    the internal capitals of "McDonnell Douglas".  An absent long token
+    capitalizes ("Learjet", from the "LEARJET" desc form)."""
+    assert an.normalise_case("MCDONNELL DOUGLAS DC-9") == "McDonnell Douglas DC-9"
+    assert an.normalise_case("BOMBARDIER LEARJET 45") == "Bombardier Learjet 45"
+
+
+def test_normalise_case_settles_conflicts_by_row_count():
+    """A word published in two casings settles to the spelling the table
+    itself publishes most: "Air" rides the dozens of King Air rows
+    against the three "AIR" rows, and "SUD" holds its caps against a
+    single "Sud" row."""
+    assert an.normalise_case("BEECHCRAFT KING AIR 200") == "Beechcraft King Air 200"
+    assert an.normalise_case("SUD DJINN") == "SUD Djinn"
+
+
+def test_normalise_case_uses_the_manufacturer_camel_forms():
+    """The shipped table does not publish Bell's JetRanger branding; the
+    fixed forms carry it, in caps or lower-case source spelling alike.
+    A token that arrives already mixed keeps that spelling."""
+    assert an.normalise_case("BELL 206 JETRANGER") == "Bell 206 JetRanger"
+    assert an.normalise_case("BELL 206 LONGRANGER") == "Bell 206 LongRanger"
+    assert an.normalise_case("EMBRAER E-JETS") == "Embraer E-Jets"
+    assert an.normalise_case("bell 206 jetranger") == "Bell 206 JetRanger"
+    assert an.normalise_case("Bell JetRanger") == "Bell JetRanger"
+
+
+def test_normalise_case_airbus_brand_suffixes():
+    """Airbus' neo/ceo engine options render in house style, attached or
+    not, whatever casing the source used."""
+    assert an.normalise_case("AIRBUS A320NEO") == "Airbus A320neo"
+    assert an.normalise_case("AIRBUS A330-800NEO") == "Airbus A330-800neo"
+    assert an.normalise_case("A321CEO") == "A321ceo"
+    assert an.normalise_case("AIRBUS A320 NEO") == "Airbus A320 neo"
+    assert an.normalise_case("a320neo") == "A320neo"
 
 
 def test_normalise_case_leaves_initialisms_alone():
-    """The table publishes its own initialisms in caps, so they stay caps."""
+    """The table publishes its own initialisms in caps, so they stay caps,
+    whether borrowed from the corpus or unmentioned by any row."""
     assert an.normalise_case("ATR 42-500") == "ATR 42-500"
     assert an.normalise_case("Cirrus SRV") == "Cirrus SRV"
     assert an.normalise_case("Cessna Citation XLS") == "Cessna Citation XLS"
+    assert an.normalise_case("IAI WESTWIND") == "IAI Westwind"
     # Tokens the table has no opinion on pass through as supplied.
     assert an.normalise_case("BOEING 737-800 BCF") == "Boeing 737-800 BCF"
-    assert an.normalise_case("AIRBUS A320 NEO") == "Airbus A320 NEO"
     assert an.normalise_case("Cessna 402 II") == "Cessna 402 II"
+    assert an.normalise_case("CESSNA 208B GRAND CARAVAN III") == (
+        "Cessna 208B Grand Caravan III"
+    )
+
+
+def test_normalise_case_borrows_lowercase_sources():
+    """A lower-case name borrows the table's spellings where the table is
+    unambiguous; a conflicted word capitalizes ("Bell", "dc-9") rather
+    than leaking the majority's caps rows, and unnamed words keep the
+    source's spelling."""
+    assert an.normalise_case("cessna 172 skyhawk") == "Cessna 172 Skyhawk"
+    assert an.normalise_case("mcdonnell douglas dc-9") == "McDonnell Douglas DC-9"
+    assert an.normalise_case("bell 206 jetranger") == "Bell 206 JetRanger"
+    assert an.normalise_case("xxy 407") == "xxy 407"
+
+
+def test_normalise_case_leaves_mixed_tokens_alone():
+    """A token that is already mixed case carries its publisher's casing;
+    the rewrite neither mangles nor forces it."""
+    assert an.normalise_case("Mad Max Aero Mad Max") == "Mad Max Aero Mad Max"
+    assert an.normalise_case("Bell JetRanger") == "Bell JetRanger"
+    assert an.normalise_case("Cessna Citation XLS+") == "Cessna Citation XLS+"
+    assert an.normalise_case("MIKoyan GUREVICH") == "MIKoyan Gurevich"
 
 
 def test_normalise_case_leaves_designators_alone():
@@ -117,11 +183,18 @@ def test_normalise_case_leaves_designators_alone():
 
 
 def test_normalise_case_conflicting_short_word_keeps_the_source(monkeypatch):
-    """A table publishing one short token in two casings is ambiguous, and
-    the source's spelling survives."""
+    """A table publishing one short token in two casings the same number
+    of times is ambiguous, and the source's spelling survives."""
     monkeypatch.setattr(an, "_table", {"ZQ1": "Foo AIR Air"})
     an._corpus = None
     assert an.normalise_case("Foo AIR") == "Foo AIR"
+
+
+def test_normalise_case_majority_conflict_borrows_the_majority(monkeypatch):
+    """A strict majority settles even a conflicted short word."""
+    monkeypatch.setattr(an, "_table", {"ZQ2": "Foo Air Air AIR"})
+    an._corpus = None
+    assert an.normalise_case("Foo AIR") == "Foo Air"
 
 
 def test_normalise_case_works_without_a_relevant_table_row():
@@ -135,6 +208,21 @@ def test_normalise_case_is_a_case_only_rewrite():
     result = an.normalise_case(source)
     assert result == "Bombardier BD-700 Global 6000/6500"
     assert result.lower() == source.lower()
+
+
+def test_normalise_case_is_idempotent():
+    """Re-running the rewrite on its own answer is a no-op."""
+    for name in (
+        "BOMBARDIER Regional Jet CRJ-700",
+        "BOEING 737 MAX 8",
+        "MCDONNELL DOUGLAS DC-9",
+        "BEECHCRAFT KING AIR 200",
+        "AIRBUS A330-800NEO",
+        "cessna 172 skyhawk",
+        "Mad Max Aero Mad Max",
+    ):
+        result = an.normalise_case(name)
+        assert an.normalise_case(result) == result, name
 
 
 def test_normalise_case_mixed_input_passes_through():

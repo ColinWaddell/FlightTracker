@@ -6,15 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- The "Correct Casing" option now rewrites block-capital aircraft names
-  at render time, so "BOEING 737-800" and "BOMBARDIER Regional Jet
-  CRJ-700" display as "Boeing 737-800" and "Bombardier Regional Jet
-  CRJ-700" whatever wording the bundled name table carries for the type.
-  Type designators ("737-800", "EMB-145EP") stay as supplied; short
-  tokens ("ATR", "TBM", "JET") keep the bundled table's published
-  spelling, which is caps for its initialisms and mixed for words like
-  "Jet", and a manufacturer's own caps spelling ("MAX") is pinned to
-  stay caps
+- The "Correct Casing" option now normalises aircraft names token by
+  token at render time: block-capital and lower-case desc text borrows
+  the spelling the bundled table publishes ("BOMBARDIER" and
+  "mcdonnell" render "Bombardier" and "McDonnell"; "JET" becomes "Jet",
+  conflicts settle by the rows' own usage, so "King AIR" renders "King
+  Air"), manufacturer-documented forms render as documented ("737 MAX
+  8", "JetRanger", Airbus's lower-cased "A320neo"), designators
+  ("737-800", "EMB-145EP") and already-mixed tokens pass through
+  untouched, wherever the bundled name table carries the type.  With
+  the option off the details bar keeps its all-caps look
 
 ## [2.13.4]
 

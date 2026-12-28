@@ -25,17 +25,20 @@ prefill's table name on every poll.  Because the prefill also feeds
 job is to spend calls turning a type code into the plane text.
 
 Display casing is mostly independent of the table: the details bar renders
-the plane name through :func:`plane_text`, which title-cases fully
-upper-cased source names (:func:`normalise_case`) or restores the
-historical all-caps look, keeping the feed's wording.  The one table
-consult left is the published spelling of short tokens ("JET" -> "Jet"),
-which is exactly the evidence the structural rules cannot decide for
-themselves.
+the plane name through :func:`plane_text`, which rewrites tokens through
+:class:`normalise_case` (:func:`_normalise_token`) - block capitals and
+lower-case forms borrow the spelling the bundled table publishes
+(:func:`_published_casing`, settled by row count where the table itself
+disagrees), fixed manufacturer forms (:data:`_SPECIAL_FORMS`) outrank the
+corpus, Airbus's lower-cased "neo"/"ceo" suffixes are handled by
+:data:`_BRAND_SUFFIX`, designator tokens pass through, and mixed-case
+tokens are trusted as mixed.  The wording always stays the source's.
 """
 
 from __future__ import annotations
 
 import json
+import re
 
 from utilities.lookup_data import LOOKUPS_DIR
 
@@ -67,79 +70,160 @@ def name_of(icao_type: str) -> str:
     return _load_table().get(icao_type.strip().upper(), "")
 
 
-_corpus: dict[str, str | None] | None = None
+_BRAND_SUFFIX = re.compile(r"(a\d{2,3})(?:-\d{3})?(neo|ceo)", re.IGNORECASE)
 
-_KEEP_CAPS = frozenset({"MAX"})
-"""Short tokens whose block-capital form is the manufacturer's own spelling.
+_SPECIAL_FORMS = {
+    # Block-capital forms the manufacturers themselves publish; pinned
+    # ahead of the corpus, which carries only unrelated evidence for the
+    # word ("Mad Max" for max) or spells it differently ("Vtol"/"Stol"
+    # rows) or not at all (EADS).  A table release that carries proper
+    # rows retires the pin.
+    "MAX": "MAX",
+    "EADS": "EADS",
+    "VTOL": "VTOL",
+    "STOL": "STOL",
+    # Camel-case model forms and the brand-styled E-Jets family, which
+    # the shipped table does not publish at all; borrowed from the
+    # manufacturers' own usage.
+    "JETRANGER": "JetRanger",
+    "LONGRANGER": "LongRanger",
+    "E-JET": "E-Jet",
+    "E-JETS": "E-Jets",
+    # Airbus house style lower-cases the engine-option suffix, both
+    # attached to the designator ("A320neo") and written on its own.
+    "NEO": "neo",
+    "CEO": "ceo",
+}
+"""Fixed renderings for tokens whose proper form no structural rule or
+table evidence can produce: manufacturer-documented spellings checked
+ahead of everything else, keyed by the upper-cased token."""
 
-Checked before the corpus: a short caps token here stays caps however the
-bundled name table publishes the word.  The corpus evidence for "max" is
-an ultralight row ("Mad Max"), but Boeing's own documentation spells its
-737 programme in caps ("737 MAX 8", "737 MAX 9").
-"""
+
+_corpus: dict[str, dict[str, int]] | None = None
 
 
-def _load_corpus() -> dict[str, str | None]:
-    """Lower-case token -> the bundled table's published spelling.
+def _load_corpus() -> dict[str, dict[str, int]]:
+    """Casing counts for every word the bundled table publishes.
 
-    Built once from every name in the type table; a token published in
-    two casings answers ``None``.  Consulted only for short all-caps
-    tokens, where the structural rules alone cannot tell "Jet" from
-    "ATR".
+    Built once from the table's names, keyed by the lower-case token and
+    valued by how each published spelling is spelled.  Only alpha tokens
+    land here; the display layer consults them wherever the structural
+    rules alone cannot tell "Jet" from "ATR".
     """
     global _corpus
     if _corpus is None:
-        built: dict[str, str | None] = {}
+        built: dict[str, dict[str, int]] = {}
         for name in _load_table().values():
             for word in name.split():
-                low = word.lower()
-                if low in built and built[low] != word:
-                    built[low] = None
-                else:
-                    built.setdefault(low, word)
+                if not word.isalpha():
+                    continue
+                counts = built.setdefault(word.lower(), {})
+                counts[word] = counts.get(word, 0) + 1
         _corpus = built
     return _corpus
 
 
+def _published_casing(
+    casings: dict[str, int] | None, settle_conflicts: bool
+) -> str | None:
+    """The spelling a corpus word settles to, or ``None`` when unset.
+
+    A word the table publishes in one casing settles it.  A conflict is
+    settled by row count where the caller asks for it - "Air", from 51
+    table rows, beats the three "AIR" rows; "SUD" beats its one "Sud"
+    row - and an exact tie and every unsettled conflict answer ``None``
+    so the caller can keep the source's spelling.
+    """
+    if not casings:
+        return None
+    if len(casings) == 1:
+        return next(iter(casings))
+    ranked = sorted(casings, key=casings.__getitem__, reverse=True)
+    if settle_conflicts and casings[ranked[0]] > casings[ranked[1]]:
+        return ranked[0]
+    return None
+
+
 def normalise_case(name: str) -> str:
-    """Mixed-case rewrite of *name*: block-capital words get proper case.
+    """Mixed-case rewrite of *name*: tokens get their proper published case.
 
     Feeds such as tar1090 publish their desc aircraft names in block
     capitals ("BOMBARDIER Regional Jet CRJ-700").  The rewrite is
     case-only - wording, spacing and order stay exactly as supplied -
     and applies three rules token by token:
 
-    * a token that carries a digit or a hyphen is a type designator
-      ("737-800", "A320", "EMB-145EP", "BD-700") and keeps its spelling,
-    * any other fully upper-cased token of four letters or more is a
-      manufacturer or model word ("BOMBARDIER", "DREAMLINER") and gets
-      its first letter capitalized,
-    * a fully upper-cased token of three letters or fewer is the one
-      class the structural rules cannot judge: in plane-name vocabulary
-      those are mostly initialisms ("ATR", "TBM", "SRV"), but plain
-      model words ("JET") hide among them.  Short tokens therefore
-      borrow the bundled table's published spelling - "Jet", from the
-      table's own "Regional Jet" rows - while a token the table
-      publishes in caps ("ATR") or has no opinion on ("BCF", "NEO")
-      keeps the source's spelling.  A token published in two casings is
-      ambiguous and is left as supplied.  :data:`_KEEP_CAPS` sits ahead
-      of the corpus and pins the short tokens whose block-capital form
-      the manufacturer publishes itself, whatever the table says.
+    * a token whose upper-cased spelling is in :data:`_SPECIAL_FORMS`
+      renders as that table entry, whatever the source sent - the
+      manufacturers' own documented forms ("MAX", "JetRanger",
+      Airbus's lower-cased "neo"),
+    * a token that carries a digit, hyphen or any other punctuation is
+      a type designator ("737-800", "A320", "EMB-145EP", "BD-700",
+      "XLS+") and keeps its spelling - Airbus engine-option suffixes
+      are the one exception, matched before this rule, so "A320NEO"
+      and "a320neo" both render "A320neo",
+    * a fully upper-cased or fully lower-cased token borrows the
+      bundled table's published spelling where the table is
+      unambiguous - "bombardier"/"BOMBARDIER" become "Bombardier",
+      "JET" becomes "Jet", and the initialism class ("ATR", "TBM",
+      "SRV", "II") stays caps because that is how the table publishes
+      it; a token the table spells in two casings is ambiguous and
+      passes through when short (initialisms, "AIR") and is
+      capitalized when four letters or longer (ordinary words, the
+      "BELL"/"Bell" rows); an absent token falls back the same way.
 
-    Tokens that are not fully upper-cased pass through untouched, so a
-    name that arrives correctly cased is returned unchanged.
+    Tokens that are already mixed case pass through untouched, so a
+    name that arrives correctly cased ("McDonnell", "JetRanger",
+    "XLS+") is not mangled by the rewrite.
     """
-    out = []
-    for word in name.split():
-        if word.isalpha() and word.isupper():
-            if len(word) >= 4:
-                out.append(word.capitalize())
-            else:
-                cased = word if word in _KEEP_CAPS else _load_corpus().get(word.lower())
-                out.append(cased or word)
-        else:
-            out.append(word)
-    return " ".join(out)
+    return " ".join(_normalise_token(word) for word in name.split())
+
+
+def _normalise_token(word: str) -> str:
+    """The rules of :func:`normalise_case`, applied to one token.
+
+    The fixed forms and the brand suffix rule apply to uniform-cased
+    tokens only: a mixed-case token already carries its publisher's
+    casing ("Mad Max", "JetRanger") and is left alone.
+    """
+    if word.isupper() or word.islower():
+        special = _SPECIAL_FORMS.get(word.upper())
+        if special is not None:
+            return special
+
+        brand = _BRAND_SUFFIX.fullmatch(word)
+        if brand is not None:
+            suffix = brand.group(2)
+            prefix = brand.group(1).upper()
+            return f"{prefix}{word[len(prefix) : -len(suffix)]}{suffix.lower()}"
+
+    if not word.isalpha():
+        # A lower-case designator form ("dc-9", "a320") is the source's
+        # styling, not its document spelling; parenthesized qualifiers
+        # ("(turbine)") carry no digits and pass through.
+        return (
+            word.upper() if word.islower() and any(c.isdigit() for c in word) else word
+        )
+
+    casings = _load_corpus().get(word.lower())
+    if word.isupper():
+        # Conflicts settle by published-row count for the short class -
+        # "Air" outranks three "AIR" rows - and stay unset for the longer
+        # classes, where the conflicted vocabulary is ordinary words the
+        # capitalization answers anyway ("BELL"/"Bell" -> "Bell").
+        cased = _published_casing(casings, settle_conflicts=len(word) <= 3)
+        if cased is not None:
+            return cased
+        return word.capitalize() if len(word) >= 4 else word
+    if word.islower():
+        # An unsettled conflict capitalizes: lower-case words ("bell",
+        # "air") have their mixed form as the natural normal, while
+        # borrowing the table's majority could leak the caps rows
+        # ("BELL").  A word the table does not name keeps the source's
+        # spelling.
+        if casings is None:
+            return word
+        return _published_casing(casings, settle_conflicts=False) or word.capitalize()
+    return word
 
 
 def plane_text(name: str, correct_casing: bool) -> str:
