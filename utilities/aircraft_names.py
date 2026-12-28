@@ -82,6 +82,10 @@ _SPECIAL_FORMS = {
     "EADS": "EADS",
     "VTOL": "VTOL",
     "STOL": "STOL",
+    # Avro is the manufacturer's own published style (504K, Anson,
+    # Lancaster...); the table ships the marque in caps only ("AVRO
+    # 504", "AVRO Lancaster").
+    "AVRO": "Avro",
     # Camel-case model forms and the brand-styled E-Jets family, which
     # the shipped table does not publish at all; borrowed from the
     # manufacturers' own usage.

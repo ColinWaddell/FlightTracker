@@ -221,10 +221,11 @@ def test_normalise_case_review_battery():
         ("PIPER PA-28-181 ARCHER III", "Piper PA-28-181 Archer III"),
         ("BOEING 777-300ER", "Boeing 777-300ER"),
         ("EMBRAER E-JET E195-E2", "Embraer E-Jet E195-E2"),
-        # The table publishes Avro only in caps ("AVRO Vulcan"), and the
-        # table is the authority: correcting that spelling is a matter
-        # for the table generator, not for the normaliser.
-        ("BAE SYSTEMS AVRO RJ100", "BAE Systems AVRO RJ100"),
+        # Avro is the manufacturer's own published style; the table ships
+        # the marque in caps only ("AVRO 504", "AVRO Lancaster"), so the
+        # documented form is pinned ahead of the corpus, mirroring the
+        # MAX pin.
+        ("BAE SYSTEMS AVRO RJ100", "BAE Systems Avro RJ100"),
     ]
     for source, expected in cases:
         assert an.normalise_case(source) == expected, source
@@ -283,7 +284,10 @@ def test_normalise_case_is_idempotent_across_the_table():
 @pytest.mark.parametrize(
     "code, published, normalised",
     [
+        ("A504", "AVRO 504", "Avro 504"),
         ("AI10", "IKAR Ikar", "Ikar Ikar"),
+        ("ANSN", "AVRO Anson", "Avro Anson"),
+        ("AVIN", "AVRO Avian", "Avro Avian"),
         ("B06", "BELL 406", "Bell 406"),
         ("B212", "BELL 212", "Bell 212"),
         ("B214", "BELL 214B", "Bell 214B"),
@@ -307,9 +311,11 @@ def test_normalise_case_is_idempotent_across_the_table():
         ("HUCO", "BELL HueyCobra", "Bell HueyCobra"),
         ("J3", "CUB Cub", "Cub Cub"),
         ("JACE", "ACE Junior Ace", "Ace Junior Ace"),
+        ("LANC", "AVRO Lancaster", "Avro Lancaster"),
         ("P39", "BELL Airacobra", "Bell Airacobra"),
         ("P63", "BELL Kingcobra", "Bell Kingcobra"),
         ("SACE", "ACE Super Ace", "Ace Super Ace"),
+        ("TUTR", "AVRO Tutor", "Avro Tutor"),
         ("UH1", "BELL 204", "Bell 204"),
         ("UH1Y", "BELL UH-1Y", "Bell UH-1Y"),
         ("V280", "BELL Valor", "Bell Valor"),
@@ -329,9 +335,10 @@ def test_normalise_case_is_idempotent_across_the_table():
 )
 def test_normalise_case_of_the_published_rows(code, published, normalised):
     """The bundled table is the authority the rewrite borrows from, yet
-    42 of its own rows carry stray block capitals the display normalises
-    ("BELL 204" titles render "Bell 204").  Pinned row by row so a new
-    render or a refreshed table has to be reviewed, not trusted."""
+    47 of its own rows render differently - 42 stray block capitals the
+    display normalises ("BELL 204" titles render "Bell 204") plus the
+    five pinned AVRO rows.  Pinned row by row so a new render or a
+    refreshed table has to be reviewed, not trusted."""
     assert an.normalise_case(published) == normalised
     assert an.normalise_case("Mad Max Aero MAD MAX") == "Mad Max Aero Mad MAX"
 

@@ -289,8 +289,10 @@ or an unmentioned short word, renders in block caps) and capitalizing for long w
 word-anchored, not contextual ("MAD MAX" renders "Mad MAX" - accepted until a real name shows up).
 The rewrite preserves token boundaries byte for byte (regex-sub over non-space runs). Do not
 reintroduce per-type casing logic. The odd CRJ-row names surface only through the no-desc fallback
-path, and that path now normalizes too (BELL rows render Bell). 42 table rows carry stray block
-capitals ("BELL 204") the display normalizes, pinned row by row in tests.
+path, and that path now normalizes too (BELL rows render Bell). 47 table rows render differently,
+pinned row by row in tests: 42 stray block capitals ("BELL 204") plus the five AVRO rows, whose
+marque the manufacturers document as "Avro" (the `_SPECIAL_FORMS` "AVRO": "Avro" pin mirrors "MAX";
+the table ships "AVRO" in caps only).
 
 **Evidence:** `tests/test_aircraft_names.py` (normalise_case suite: review battery, input-case
 consistency, whitespace, table idempotence, the 42-row corpus tripwire), `tests/test_flight_scene.py`,
