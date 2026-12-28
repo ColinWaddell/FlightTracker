@@ -13,7 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Type designators ("737-800", "EMB-145EP") stay as supplied; short
   tokens ("ATR", "TBM", "JET") keep the bundled table's published
   spelling, which is caps for its initialisms and mixed for words like
-  "Jet"
+  "Jet", and a manufacturer's own caps spelling ("MAX") is pinned to
+  stay caps
 
 ## [2.13.4]
 

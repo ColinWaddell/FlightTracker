@@ -87,9 +87,14 @@ def test_normalise_case_borrows_short_word_spellings():
     assert an.normalise_case("CANADAIR REGIONAL JET CL-600") == (
         "Canadair Regional Jet CL-600"
     )
-    # The table publishes "Max" ("Mad Max Aero Mad Max") - not Boeing's
-    # caps marketing form, so this token loses its caps spelling.
-    assert an.normalise_case("BOEING 737 MAX 8") == "Boeing 737 Max 8"
+
+
+def test_normalise_case_pins_the_manufacturer_caps_spellings():
+    """Boeing's own documentation spells the 737 programme in caps ("737
+    MAX 8"); the pin beats the corpus, whose only "max" row is an
+    ultralight ("Mad Max")."""
+    assert an.normalise_case("BOEING 737 MAX 8") == "Boeing 737 MAX 8"
+    assert an.normalise_case("BOEING 737 MAX 8 WINGLET") == ("Boeing 737 MAX 8 Winglet")
 
 
 def test_normalise_case_leaves_initialisms_alone():

@@ -280,7 +280,8 @@ hyphens.
 (utilities/aircraft_names.py): fully upper-cased pure-alpha tokens of four letters or more get
 capitalized and designator tokens pass through; short tokens (three letters or fewer, e.g. `JET`)
 borrow the bundled table's published spelling where the table has one, so the initialism class
-(`ATR`, `TBM`, `SRV`) keeps caps and unknown short words (`BCF`, `NEO`) stay as supplied. No type
+(`ATR`, `TBM`, `SRV`) keeps caps and unknown short words (`BCF`, `NEO`) stay as supplied; the
+`_KEEP_CAPS` pin keeps manufacturers' own caps spellings (`MAX`) ahead of any corpus evidence. No type
 code, no wording change - wording stays the feed's. Do not reintroduce per-type casing logic; a desc
 the rule cannot correct renders as supplied, and `desc` outranking the type table still holds in the
 aggregator. The odd CRJ-row names now surface only through the no-desc fallback path, unchanged.

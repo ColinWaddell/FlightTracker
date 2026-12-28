@@ -69,6 +69,15 @@ def name_of(icao_type: str) -> str:
 
 _corpus: dict[str, str | None] | None = None
 
+_KEEP_CAPS = frozenset({"MAX"})
+"""Short tokens whose block-capital form is the manufacturer's own spelling.
+
+Checked before the corpus: a short caps token here stays caps however the
+bundled name table publishes the word.  The corpus evidence for "max" is
+an ultralight row ("Mad Max"), but Boeing's own documentation spells its
+737 programme in caps ("737 MAX 8", "737 MAX 9").
+"""
+
 
 def _load_corpus() -> dict[str, str | None]:
     """Lower-case token -> the bundled table's published spelling.
@@ -113,7 +122,9 @@ def normalise_case(name: str) -> str:
       table's own "Regional Jet" rows - while a token the table
       publishes in caps ("ATR") or has no opinion on ("BCF", "NEO")
       keeps the source's spelling.  A token published in two casings is
-      ambiguous and is left as supplied.
+      ambiguous and is left as supplied.  :data:`_KEEP_CAPS` sits ahead
+      of the corpus and pins the short tokens whose block-capital form
+      the manufacturer publishes itself, whatever the table says.
 
     Tokens that are not fully upper-cased pass through untouched, so a
     name that arrives correctly cased is returned unchanged.
@@ -124,7 +135,8 @@ def normalise_case(name: str) -> str:
             if len(word) >= 4:
                 out.append(word.capitalize())
             else:
-                out.append(_load_corpus().get(word.lower()) or word)
+                cased = word if word in _KEEP_CAPS else _load_corpus().get(word.lower())
+                out.append(cased or word)
         else:
             out.append(word)
     return " ".join(out)
