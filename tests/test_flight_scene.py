@@ -1251,12 +1251,12 @@ class TestBuildSpans:
         cfg.details_correct_casing = True
         spans = scene.build_spans(cfg)
         assert len(spans) == 1
-        # A name the table has no type for keeps the supplied spelling.
+        # Already mixed case: the spelling passes through unchanged.
         assert spans[0].text == "Boeing 787"
         # Correct casing changes the casing only, not the font.
         assert spans[0].font is fonts.small
 
-    def test_mode_0_corrects_case_from_type_table(self):
+    def test_mode_0_corrects_block_capital_name(self):
         from setup import fonts
 
         scene = self._make_scene([Flight(plane="BOEING 737-800", icao_type="B738")])
@@ -1267,13 +1267,14 @@ class TestBuildSpans:
         assert spans[0].text == "Boeing 737-800"
         assert spans[0].font is fonts.small
 
-    def test_mode_0_mixed_case_leaves_unmatched_spelling_alone(self):
+    def test_mode_0_mixed_case_leaves_short_initialisms_alone(self):
         scene = self._make_scene([Flight(plane="BOEING 737-800 BCF", icao_type="B738")])
         cfg = MagicMock()
         cfg.details = 0
         cfg.details_correct_casing = True
         spans = scene.build_spans(cfg)
-        # Known words re-case; the cargo suffix stays exactly as supplied.
+        # Caps words re-case; the three-letter status code stays exactly
+        # as supplied.
         assert spans[0].text == "Boeing 737-800 BCF"
 
     def test_mode_1_returns_telemetry_spans(self):

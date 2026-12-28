@@ -262,3 +262,41 @@ serialisation), `routes.py::_cacheable`, `web/app.py::_summarise_sources`;
 28 tests in `tests/test_lookup_provenance.py`, suite 1775 green. Live
 check: the running local server's own pipeline wrote `sources` into both
 cache kinds during simulated polls.
+### Display casing is a structural title-caser, not table-borrowed
+
+**Context:** #187: a tar1090 desc of `BOMBARDIER Regional Jet CRJ-700` rendered in all caps with
+"Correct Casing" on. The old `normalise_case` borrowed casing word-by-word from the type row that
+`name_of` answers, and CRJ7's row ("Canadair Challenger 870") shares no word with the desc, so every
+word passed through.
+
+**Finding:** The bundled name table's vocabulary shows what a safe rule can assume: ~90 distinct
+three-letter all-caps tokens, essentially all initialisms (`ATR`, `IAI`, `LET`, `TBM`, `SRV`,
+`VLA`...), while ordinary model words published in caps (`BELL`, `WACO`, `RANS`) are conventional
+all-caps maker spellings at four letters and up. Manufacturer/model words needing de-casing
+(`BOEING`, `DREAMLINER`) are always four letters or more, and designator tokens carry digits or
+hyphens.
+
+**Action:** Details-bar plane text renders through `plane_text` -> `normalise_case`
+(utilities/aircraft_names.py). Rules per token: fixed manufacturer forms (`MAX`, `EADS`, `VTOL`,
+`STOL`, the camel `JetRanger`/`LongRanger`/`E-Jets` the table does not publish, Airbus's
+lower-cased `NEO`/`CEO`) sit in `_SPECIAL_FORMS` and `_BRAND_SUFFIX` and apply to uniformly-cased
+tokens (mixed-case tokens pass through; the brand rule is casing-agnostic); designator tokens (any
+punctuation or digits, minus the brand rule) pass through, lower-case forms ("dc-9") re-styled to
+their caps document spelling; uniformly-cased alpha tokens normalise from their upper-cased key -
+the same word renders the same answer from either case - borrowing the bundled table's published
+spelling, conflicts settled by published-row count for short words (strict majority; an exact tie,
+or an unmentioned short word, renders in block caps) and capitalizing for long words. The pins are
+word-anchored, not contextual ("MAD MAX" renders "Mad MAX" - accepted until a real name shows up).
+The rewrite preserves token boundaries byte for byte (regex-sub over non-space runs). Do not
+reintroduce per-type casing logic. The odd CRJ-row names surface only through the no-desc fallback
+path, and that path now normalizes too (BELL rows render Bell). 47 table rows render differently,
+pinned row by row in tests: 42 stray block capitals ("BELL 204") plus the five AVRO rows, whose
+marque the manufacturers document as "Avro" (the `_SPECIAL_FORMS` "AVRO": "Avro" pin mirrors "MAX";
+the table ships "AVRO" in caps only).
+
+**Evidence:** `tests/test_aircraft_names.py` (normalise_case suite: review battery, input-case
+consistency, whitespace, table idempotence, the 42-row corpus tripwire), `tests/test_flight_scene.py`,
+`tests/test_custom_details.py`, commits 97e4cc2, 860e592, 0485e8a, 9e01d5c and the merge fix-up.
+Corpus survey: the 2,648-row table normalizes 42 stray-caps row titles ("BELL" -> "Bell") and leaves
+2,606 stable; all-caps-published makers ("AVRO", "CASA") deliberately stay as published - their
+casing is a table-generator matter.
