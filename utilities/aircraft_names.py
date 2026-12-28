@@ -24,10 +24,13 @@ prefill's table name on every poll.  Because the prefill also feeds
 ``want_plane``, a locally-named record no longer triggers providers whose
 job is to spend calls turning a type code into the plane text.
 
-Display casing is independent of the table: the details bar renders the
-plane name through :func:`plane_text`, which title-cases fully upper-cased
-source names (:func:`title_case`) or restores the historical all-caps
-look, so wording stays the feed's and the table never gates the render.
+Display casing is mostly independent of the table: the details bar renders
+the plane name through :func:`plane_text`, which title-cases fully
+upper-cased source names (:func:`normalise_case`) or restores the
+historical all-caps look, keeping the feed's wording.  The one table
+consult left is the published spelling of short tokens ("JET" -> "Jet"),
+which is exactly the evidence the structural rules cannot decide for
+themselves.
 """
 
 from __future__ import annotations
@@ -64,32 +67,64 @@ def name_of(icao_type: str) -> str:
     return _load_table().get(icao_type.strip().upper(), "")
 
 
-def title_case(name: str) -> str:
-    """Mixed-case render of *name*: fully upper-cased words get title case.
+_corpus: dict[str, str | None] | None = None
+
+
+def _load_corpus() -> dict[str, str | None]:
+    """Lower-case token -> the bundled table's published spelling.
+
+    Built once from every name in the type table; a token published in
+    two casings answers ``None``.  Consulted only for short all-caps
+    tokens, where the structural rules alone cannot tell "Jet" from
+    "ATR".
+    """
+    global _corpus
+    if _corpus is None:
+        built: dict[str, str | None] = {}
+        for name in _load_table().values():
+            for word in name.split():
+                low = word.lower()
+                if low in built and built[low] != word:
+                    built[low] = None
+                else:
+                    built.setdefault(low, word)
+        _corpus = built
+    return _corpus
+
+
+def normalise_case(name: str) -> str:
+    """Mixed-case rewrite of *name*: block-capital words get proper case.
 
     Feeds such as tar1090 publish their desc aircraft names in block
-    capitals ("BOMBARDIER Regional Jet CRJ-700").  The correction is
-    purely structural, with no table consulted, and only ever touches
-    casing - wording, spacing and order stay exactly as supplied:
+    capitals ("BOMBARDIER Regional Jet CRJ-700").  The rewrite is
+    case-only - wording, spacing and order stay exactly as supplied -
+    and applies three rules token by token:
 
     * a token that carries a digit or a hyphen is a type designator
       ("737-800", "A320", "EMB-145EP", "BD-700") and keeps its spelling,
-    * a fully upper-cased token of three letters or fewer keeps it too -
-      in plane-name vocabulary those are initialisms ("ATR", "MAX",
-      "BCF", "SRV", "II"), not words caught out by a caps source,
-    * every other fully upper-cased token is a manufacturer or model
-      word ("BOMBARDIER", "DREAMLINER") and gets its first letter
-      capitalized.
+    * any other fully upper-cased token of four letters or more is a
+      manufacturer or model word ("BOMBARDIER", "DREAMLINER") and gets
+      its first letter capitalized,
+    * a fully upper-cased token of three letters or fewer is the one
+      class the structural rules cannot judge: in plane-name vocabulary
+      those are mostly initialisms ("ATR", "TBM", "SRV"), but plain
+      model words ("JET") hide among them.  Short tokens therefore
+      borrow the bundled table's published spelling - "Jet", from the
+      table's own "Regional Jet" rows - while a token the table
+      publishes in caps ("ATR") or has no opinion on ("BCF", "NEO")
+      keeps the source's spelling.  A token published in two casings is
+      ambiguous and is left as supplied.
 
     Tokens that are not fully upper-cased pass through untouched, so a
     name that arrives correctly cased is returned unchanged.
     """
     out = []
     for word in name.split():
-        if any(ch.isdigit() or ch == "-" for ch in word):
-            out.append(word)
-        elif word.isalpha() and word.isupper() and len(word) >= 4:
-            out.append(word.capitalize())
+        if word.isalpha() and word.isupper():
+            if len(word) >= 4:
+                out.append(word.capitalize())
+            else:
+                out.append(_load_corpus().get(word.lower()) or word)
         else:
             out.append(word)
     return " ".join(out)
@@ -101,7 +136,7 @@ def plane_text(name: str, correct_casing: bool) -> str:
     With the "correct casing" setting off the name is upper-cased to
     match FlightTracker's historical all-caps look; with it on, a
     block-capital source name is rendered in mixed case by
-    :func:`title_case`, and a name that is already mixed case passes
+    :func:`normalise_case`, and a name that is already mixed case passes
     through unchanged.
     """
-    return title_case(name) if correct_casing else name.upper()
+    return normalise_case(name) if correct_casing else name.upper()

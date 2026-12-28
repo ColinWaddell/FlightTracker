@@ -8,8 +8,10 @@ from utilities import aircraft_names as an
 @pytest.fixture(autouse=True)
 def _reset_table_cache():
     an._table = None
+    an._corpus = None
     yield
     an._table = None
+    an._corpus = None
 
 
 def test_name_of_resolves_a_designator():
@@ -67,52 +69,82 @@ def test_missing_asset_degrades_to_empty(monkeypatch, tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# title_case - the display layer's case correction
+# normalise_case - the display layer's case correction
 # ---------------------------------------------------------------------------
 
 
-def test_title_case_de_cases_the_caps_manufacturer():
+def test_normalise_case_de_cases_the_caps_manufacturer():
     """#187: tar1090's desc names its manufacturer in block capitals."""
-    assert an.title_case("BOMBARDIER Regional Jet CRJ-700") == (
+    assert an.normalise_case("BOMBARDIER Regional Jet CRJ-700") == (
         "Bombardier Regional Jet CRJ-700"
     )
-    assert an.title_case("BOEING 737-800") == "Boeing 737-800"
+    assert an.normalise_case("BOEING 737-800") == "Boeing 737-800"
 
 
-def test_title_case_leaves_initialisms_alone():
-    """Three-letter tokens are initialisms in plane-name vocabulary; their
-    all-caps form is the published spelling, never a caps-style word."""
-    assert an.title_case("ATR 42-500") == "ATR 42-500"
-    assert an.title_case("BOEING 737 MAX 8") == "Boeing 737 MAX 8"
-    assert an.title_case("BOEING 737-800 BCF") == "Boeing 737-800 BCF"
-    assert an.title_case("Cirrus SRV") == "Cirrus SRV"
-    assert an.title_case("Cessna 402 II") == "Cessna 402 II"
+def test_normalise_case_borrows_short_word_spellings():
+    """Short caps tokens borrow the bundled table's published spelling, the
+    only evidence that reads "JET" as a word and "ATR" as an initialism."""
+    assert an.normalise_case("CANADAIR REGIONAL JET CL-600") == (
+        "Canadair Regional Jet CL-600"
+    )
+    # The table publishes "Max" ("Mad Max Aero Mad Max") - not Boeing's
+    # caps marketing form, so this token loses its caps spelling.
+    assert an.normalise_case("BOEING 737 MAX 8") == "Boeing 737 Max 8"
 
 
-def test_title_case_leaves_designators_alone():
+def test_normalise_case_leaves_initialisms_alone():
+    """The table publishes its own initialisms in caps, so they stay caps."""
+    assert an.normalise_case("ATR 42-500") == "ATR 42-500"
+    assert an.normalise_case("Cirrus SRV") == "Cirrus SRV"
+    assert an.normalise_case("Cessna Citation XLS") == "Cessna Citation XLS"
+    # Tokens the table has no opinion on pass through as supplied.
+    assert an.normalise_case("BOEING 737-800 BCF") == "Boeing 737-800 BCF"
+    assert an.normalise_case("AIRBUS A320 NEO") == "Airbus A320 NEO"
+    assert an.normalise_case("Cessna 402 II") == "Cessna 402 II"
+
+
+def test_normalise_case_leaves_designators_alone():
     """Tokens that carry digits or hyphens are type designators."""
-    assert an.title_case("ILYUSHIN IL-96") == "Ilyushin IL-96"
-    assert an.title_case("EMBRAER EMB-145EP") == "Embraer EMB-145EP"
-    assert an.title_case("AIRBUS A400M ATLAS") == "Airbus A400M Atlas"
-    assert an.title_case("G650/G700 FLEET") == "G650/G700 Fleet"
+    assert an.normalise_case("ILYUSHIN IL-96") == "Ilyushin IL-96"
+    assert an.normalise_case("EMBRAER EMB-145EP") == "Embraer EMB-145EP"
+    assert an.normalise_case("AIRBUS A400M ATLAS") == "Airbus A400M Atlas"
+    assert an.normalise_case("G650/G700 FLEET") == "G650/G700 Fleet"
 
 
-def test_title_case_works_without_a_table_row():
-    """The correction is local: no type designator is consulted."""
-    assert an.title_case("CESSNA 172 SKYHAWK") == "Cessna 172 Skyhawk"
+def test_normalise_case_conflicting_short_word_keeps_the_source(monkeypatch):
+    """A table publishing one short token in two casings is ambiguous, and
+    the source's spelling survives."""
+    monkeypatch.setattr(an, "_table", {"ZQ1": "Foo AIR Air"})
+    an._corpus = None
+    assert an.normalise_case("Foo AIR") == "Foo AIR"
 
 
-def test_title_case_is_a_case_only_rewrite():
+def test_normalise_case_works_without_a_relevant_table_row():
+    """Long caps words correct locally; the corpus rides along unused."""
+    assert an.normalise_case("CESSNA 172 SKYHAWK") == "Cessna 172 Skyhawk"
+
+
+def test_normalise_case_is_a_case_only_rewrite():
     """The answer touches casing only: tokens, spacing and order stay."""
     source = "BOMBARDIER BD-700 Global 6000/6500"
-    result = an.title_case(source)
+    result = an.normalise_case(source)
     assert result == "Bombardier BD-700 Global 6000/6500"
     assert result.lower() == source.lower()
 
 
-def test_title_case_mixed_input_passes_through():
-    assert an.title_case("Boeing 787-9") == "Boeing 787-9"
-    assert an.title_case("") == ""
+def test_normalise_case_mixed_input_passes_through():
+    assert an.normalise_case("Boeing 787-9") == "Boeing 787-9"
+    assert an.normalise_case("") == ""
+
+
+def test_normalise_case_degrades_when_the_table_is_missing(monkeypatch, tmp_path):
+    """The corpus degrades with the table: correction falls back to pass-through."""
+    monkeypatch.setattr(an, "_TABLE_PATH", tmp_path / "missing.json")
+    an._table = None
+    an._corpus = None
+    # Long caps words still correct structurally; short caps words keep
+    # the source's spelling with no corpus to borrow from.
+    assert an.normalise_case("BOEING 737 JET") == "Boeing 737 JET"
 
 
 # ---------------------------------------------------------------------------

@@ -276,12 +276,14 @@ all-caps maker spellings at four letters and up. Manufacturer/model words needin
 (`BOEING`, `DREAMLINER`) are always four letters or more, and designator tokens carry digits or
 hyphens.
 
-**Action:** Details-bar plane text renders through `plane_text` -> `title_case`
-(utilities/aircraft_names.py): only fully upper-cased pure-alpha tokens of four letters or more get
-capitalized; designator and short-initialism tokens pass through. No type code, no table lookup, no
-wording change - wording stays the feed's. Do not reintroduce per-type casing logic; a desc the rule
-cannot correct renders as supplied, and `desc` outranking the type table still holds in the
+**Action:** Details-bar plane text renders through `plane_text` -> `normalise_case`
+(utilities/aircraft_names.py): fully upper-cased pure-alpha tokens of four letters or more get
+capitalized and designator tokens pass through; short tokens (three letters or fewer, e.g. `JET`)
+borrow the bundled table's published spelling where the table has one, so the initialism class
+(`ATR`, `TBM`, `SRV`) keeps caps and unknown short words (`BCF`, `NEO`) stay as supplied. No type
+code, no wording change - wording stays the feed's. Do not reintroduce per-type casing logic; a desc
+the rule cannot correct renders as supplied, and `desc` outranking the type table still holds in the
 aggregator. The odd CRJ-row names now surface only through the no-desc fallback path, unchanged.
 
-**Evidence:** `tests/test_aircraft_names.py` (title_case suite), `tests/test_flight_scene.py`,
-`tests/test_custom_details.py`, commit 97e4cc2.
+**Evidence:** `tests/test_aircraft_names.py` (normalise_case suite), `tests/test_flight_scene.py`,
+`tests/test_custom_details.py`, commits 97e4cc2 and follow-up.

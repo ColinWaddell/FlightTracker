@@ -10,8 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   at render time, so "BOEING 737-800" and "BOMBARDIER Regional Jet
   CRJ-700" display as "Boeing 737-800" and "Bombardier Regional Jet
   CRJ-700" whatever wording the bundled name table carries for the type.
-  Acronyms kept: type designators ("737-800", "EMB-145EP") and
-  three-letter initialisms ("ATR", "MAX", "BCF") stay as supplied
+  Type designators ("737-800", "EMB-145EP") stay as supplied; short
+  tokens ("ATR", "TBM", "JET") keep the bundled table's published
+  spelling, which is caps for its initialisms and mixed for words like
+  "Jet"
 
 ## [2.13.4]
 
