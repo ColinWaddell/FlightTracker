@@ -67,74 +67,68 @@ def test_missing_asset_degrades_to_empty(monkeypatch, tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# normalise_case - the display layer's case correction
+# title_case - the display layer's case correction
 # ---------------------------------------------------------------------------
 
 
-def test_normalise_case_matches_the_reporter_flight():
-    """#176: tar1090's desc agrees with the table apart from case."""
-    assert an.normalise_case("BOEING 737-800", "B738") == "Boeing 737-800"
-
-
-def test_normalise_case_recases_only_shared_words():
-    """Model detail the table does not carry keeps its supplied casing."""
-    assert an.normalise_case("CESSNA 750 Citation 10", "C750") == (
-        "Cessna 750 Citation 10"
+def test_title_case_de_cases_the_caps_manufacturer():
+    """#187: tar1090's desc names its manufacturer in block capitals."""
+    assert an.title_case("BOMBARDIER Regional Jet CRJ-700") == (
+        "Bombardier Regional Jet CRJ-700"
     )
-    assert an.normalise_case("BOEING 737-800 BCF", "B738") == "Boeing 737-800 BCF"
-    assert an.normalise_case("BOEING 737 MAX 8", "B38M") == "Boeing 737 MAX 8"
+    assert an.title_case("BOEING 737-800") == "Boeing 737-800"
 
 
-def test_normalise_case_never_rewrites_contents():
-    """The answer is a case-only rewrite: tokens, spacing and order stay."""
+def test_title_case_leaves_initialisms_alone():
+    """Three-letter tokens are initialisms in plane-name vocabulary; their
+    all-caps form is the published spelling, never a caps-style word."""
+    assert an.title_case("ATR 42-500") == "ATR 42-500"
+    assert an.title_case("BOEING 737 MAX 8") == "Boeing 737 MAX 8"
+    assert an.title_case("BOEING 737-800 BCF") == "Boeing 737-800 BCF"
+    assert an.title_case("Cirrus SRV") == "Cirrus SRV"
+    assert an.title_case("Cessna 402 II") == "Cessna 402 II"
+
+
+def test_title_case_leaves_designators_alone():
+    """Tokens that carry digits or hyphens are type designators."""
+    assert an.title_case("ILYUSHIN IL-96") == "Ilyushin IL-96"
+    assert an.title_case("EMBRAER EMB-145EP") == "Embraer EMB-145EP"
+    assert an.title_case("AIRBUS A400M ATLAS") == "Airbus A400M Atlas"
+    assert an.title_case("G650/G700 FLEET") == "G650/G700 Fleet"
+
+
+def test_title_case_works_without_a_table_row():
+    """The correction is local: no type designator is consulted."""
+    assert an.title_case("CESSNA 172 SKYHAWK") == "Cessna 172 Skyhawk"
+
+
+def test_title_case_is_a_case_only_rewrite():
+    """The answer touches casing only: tokens, spacing and order stay."""
     source = "BOMBARDIER BD-700 Global 6000/6500"
-    result = an.normalise_case(source, "GLEX")
+    result = an.title_case(source)
     assert result == "Bombardier BD-700 Global 6000/6500"
     assert result.lower() == source.lower()
-    # ... and its casing still borrows the manufacturer word from the table.
-    assert an.normalise_case("BOMBARDIER BD-700", "GLEX") == "Bombardier BD-700"
 
 
-def test_normalise_case_unknown_type_returns_the_source():
-    """No table title to borrow from - the string passes through."""
-    assert an.normalise_case("CESSNA 172 SKYHAWK", "ZZZZ") == "CESSNA 172 SKYHAWK"
-    assert an.normalise_case("CESSNA 172 SKYHAWK", "") == "CESSNA 172 SKYHAWK"
+def test_title_case_mixed_input_passes_through():
+    assert an.title_case("Boeing 787-9") == "Boeing 787-9"
+    assert an.title_case("") == ""
 
 
-def test_normalise_case_blank_name_returns_blank():
-    assert an.normalise_case("", "B738") == ""
+# ---------------------------------------------------------------------------
+# plane_text - the details bar's render policy
+# ---------------------------------------------------------------------------
 
 
-def test_normalise_case_title_words_never_leak_into_the_source():
-    """The answer borrows casing, never wording: a token of the title that
-    has no counterpart in the source cannot appear in the answer."""
-    # GLEX's table name ("Bombardier Sentinel") shares nothing with this
-    # desc apart from the manufacturer word, so "Sentinel" must not leak.
-    result = an.normalise_case("BOMBARDIER BD-700", "GLEX")
-    assert result == "Bombardier BD-700"
-    assert "Sentinel" not in result
+def test_plane_text_upper_cases_with_the_legacy_look():
+    assert an.plane_text("Boeing 787-9", False) == "BOEING 787-9"
 
 
-def test_normalise_case_conflicting_casings_keep_the_source_spelling(monkeypatch):
-    """A title carrying one token in two casings borrows nothing: the
-    source's spelling survives for that token."""
-    monkeypatch.setattr(
-        an,
-        "_table",
-        {
-            "ZQ1": "Foo AIR Air Two",  # the token twice, cased differently
-            "ZQ2": "Foo AIR Two",  # the same token, unambiguous
-        },
+def test_plane_text_title_cases_with_correct_casing():
+    assert an.plane_text("BOMBARDIER Regional Jet CRJ-700", True) == (
+        "Bombardier Regional Jet CRJ-700"
     )
-    # The conflicted token never re-cases...
-    assert an.normalise_case("BAR AIR Two", "ZQ1") == "BAR AIR Two"
-    # ...while its unambiguous twin still does, in an otherwise-equal name.
-    assert an.normalise_case("BAR AIR TWO", "ZQ2") == "BAR AIR Two"
-
-
-def test_normalise_case_tokens_with_punctuation():
-    """Compound tokens compare whole: '6000/6500' is one token."""
-    assert an.normalise_case("G650/G700 FLEET", "GLF6") == "G650/G700 FLEET"
+    assert an.plane_text("Boeing 787-9", True) == "Boeing 787-9"
 
 
 def test_corrupt_asset_degrades_to_empty(monkeypatch, tmp_path):

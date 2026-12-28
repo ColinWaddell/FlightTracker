@@ -4,6 +4,15 @@ All notable changes to FlightTracker are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- The "Correct Casing" option now rewrites block-capital aircraft names
+  at render time, so "BOEING 737-800" and "BOMBARDIER Regional Jet
+  CRJ-700" display as "Boeing 737-800" and "Bombardier Regional Jet
+  CRJ-700" whatever wording the bundled name table carries for the type.
+  Acronyms kept: type designators ("737-800", "EMB-145EP") and
+  three-letter initialisms ("ATR", "MAX", "BCF") stay as supplied
+
 ## [2.13.4]
 
 - Cached look-ups record which data source supplied each part of the

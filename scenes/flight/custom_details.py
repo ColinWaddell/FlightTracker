@@ -55,7 +55,7 @@ from setup.themes import (
     THEME_PLANE_TLM,
     THEME_PLANE_TLM_UNITS,
 )
-from utilities.aircraft_names import normalise_case
+from utilities.aircraft_names import plane_text
 from utilities.display_format import format_number
 
 if TYPE_CHECKING:
@@ -814,15 +814,15 @@ def _build_field_spans(token: FieldToken, flight: Flight, cfg: Config) -> Spans:
         if not text:
             return []
         colour = _resolve_colour(token.colour, THEME_PLANE)
-        # Plane model and its ICAO type designator are uppercased to match
-        # the historical look, unless the "correct casing" setting shows a
-        # mixed-case render.  The designator is itself a document spelling
-        # and passes through; the model name re-cases against the bundled
-        # type table where the type is known - the wording never changes.
-        if token.field in ("plane", "icao_type") and not cfg.details_correct_casing:
+        # Plane model renders through the shared casing policy - upper-cased
+        # to match the historical look unless the "correct casing" setting
+        # shows a mixed-case render.  The designator is an upper-case
+        # document spelling; it upper-cases with the legacy look and passes
+        # through with the setting on.
+        if token.field == "plane":
+            text = plane_text(text, cfg.details_correct_casing)
+        elif token.field == "icao_type" and not cfg.details_correct_casing:
             text = text.upper()
-        elif token.field == "plane":
-            text = normalise_case(text, flight.icao_type)
         return [Span(colour, fonts.small, text)]
 
     # Telemetry fields - value + optional unit suffix.

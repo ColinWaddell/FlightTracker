@@ -23,6 +23,11 @@ and a cached airframe entry that stored a blank plane loses to the
 prefill's table name on every poll.  Because the prefill also feeds
 ``want_plane``, a locally-named record no longer triggers providers whose
 job is to spend calls turning a type code into the plane text.
+
+Display casing is independent of the table: the details bar renders the
+plane name through :func:`plane_text`, which title-cases fully upper-cased
+source names (:func:`title_case`) or restores the historical all-caps
+look, so wording stays the feed's and the table never gates the render.
 """
 
 from __future__ import annotations
@@ -59,36 +64,44 @@ def name_of(icao_type: str) -> str:
     return _load_table().get(icao_type.strip().upper(), "")
 
 
-def normalise_case(name: str, icao_type: str) -> str:
-    """Re-case *name* word-by-word against the table's *icao_type* title.
+def title_case(name: str) -> str:
+    """Mixed-case render of *name*: fully upper-cased words get title case.
 
     Feeds such as tar1090 publish their desc aircraft names in block
-    capitals ("BOEING 737-800") while the bundled table carries the
-    published spelling ("Boeing 737-800").  Where the two agree apart
-    from case, the display layer borrows the casing from the table so a
-    mixed-case render reads properly without trusting the source.
+    capitals ("BOMBARDIER Regional Jet CRJ-700").  The correction is
+    purely structural, with no table consulted, and only ever touches
+    casing - wording, spacing and order stay exactly as supplied:
 
-    Word tokens that appear in both strings are swapped for the title's
-    spelling; every other token - model detail the table does not carry,
-    designators, suffixes - passes through untouched.  The answer is
-    always a case-only rewrite of *name*: the wording itself never
-    changes, so a desc the table cannot match (or a type with no table
-    entry) comes back exactly as supplied.
+    * a token that carries a digit or a hyphen is a type designator
+      ("737-800", "A320", "EMB-145EP", "BD-700") and keeps its spelling,
+    * a fully upper-cased token of three letters or fewer keeps it too -
+      in plane-name vocabulary those are initialisms ("ATR", "MAX",
+      "BCF", "SRV", "II"), not words caught out by a caps source,
+    * every other fully upper-cased token is a manufacturer or model
+      word ("BOMBARDIER", "DREAMLINER") and gets its first letter
+      capitalized.
 
-    Tokens whose title casing conflicts between table rows keep the
-    source's spelling, leaving rare oddities inert.
+    Tokens that are not fully upper-cased pass through untouched, so a
+    name that arrives correctly cased is returned unchanged.
     """
-    title = name_of(icao_type)
-    if not name or not title:
-        return name
-
-    cased: dict[str, str | None] = {}
-    for word in title.split():
-        low = word.lower()
-        if low in cased:
-            if cased[low] != word:
-                cased[low] = None
+    out = []
+    for word in name.split():
+        if any(ch.isdigit() or ch == "-" for ch in word):
+            out.append(word)
+        elif word.isalpha() and word.isupper() and len(word) >= 4:
+            out.append(word.capitalize())
         else:
-            cased[low] = word
+            out.append(word)
+    return " ".join(out)
 
-    return " ".join(cased.get(word.lower()) or word for word in name.split())
+
+def plane_text(name: str, correct_casing: bool) -> str:
+    """Render the plane name for the details bar.
+
+    With the "correct casing" setting off the name is upper-cased to
+    match FlightTracker's historical all-caps look; with it on, a
+    block-capital source name is rendered in mixed case by
+    :func:`title_case`, and a name that is already mixed case passes
+    through unchanged.
+    """
+    return title_case(name) if correct_casing else name.upper()

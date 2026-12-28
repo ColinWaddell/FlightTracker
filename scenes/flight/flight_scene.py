@@ -39,7 +39,7 @@ from setup.themes import (
     THEME_PLANE_TLM_UNITS,
     THEME_SQUAWK_EMERGENCY,
 )
-from utilities.aircraft_names import normalise_case
+from utilities.aircraft_names import plane_text
 from utilities.display_format import format_number
 from utilities.flight import EMERGENCY_SQUAWKS, TELEMETRY_FIELDS
 
@@ -412,17 +412,18 @@ class FlightScene:
 
     def model_spans(self, cfg) -> Spans:
         flight = self.flights[self.flight_index]
-        # Lower-case glyphs come from the bundled type table where the type
-        # is known (tar1090's desc is published in block capitals); the
-        # wording always stays the source's.  Upper-cased by default to
-        # match the historical look; the "correct casing" setting keeps the
-        # mixed-case render.  Either way the row draws in the small font -
-        # the letters the telemetry row and custom templates use, so every
-        # mode of the details bar renders at the same size.
-        text = normalise_case(flight.plane, flight.icao_type)
-        if not cfg.details_correct_casing:
-            text = text.upper()
-        return [Span(TC(THEME_PLANE), fonts.small, text)]
+        # Upper-cased by default to match the historical look; the "correct
+        # casing" setting shows a mixed-case render instead.  Either way the
+        # row draws in the small font - the letters the telemetry row and
+        # custom templates use, so every mode of the details bar renders at
+        # the same size.
+        return [
+            Span(
+                TC(THEME_PLANE),
+                fonts.small,
+                plane_text(flight.plane, cfg.details_correct_casing),
+            )
+        ]
 
     def telemetry_spans(self, cfg) -> Spans:
         flight = self.flights[self.flight_index]

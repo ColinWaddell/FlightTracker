@@ -285,7 +285,7 @@ class TestBuildCustomSpans:
         cfg = make_cfg(details_correct_casing=True)
         spans = build_custom_spans("{plane}", flight, cfg)
         assert len(spans) == 1
-        # No type designator: the supplied spelling passes through.
+        # Already mixed case: the supplied spelling passes through.
         assert spans[0].text == "Boeing 787-9"
 
     def test_text_and_symbols_use_the_small_fonts(self):
@@ -320,8 +320,8 @@ class TestBuildCustomSpans:
         assert [s.font for s in upper] == [s.font for s in mixed]
         assert all(s.font in (fonts.small, fonts.small_symbols) for s in upper)
 
-    def test_correct_casing_recases_plane_from_the_type_table(self):
-        """The model name re-cases against the table; its wording stays."""
+    def test_correct_casing_title_cases_the_plane_name(self):
+        """The model name title-cases the block-capital source spelling."""
         # Matches this module's fixture model, upper-cased like a tar1090 desc.
         flight = make_flight(plane="BOEING 787-9 DREAMLINER", icao_type="B789")
         cfg = make_cfg(details_correct_casing=True)
