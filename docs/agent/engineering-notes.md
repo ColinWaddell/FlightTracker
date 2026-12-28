@@ -262,3 +262,26 @@ serialisation), `routes.py::_cacheable`, `web/app.py::_summarise_sources`;
 28 tests in `tests/test_lookup_provenance.py`, suite 1775 green. Live
 check: the running local server's own pipeline wrote `sources` into both
 cache kinds during simulated polls.
+### Display casing is a structural title-caser, not table-borrowed
+
+**Context:** #187: a tar1090 desc of `BOMBARDIER Regional Jet CRJ-700` rendered in all caps with
+"Correct Casing" on. The old `normalise_case` borrowed casing word-by-word from the type row that
+`name_of` answers, and CRJ7's row ("Canadair Challenger 870") shares no word with the desc, so every
+word passed through.
+
+**Finding:** The bundled name table's vocabulary shows what a safe rule can assume: ~90 distinct
+three-letter all-caps tokens, essentially all initialisms (`ATR`, `IAI`, `LET`, `TBM`, `SRV`,
+`VLA`...), while ordinary model words published in caps (`BELL`, `WACO`, `RANS`) are conventional
+all-caps maker spellings at four letters and up. Manufacturer/model words needing de-casing
+(`BOEING`, `DREAMLINER`) are always four letters or more, and designator tokens carry digits or
+hyphens.
+
+**Action:** Details-bar plane text renders through `plane_text` -> `title_case`
+(utilities/aircraft_names.py): only fully upper-cased pure-alpha tokens of four letters or more get
+capitalized; designator and short-initialism tokens pass through. No type code, no table lookup, no
+wording change - wording stays the feed's. Do not reintroduce per-type casing logic; a desc the rule
+cannot correct renders as supplied, and `desc` outranking the type table still holds in the
+aggregator. The odd CRJ-row names now surface only through the no-desc fallback path, unchanged.
+
+**Evidence:** `tests/test_aircraft_names.py` (title_case suite), `tests/test_flight_scene.py`,
+`tests/test_custom_details.py`, commit 97e4cc2.
