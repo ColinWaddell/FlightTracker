@@ -4,6 +4,12 @@ All notable changes to FlightTracker are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- The boot screen's TLE test now fetches a real element set rather
+  than probing the network connection, so a CelesTrak problem that
+  used to keep reading "TLE: OK" reads "TLE: FAIL"
+
 ## [2.13.4]
 
 - Cached look-ups record which data source supplied each part of the

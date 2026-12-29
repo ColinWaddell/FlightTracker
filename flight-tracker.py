@@ -53,15 +53,11 @@ def _check_data_source(cfg: Config) -> bool:
         return False
 
 
-def _check_celestrack() -> bool:
-    """Return True if the configured TLE source is reachable."""
-    import requests
+def _check_celestrack(cfg: Config) -> bool:
+    """Return True if a valid TLE can be fetched from CelesTrak."""
+    from utilities.tle_manager import check_celestrak
 
-    try:
-        requests.get("https://celestrak.org/NORAD/elements/gp.php", timeout=5)
-        return True
-    except Exception:
-        return False
+    return check_celestrak(cfg.satellite_norad_ids)
 
 
 def _check_routing_reachable(cfg: Config) -> bool:
@@ -89,7 +85,7 @@ def _render_celestrack_test(panel, canvas, cfg: Config, y):
         result_text = "OFF"
         result_colour = ORANGE
     else:
-        working = _check_celestrack()
+        working = _check_celestrack(cfg)
         result_text = "OK" if working else "FAIL"
         result_colour = GREEN if working else RED
 

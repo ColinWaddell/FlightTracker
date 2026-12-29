@@ -139,3 +139,42 @@ class TestFailedRefreshHoldoff:
         # treats that as no-data, and get() callers unblock either way.
         assert mgr.ready.is_set()
         assert mgr.tles == []
+
+
+class TestCheckCelestrak:
+    """The boot screen's TLE test must fail when the fetch fails.
+
+    It used to probe the bare CelesTrak endpoint with a client that
+    never raises on an HTTP error, so the boot screen read "TLE: OK"
+    even while every real fetch was being refused (issue #186).
+    """
+
+    def test_first_configured_satellite_is_probed(self, monkeypatch):
+        probed: list[int] = []
+
+        def _fetch(norad_id):
+            probed.append(norad_id)
+            return _TLE
+
+        monkeypatch.setattr(tle_manager, "fetch_tle", _fetch)
+
+        assert tle_manager.check_celestrak([25544, 33591])
+        assert probed == [25544]
+
+    def test_failed_fetch_reports_failure(self, monkeypatch):
+        monkeypatch.setattr(tle_manager, "fetch_tle", lambda norad_id: None)
+
+        assert not tle_manager.check_celestrak([25544])
+
+    def test_no_configured_satellites_reports_failure(self, monkeypatch):
+        def _refuse(norad_id):
+            raise AssertionError("fetch_tle must not be called")
+
+        monkeypatch.setattr(tle_manager, "fetch_tle", _refuse)
+
+        assert not tle_manager.check_celestrak([])
+
+    def test_unusable_first_entry_reports_failure(self, monkeypatch):
+        monkeypatch.setattr(tle_manager, "fetch_tle", lambda norad_id: _TLE)
+
+        assert not tle_manager.check_celestrak([None])
