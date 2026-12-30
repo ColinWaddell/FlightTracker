@@ -414,18 +414,13 @@ class FlightScene:
 
     def model_spans(self, cfg) -> Spans:
         flight = self.flights[self.flight_index]
-        # Upper-cased by default to match the historical look; the "correct
-        # casing" setting shows a mixed-case render instead.  Either way the
-        # row draws in the small font - the letters the telemetry row and
-        # custom templates use, so every mode of the details bar renders at
-        # the same size.
-        return [
-            Span(
-                TC(THEME_PLANE),
-                fonts.small,
-                plane_text(flight.plane, cfg.details_correct_casing),
-            )
-        ]
+        # The legacy all-caps look draws the make & model row in the tall
+        # 6x12 regular font, the way the early editions did; the corrected
+        # mixed-case render keeps the 5x8 face, matching the rest of the
+        # details bar in every other mode.
+        text = plane_text(flight.plane, cfg.details_correct_casing)
+        font = fonts.regular if not cfg.details_correct_casing else fonts.small
+        return [Span(TC(THEME_PLANE), font, text)]
 
     def telemetry_spans(self, cfg) -> Spans:
         flight = self.flights[self.flight_index]
