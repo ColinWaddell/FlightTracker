@@ -6,34 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.13.5]
 
-- New "Logo background" option alongside the airline icon setting draws
-  the 16x16 logo on a white square instead of the screen's black
-  background
-- Option to have the 3-day forecast show each day's high as the warmest
-  daylight hour rather than the full 24-hour maximum.
-- The panel's 5x8 fonts draw the apostrophe as a curly quote glyph, so
-  airport, airline and owner names such as "O'Hare" render with a
-  proper curly mark
-- The "Correct Casing" option now normalises aircraft names token by
-  token at render time, with the result independent of which case the
-  source chose: block-capital and lower-case desc text borrows the
-  spelling the bundled table publishes ("BOMBARDIER" and "mcdonnell"
-  render "Bombardier" and "McDonnell"; "JET" becomes "Jet", conflicts
-  settle by the rows' own usage, so "King AIR" renders "King Air"),
-  manufacturer-documented forms render as documented ("737 MAX 8",
-  "JetRanger", Airbus's lower-cased "A320neo"), designators
-  ("737-800", "EMB-145EP", a lower-case "dc-9") and already-mixed
-  tokens pass through untouched, and every token boundary, including
-  runs of whitespace, is preserved
-- Doubled manufacturers stuttered into the model string by receiver
-  databases and the bundled table itself ("ATR ATR-42-500",
-  "Commander Commander 114") collapse at render time in both casing
-  modes, so ATR family flights display "ATR-42-500"
-- The details bar's all-caps make & model row - "Aircraft make &
-  model" display mode with Correct Casing off - draws in the tall 6x12
-  regular font the early editions used; every other mode keeps the 5x8
-  faces
-- With the casing option off the details bar keeps its all-caps look
+- Setable background colour (black/white) for airline logo
+- Option to have the 3-day forecast show each day's high as the
+  warmest daylight hour rather than the full 24-hour maximum.
+- The panel's 5x8 fonts draw the apostrophe as a curly quote glyph
+- A new implementation of the  "Correct Casing" option now to catch
+  some edge cases
+- Eliminated double naming for plane names such as "ATR ATR-42-500"
+- Restore the old font size for plane-info mode 0 (make and model)
 
 ## [2.13.4]
 
