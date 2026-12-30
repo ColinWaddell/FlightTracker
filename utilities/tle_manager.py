@@ -51,6 +51,24 @@ STALE_SERVE_MAX = 30 * 86400
 GP_URL = "https://celestrak.org/NORAD/elements/gp.php?CATNR={catnr}&FORMAT=TLE"
 
 
+def check_celestrak(norad_ids: list[int]) -> bool:
+    """True when a valid TLE can be fetched for a configured satellite.
+
+    The boot screen's startup test calls this, so "TLE: OK" means the
+    device's own fetch path answered with a usable element set rather
+    than just that the server was reachable - CelesTrak answers the
+    bare endpoint of the old probe with an HTTP error, and probing the
+    request transport alone cannot see that.
+    """
+    if not norad_ids:
+        return False
+    try:
+        norad_id = int(norad_ids[0])
+    except (TypeError, ValueError):
+        return False
+    return fetch_tle(norad_id) is not None
+
+
 # ---------------------------------------------------------------------------
 # Fetch helpers
 # ---------------------------------------------------------------------------

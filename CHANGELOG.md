@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   some edge cases
 - Eliminated double naming for plane names such as "ATR ATR-42-500"
 - Restore the old font size for plane-info mode 0 (make and model)
+- The boot screen's TLE test now fetches a real element set rather
+  than probing the network connection
 
 ## [2.13.4]
 
