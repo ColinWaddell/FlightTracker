@@ -25,8 +25,9 @@ prefill's table name on every poll.  Because the prefill also feeds
 job is to spend calls turning a type code into the plane text.
 
 Display casing is mostly independent of the table: the details bar renders
-the plane name through :func:`plane_text`, which rewrites tokens through
-:class:`normalise_case` (:func:`_normalise_token`) - block capitals and
+the plane name through :func:`plane_text`, which de-duplicates a doubled
+manufacturer first (:func:`deduplicate_name`) and then rewrites tokens
+through :class:`normalise_case` (:func:`_normalise_token`) - block capitals and
 lower-case forms borrow the spelling the bundled table publishes
 (:func:`_published_casing`, settled by row count where the table itself
 disagrees), fixed manufacturer forms (:data:`_SPECIAL_FORMS`) outrank the
@@ -256,13 +257,68 @@ def _normalise_token(word: str) -> str:
     return _published_casing(casings, settle_conflicts=False) or word.capitalize()
 
 
+def _echoes(previous: str, token: str) -> bool:
+    """Whether *token* stutters from *previous*, case-insensitively.
+
+    Two shapes repeat the manufacturer into the model string: a verbatim
+    repeat ("Aeropup Aeropup"), and a token echoed inside a hyphenated
+    form ("ATR ATR-42-500").  The hyphen boundary is the rule's whole
+    precision - "DH" does not echo "DHC-6"- so the maker+dash prefix is
+    matched explicitly rather than by substring.
+    """
+    if not previous:
+        return False
+    lower_previous = previous.lower()
+    lower_token = token.lower()
+    return lower_token == lower_previous or lower_token.startswith(lower_previous + "-")
+
+
+def deduplicate_name(name: str) -> str:
+    """Collapse a doubled manufacturer in *name*, wording-only.
+
+    "ATR ATR-42-500" renders as "ATR-42-500" and "Commander Commander
+    114" as "Commander 114": wherever a token echoes the previous kept
+    token, the earlier copy and the whitespace run that led into it
+    disappear, leaving the later - richer - token as the survivor.  The
+    pass runs the same way over feeds that stutter the maker into a
+    designator, the table rows built from the same models snapshot, and
+    names that genuinely repeat ("Aeropup Aeropup" reads fine once).
+
+    Everything except the echoed token and its joining run of
+    whitespace is preserved byte for byte - separators elsewhere, the
+    source's casing and wording all stay exactly as supplied, and the
+    walk is idempotent.  The bundled table is not consulted: the rule
+    is structural, so it covers descriptions the table has never seen,
+    and no lookup can go stale.
+    """
+    parts: list[str] = []
+    previous = ""
+    for part in re.finditer(r"\S+|\s+", name):
+        piece = part.group()
+        if piece.isspace():
+            parts.append(piece)
+            continue
+        if _echoes(previous, piece):
+            # parts ends with the kept token and the run that separated
+            # it from this one; both go, the stuttering token stays.
+            parts.pop()
+            parts.pop()
+        previous = piece
+        parts.append(piece)
+    return "".join(parts)
+
+
 def plane_text(name: str, correct_casing: bool) -> str:
     """Render the plane name for the details bar.
 
-    With the "correct casing" setting off the name is upper-cased to
-    match FlightTracker's historical all-caps look; with it on, a
-    block-capital source name is rendered in mixed case by
-    :func:`normalise_case`, and a name that is already mixed case passes
-    through unchanged.
+    The name is de-duplicated first - source databases stutter the
+    manufacturer into the model string, so "ATR ATR-42-500" arrives
+    named that way and "Commander Commander 114" appears in the type
+    table - and then with the "correct casing" setting off the result
+    is upper-cased to match FlightTracker's historical all-caps look;
+    with it on, the block-capital source name is rendered in mixed case
+    by :func:`normalise_case`, and a name that is already mixed case
+    passes through unchanged.
     """
-    return normalise_case(name) if correct_casing else name.upper()
+    deduplicated = deduplicate_name(name)
+    return normalise_case(deduplicated) if correct_casing else deduplicated.upper()

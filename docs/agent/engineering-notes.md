@@ -292,7 +292,14 @@ reintroduce per-type casing logic. The odd CRJ-row names surface only through th
 path, and that path now normalizes too (BELL rows render Bell). 47 table rows render differently,
 pinned row by row in tests: 42 stray block capitals ("BELL 204") plus the five AVRO rows, whose
 marque the manufacturers document as "Avro" (the `_SPECIAL_FORMS` "AVRO": "Avro" pin mirrors "MAX";
-the table ships "AVRO" in caps only).
+the table ships "AVRO" in caps only). Source data also stutters the maker
+into the model string (50 verbatim-doubled rows, 13 maker-echoed designators, "ATR ATR-42-500");
+the display de-duplicates through `plane_text` -> `deduplicate_name`
+(utilities/aircraft_names.py) in both casing modes: a token echoes the previous kept token on a
+case-insensitive word match or an explicit maker+"-" prefix ("DH" does not echo "DHC-6"), and the
+later - richer - token survives with the joining whitespace run. The bundled table is not
+consulted - the rule is structural - so it covers descs the table has never seen. Report the
+upstream duplication to Scrappers regardless: their name-selection pass should de-dup it too.
 
 **Evidence:** `tests/test_aircraft_names.py` (normalise_case suite: review battery, input-case
 consistency, whitespace, table idempotence, the 42-row corpus tripwire), `tests/test_flight_scene.py`,

@@ -359,8 +359,65 @@ def test_normalise_case_degrades_when_the_table_is_missing(monkeypatch, tmp_path
 
 
 # ---------------------------------------------------------------------------
+# deduplicate_name - the display layer's de-stuttering pass
+# ---------------------------------------------------------------------------
+
+
+def test_deduplicate_name_collapses_the_maker_into_a_designator():
+    """Receivers publish the maker twice: the model string repeats it."""
+    assert an.deduplicate_name("ATR ATR-42-500") == "ATR-42-500"
+    assert an.deduplicate_name("IPE IPE-06A") == "IPE-06A"
+    assert an.deduplicate_name("LAK LAK-17AT") == "LAK-17AT"
+
+
+def test_deduplicate_name_collapses_a_verbatim_repeat():
+    assert an.deduplicate_name("Aeropup Aeropup") == "Aeropup"
+    assert an.deduplicate_name("COMMANDER COMMANDER 114") == "COMMANDER 114"
+
+
+def test_deduplicate_name_handles_cascades_and_word_stutters():
+    """One pass settles any run of stutters, whatever their shape."""
+    assert an.deduplicate_name("Eclipse Eclipse Eclipse 500") == "Eclipse 500"
+    assert an.deduplicate_name("ATR ATR P-72") == "ATR P-72"
+
+
+def test_deduplicate_name_needs_the_hyphen_boundary():
+    """Echoes stop at a hyphen: near-miss real names pass through."""
+    assert an.deduplicate_name("DH DHC-6") == "DH DHC-6"
+    assert an.deduplicate_name("Bell Bellanca") == "Bell Bellanca"
+    assert an.deduplicate_name("Boeing 737 MAX 8") == "Boeing 737 MAX 8"
+    assert an.deduplicate_name("BOMBARDIER Regional Jet CRJ-700") == (
+        "BOMBARDIER Regional Jet CRJ-700"
+    )
+
+
+def test_deduplicate_name_preserves_the_source_wording_and_whitespace():
+    """Case and wording survive untouched, boundaries only change where a
+    token was removed, and trailing separators stay."""
+    assert an.deduplicate_name("Atr Atr-42-500") == "Atr-42-500"
+    assert an.deduplicate_name("ATR  \t ATR-42-500") == "ATR-42-500"
+    assert an.deduplicate_name("Aeropup Aeropup  ") == "Aeropup  "
+    assert an.deduplicate_name("") == ""
+
+
+def test_deduplicate_name_is_idempotent():
+    for name in ("ATR ATR-42-500", "Eclipse Eclipse Eclipse 500", "Boeing 737 MAX 8"):
+        deduplicated = an.deduplicate_name(name)
+        assert an.deduplicate_name(deduplicated) == deduplicated, name
+
+
+# ---------------------------------------------------------------------------
 # plane_text - the details bar's render policy
 # ---------------------------------------------------------------------------
+
+
+def test_plane_text_deduplicates_for_the_details_bar():
+    """The stutter shows in either casing mode - the fix is a wording
+    pass, not a setting."""
+    assert an.plane_text("ATR ATR-42-500", True) == "ATR-42-500"
+    assert an.plane_text("ATR ATR-42-500", False) == "ATR-42-500"
+    assert an.plane_text("Commander Commander 114", False) == "COMMANDER 114"
+    assert an.plane_text("Commander Commander 114", True) == "Commander 114"
 
 
 def test_plane_text_upper_cases_with_the_legacy_look():
