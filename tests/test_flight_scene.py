@@ -1161,8 +1161,9 @@ class TestBuildSpans:
         spans = scene.build_spans(cfg)
         assert len(spans) == 1
         assert spans[0].text == "BOEING 787"
-        # Every mode of the details bar draws in the small font.
-        assert spans[0].font is fonts.small
+        # The legacy all-caps look draws in the tall 6x12 regular font,
+        # the way the early editions did.
+        assert spans[0].font is fonts.regular
 
     def test_mode_0_mixed_case_when_enabled(self):
         from setup import fonts

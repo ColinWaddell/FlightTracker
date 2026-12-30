@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   databases and the bundled table itself ("ATR ATR-42-500",
   "Commander Commander 114") collapse at render time in both casing
   modes, so ATR family flights display "ATR-42-500"
+- The details bar's all-caps make & model row - "Aircraft make &
+  model" display mode with Correct Casing off - draws in the tall 6x12
+  regular font the early editions used; every other mode keeps the 5x8
+  faces
 - With the casing option off the details bar keeps its all-caps look
 
 ## [2.13.4]
