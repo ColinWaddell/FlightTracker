@@ -24,8 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "JetRanger", Airbus's lower-cased "A320neo"), designators
   ("737-800", "EMB-145EP", a lower-case "dc-9") and already-mixed
   tokens pass through untouched, and every token boundary, including
-  runs of whitespace, is preserved.  With the option off the details
-  bar keeps its all-caps look
+  runs of whitespace, is preserved
+- Doubled manufacturers stuttered into the model string by receiver
+  databases and the bundled table itself ("ATR ATR-42-500",
+  "Commander Commander 114") collapse at render time in both casing
+  modes, so ATR family flights display "ATR-42-500"
+- With the casing option off the details bar keeps its all-caps look
 
 ## [2.13.4]
 
